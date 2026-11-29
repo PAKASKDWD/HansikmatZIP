@@ -153,6 +153,8 @@ function openEntryModal() {
 	// 이미 참여하였는지 검사하기
 	const jwt = func_getJwt(); // layout_main_kth.html의 공통 함수
     const eventseq = /*[[${event.eventseq}]]*/ 0;
+	
+	
 	let isAlreadyEntered = false;
     if (jwt && jwt.accessToken) {
     	$.ajax({
@@ -163,39 +165,55 @@ function openEntryModal() {
                 "Authorization": jwt.grantType + " " + jwt.accessToken
             },
             success: function(res) {
-                if (res.alreadyEntered) {
-                    isAlreadyEntered = true;
+                
+            	if (res.alreadyEntered) {
+                    alert("이미 참여한 이벤트 입니다.");
+                    return;
                     
                 }
+            	
+            	// 내 레시피 목록 불러오기
+            	const entryModal = new bootstrap.Modal(document.getElementById('entryModal'));
+                entryModal.show();
+                
+             	// 모달이 열릴 때 내 레시피 목록 Ajax로 조회 (이미 한 번 불러왔다면 재요청 생략 가능)
+                $.ajax({
+                    url: ctxPath + 'event/myrecipes',
+                    method: 'GET',
+                    dataType: 'html',
+                    headers: {
+                        "Authorization": jwt.grantType + " " + jwt.accessToken
+                    },
+                    success: function(fragmentHtml) {
+                        $('#myRecipeListContainer').replaceWith(fragmentHtml);
+                    },
+                    error: function() {
+                        alert('내 레시피 목록을 불러오지 못했습니다.');
+                    }
+                });
+            },
+            
+            error: function(xhr) {
+                if (xhr.status === 401) {
+                    alert("로그인이 만료되었습니다. 다시 로그인해주세요.");
+                    location.href = ctxPath + "login";
+                } else {
+                    alert("참여 여부 확인 중 오류가 발생했습니다.");
+                }
             }
+            
         });	
     }
-    if(isAlreadyEntered) {
-    	alert("이미 참여한 이벤트입니다.");
-		return;
-    }
+   
 	
     
     
     
 	
-	// 내 레시피 목록 불러오기
-	const entryModal = new bootstrap.Modal(document.getElementById('entryModal'));
-    entryModal.show();
+	
     
     
- 	// 모달이 열릴 때 내 레시피 목록 Ajax로 조회 (이미 한 번 불러왔다면 재요청 생략 가능)
-    $.ajax({
-        url: ctxPath + 'event/myrecipes',
-        method: 'GET',
-        dataType: 'html',
-        success: function(fragmentHtml) {
-            $('#myRecipeListContainer').replaceWith(fragmentHtml);
-        },
-        error: function() {
-            alert('내 레시피 목록을 불러오지 못했습니다.');
-        }
-    });
+ 	
 	
 }
 

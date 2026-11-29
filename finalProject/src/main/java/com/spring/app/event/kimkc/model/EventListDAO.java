@@ -5,6 +5,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.spring.app.classify.kimkc.domain.RecipeDTO;
 import com.spring.app.event.kimkc.domain.EntryDTO;
 import com.spring.app.event.kimkc.domain.EventListDTO;
 
@@ -20,6 +21,9 @@ public interface EventListDAO {
 	//이미 참여한 이벤트인지 검사하기
 	int hasUserEnteredEvent(@Param("eventseq") long eventseq, 
 							@Param("userseq") long userseq);
+
+	// 이벤트 참여하기 위해 내 레시피 목록 갖고오기
+	List<RecipeDTO> getMyRecipeList(long userseq);
 
 	
 }

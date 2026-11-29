@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.data.domain.Page;
 
+import com.spring.app.classify.kimkc.domain.RecipeDTO;
 import com.spring.app.event.kimkc.domain.EntryDTO;
 import com.spring.app.event.kimkc.domain.EventListDTO;
 import com.spring.app.kimkc.entity.Entry;
@@ -25,5 +26,8 @@ public interface EventListService {
 
 	// 이미 참여한 이벤트인지 검사하기
 	int hasUserEnteredEvent(long eventseq, long userseq);
+
+	// 이벤트 참여하기 위해 내 레시피 목록 갖고오기
+	List<RecipeDTO> getMyRecipeList(long userseq);
 
 }

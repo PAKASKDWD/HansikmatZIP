@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
 
+import com.spring.app.classify.kimkc.domain.RecipeDTO;
 import com.spring.app.event.kimkc.domain.EntryDTO;
 import com.spring.app.event.kimkc.domain.EventListDTO;
 import com.spring.app.event.kimkc.service.EventListService;
@@ -85,7 +86,7 @@ public class EventListController {
 		mav.addObject("eventDtoList", eventDtoList);
 		
 		
-		// TODO: 사용자가 이미 해당 이벤트에 참여했는지 넘겨줘야 함.
+		
 		if(loginuser != null) {
 			System.out.println("로그인중인 사람의 seq" + loginuser.getUserseq());
 		}
@@ -417,17 +418,20 @@ public class EventListController {
 	
 	// 내 레시피 불러오기
 	@GetMapping("myrecipes")
-	public String myrecipes(Model model) {
+	public String myrecipes(Model model,
+							@AuthenticationPrincipal CustomUserDetails_kth loginuser) {
 		
 		// TODO: 로그인정보로부터 userseq를 받아와야 함
+		if(loginuser != null) {
+			long userseq = loginuser.getUserseq();
+			
+			//myRecipeList로
+			List<RecipeDTO> myRecipeList = service.getMyRecipeList(userseq);
+	        model.addAttribute("myRecipeList", myRecipeList);
+		}
 		
 		
-		
-		
-		
-		//myRecipeList로
-		
-		return "";
+		return "kimkc/event/event_detail :: myRecipeFragment";
 	}
 	
 }

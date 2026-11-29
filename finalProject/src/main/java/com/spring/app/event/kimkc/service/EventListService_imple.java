@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import com.spring.app.classify.kimkc.domain.RecipeDTO;
 import com.spring.app.event.kimkc.domain.EntryDTO;
 import com.spring.app.event.kimkc.domain.EventListDTO;
 import com.spring.app.event.kimkc.model.EventListDAO;
@@ -143,5 +144,15 @@ public class EventListService_imple implements EventListService {
 	public int hasUserEnteredEvent(long eventseq, long userseq) {
 		int n = dao.hasUserEnteredEvent(eventseq, userseq);
 		return n;
+	}
+
+
+	// ========================================================================================================================
+	
+	// 이벤트 참여하기 위해 내 레시피 목록 갖고오기
+	@Override
+	public List<RecipeDTO> getMyRecipeList(long userseq) {
+		List<RecipeDTO> myRecipeList = dao.getMyRecipeList(userseq);
+		return myRecipeList;
 	}
 }

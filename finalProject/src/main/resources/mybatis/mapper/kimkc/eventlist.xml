@@ -40,5 +40,12 @@
 	</select>
 
 
+
+	<select id="getMyRecipeList" parameterType="long" resultType="kkc_RecipeDTO">
+		SELECT
+			recipeseq, fk_userseq, r_subject, r_imgname
+		FROM tbl_recipe
+		WHERE fk_userseq = #{userseq}
+	</select>
 </mapper>
 
