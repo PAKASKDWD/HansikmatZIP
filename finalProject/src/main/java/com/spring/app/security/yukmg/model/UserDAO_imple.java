@@ -26,8 +26,9 @@ public class UserDAO_imple implements UserDAO {
 	
 	// 총 셰프 수 조회 (페이징 계산용)
 	@Override
-	public int getTotalChefCount() {
-	    return sqlsession.selectOne("chef.getTotalChefCount");
+	public int getTotalChefCount(Map<String, String> paraMap) {
+		int totalCount = sqlsession.selectOne("chef.getTotalChefCount", paraMap);
+	    return totalCount;
 	}
 
 	// 셰프 랭킹 페이징 목록 조회

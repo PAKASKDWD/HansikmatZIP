@@ -1,0 +1,144 @@
+@charset "UTF-8";
+
+*{
+	margin:0;
+	padding:0;
+}
+
+a {
+	text-decoration:none;
+	
+}
+
+.chef-wrap {
+	background-color: #ffffff;
+	border:1px solid #efefef;
+}
+
+	
+.chef-apply a {
+	display:flex;
+	overflow:hidden;
+	height:100px;
+	justify-content:center;
+	align-items:center;
+}
+
+.chef-apply a img {
+	width:100%;
+}
+
+/* 쉐프 하위 탭 메뉴 */
+.chef-tab-second button{
+	color:var(--bs-secondary);
+	border:none;
+	border-bottom:4px solid transparent;
+	transition: border-color .4s ease-out,
+				color .4s ease-out;						
+	border-radius:unset;
+}
+	
+.chef-tab-second button:hover {
+	color:var(--bs-success);
+	border-bottom-color:var(--bs-success);
+}	
+
+.chef-tab-second button.active{
+	color:var(--bs-success);
+	border-bottom-color:var(--bs-success);
+}
+
+
+/* 랭킹 리스트 */
+.ranking-wrap {
+	border-top:1px solid var(--bs-gray-300);
+}
+
+
+ul.chef-list {
+	list-style:none;
+	margin:0;
+	padding:0;
+}
+
+ul.chef-list li .ranking-num{
+	margin:0 24px;
+	
+}
+
+ul.chef-list li {
+	transition:background-color .4s ease-out;
+}
+
+ul.chef-list li:hover {
+	background-color: #F8F9FA;
+}
+
+.profile-zone {
+	border-radius:50%;
+	overflow:hidden;
+	width: 100px;
+	height:100px;
+	border:3px solid transparent;
+	position:relative;
+	transition: border-color .4s ease-out;
+	flex-shrink: 0;
+}
+
+.profile-zone:hover {
+	border-color: #1E3A8A;
+}
+
+.profile-zone .profile-photo {
+	 width: 100%;
+	 height: 100%;
+	 object-fit: cover;
+	 transition: transform .4s ease-out;
+}
+
+.profile-zone:hover .profile-photo {
+	transform: scale(1.1);
+}
+
+.desc-zone {
+	overflow:hidden;
+}
+
+.chef-name:hover {
+	text-decoration:underline;
+}
+
+.intro-zone p {
+	max-width:800px;
+	overflow:hidden;
+	white-space:nowrap;
+	text-overflow:ellipsis;
+}
+
+.stat-zone ul {
+	list-style:none;
+	margin:0;
+	padding:0;
+}
+
+.stat-zone ul li {
+	color:var(--bs-gray-700);
+	font-size:14px;
+}
+
+/* 페이저 커스텀 */
+.pager-default ul li a{
+	background:none;
+	
+}
+
+.active>.page-link, .page-link.active {
+	background: var(--bs-primary);
+	border-color:var(--bs-primary);
+	
+}
+
+.disabled>.page-link, .page-link.disabled {
+	/* background:none; */
+	color:#bfbfbf;
+}

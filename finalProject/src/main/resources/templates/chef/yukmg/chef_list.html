@@ -13,135 +13,8 @@
 	<meta charset="UTF-8">
 	<title>셰프 목록</title>
 	
-	<link rel="stylesheet" href="">
-	<style type="text/css">
-	
-		*{
-			margin:0;
-			padding:0;
-		}
-		
-		a {
-			text-decoration:none;
-			
-		}
-		
-		.chef-wrap {
-			background-color: #ffffff;
-			border:1px solid #efefef;
-		}
-		
-			
-		.chef-apply a {
-			display:flex;
-			overflow:hidden;
-			height:100px;
-			justify-content:center;
-			align-items:center;
-		}
-		
-		.chef-apply a img {
-			width:100%;
-		}
-		
-		/* 쉐프 하위 탭 메뉴 */
-		.chef-tab-second button{
-			color:var(--bs-secondary);
-			border:none;
-			border-bottom:4px solid transparent;
-			transition: border-color .4s ease-out,
-						color .4s ease-out;						
-			border-radius:unset;
-		}
-			
-		.chef-tab-second button:hover {
-			color:var(--bs-success);
-			border-bottom-color:var(--bs-success);
-		}	
-		
-		.chef-tab-second button.active{
-			color:var(--bs-success);
-			border-bottom-color:var(--bs-success);
-		}
-		
-		
-		/* 랭킹 리스트 */
-		.ranking-wrap {
-			border-top:1px solid var(--bs-gray-300);
-		}
-		
-		
-		ul.ranking-list {
-			list-style:none;
-			margin:0;
-			padding:0;
-		}
-		
-		ul.ranking-list li .ranking-num{
-			margin:0 24px;
-			
-		}
-		
-		ul.ranking-list li {
-			transition:background-color .4s ease-out;
-		}
-		
-		ul.ranking-list li:hover {
-			background-color: #F8F9FA;
-		}
-		
-		.profile-zone {
-			border-radius:50%;
-			overflow:hidden;
-			width: 100px;
-			height:100px;
-			border:3px solid transparent;
-			position:relative;
-			transition: border-color .4s ease-out;
-			flex-shrink: 0;
-		}
-		
-		.profile-zone:hover {
-			border-color: #1E3A8A;
-		}
-		
-		.profile-zone .profile-photo {
-			 width: 100%;
-			 height: 100%;
-			 object-fit: cover;
-			 transition: transform .4s ease-out;
-		}
-		
-		.profile-zone:hover .profile-photo {
-			transform: scale(1.1);
-		}
-		
-		.desc-zone {
-			overflow:hidden;
-		}
-		
-		.chef-name:hover {
-			text-decoration:underline;
-		}
-		
-		.intro-zone p {
-			max-width:800px;
-			overflow:hidden;
-			white-space:nowrap;
-			text-overflow:ellipsis;
-		}
-		
-		.stat-zone ul {
-			list-style:none;
-			margin:0;
-			padding:0;
-		}
-		
-		.stat-zone ul li {
-			color:var(--bs-gray-700);
-			font-size:14px;
-		}
-	</style>
+	<link rel="stylesheet" th:href="@{/css/yukmg/chef.css}">
+	<style type="text/css"></style>
 	
 	<!--/* 
 	      자바스크립트 인라인 
@@ -152,12 +25,20 @@
 	 /*<![CDATA[*/
 		 $(document).on("click", ".sub-tab-btn", function() {
 		    const tab = $(this).data("tab"); // 'ranking' 또는 'new'
-		    location.href = `/hansikmatzip/chef/chef_list?tab=${tab}`;
+		    const baseUrl = /*[[@{/chef/chef_list}]]*/ '/chef/chef_list';
+		    location.href = `${baseUrl}?tab=${tab}`;
 		});		 
 		 
 		 $(document).on("click", ".sort-btn", function() {
-		    const sortType = $(this).data("sort"); // 'follower', 'views', 'scrap'
-		    location.href = `/hansikmatzip/chef/chef_list?tab=ranking&sortType=${sortType}&currentShowPageNo=1`;
+			const sortType = $(this).data("sort");
+		    const chefNicknameSearch = $("#chefNicknameSearch").val().trim(); // 현재 입력된 검색어 가져오기
+		    const baseUrl = /*[[@{/chef/chef_list}]]*/ '/chef/chef_list';
+		    
+		    let url = `${baseUrl}?tab=ranking&sortType=${sortType}&currentShowPageNo=1`;
+		    if (chefNicknameSearch !== "") {
+		        url += `&chefNicknameSearch=${encodeURIComponent(chefNicknameSearch)}`;
+		    }
+		    location.href = url;
 		});
 	 /*]]>*/	
 	</script>
@@ -179,10 +60,19 @@
   		</div>
   		<!--/* 검색 바 */-->
   		<div class="search-wrap col-12 col-lg-3">
-  			<div class="input-group">
-			  <input type="search" class="form-control" placeholder="쉐프 닉네임을 입력해 주세요." aria-label="검색어">
-			  <button class="btn btn-primary" type="submit">검색</button>
-			</div>
+  			<form th:action="@{/chef/chef_list}" method="get" id="searchForm">
+  			
+  				<!-- 현재 탭과 정렬 상태 유지 -->
+        		<input type="hidden" name="tab" th:value="${tab != null ? tab : 'ranking'}">
+        		<input type="hidden" name="sortType" th:value="${sortType != null ? sortType : 'follower'}">
+        		
+	  			<div class="input-group">
+				  <input type="search" class="form-control"  id="chefNicknameSearch" name="chefNicknameSearch"
+				  		th:value="${chefNicknameSearch}"
+				  		placeholder="쉐프 닉네임을 입력해 주세요." aria-label="검색어">
+				  <button class="btn btn-primary" type="submit">검색</button>
+				</div>
+			</form>
   		</div>		
   	</div>
   	
@@ -190,7 +80,7 @@
 	<div class="chef-apply-wrap p-3">
 		<div class="chef-apply">
 			<a href="#" class="rounded-3">
-				<img alt="쉐프 신청 배너" src="https://placehold.co/1920x200" class="">
+				<img alt="쉐프 신청 배너" th:src="@{/images/yukmg/apply-chef.png}" class="">
 			</a>
 		</div>
 	</div>
@@ -228,7 +118,7 @@
 					</div>
 					
 					
-					<ul class="pt-5 ranking-list">
+					<ul class="pt-5 chef-list">
 					
 						<!-- /* 쉐프 카드 */ -->
 						<li th:each="dto, status: ${userDTOList}" class="rounded-3 border p-3 d-flex justify-content-start align-items-center gap-4 mb-3">
@@ -244,7 +134,7 @@
 									<a href="#" class="chef-name">
 										<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
 									</a>
-									<button class="btn btn-sm btn-primary rounded-pill">팔로우 +</button>
+									<button class="followBtn btn btn-sm btn-primary rounded-pill">팔로우 +</button>
 								</div>
 								<div class="intro-zone">
 									<p th:text="${dto.summary}" class="p-0 m-0 my-2"></p>								
@@ -273,16 +163,24 @@
 						</li>						
 					</ul>
 					
+					<div th:if="${#lists.isEmpty(userDTOList)}" class="text-center py-5 text-muted">
+					    검색된 쉐프가 없습니다.
+					</div>
+					
 					<!-- /* 페이지내이션 */ -->
-					<nav aria-label="셰프 랭킹 페이지네이션" class="mt-4" th:if="${totalPage > 0}">
+					<nav aria-label="페이지네이션" class="mt-4 pager-default" th:if="${totalPage > 0}">
 					    <ul class="pagination justify-content-center">
 					
-					        <!-- [맨처음] & [이전 블럭] -->
-					        <li class="page-item" th:classappend="${startPage == 1} ? ' disabled'">
-					            <a class="page-link" th:href="@{/chef/chef_list(tab=${tab}, sortType=${sortType}, currentShowPageNo=1)}">&laquo;</a>
+					        <!-- [맨처음] : 현재 1페이지면 비활성화 -->
+					        <li class="page-item" th:classappend="${currentShowPageNo == 1} ? ' disabled'">
+					            <a class="page-link" 
+					               th:href="${currentShowPageNo > 1} ? @{/chef/chef_list(tab=${tab}, sortType=${sortType}, chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=1)} : null">&laquo;</a>
 					        </li>
+					
+					        <!-- [이전 블럭] : 첫 번째 블럭(startPage == 1)이면 비활성화 -->
 					        <li class="page-item" th:classappend="${startPage == 1} ? ' disabled'">
-					            <a class="page-link" th:href="@{/chef/chef_list(tab=${tab}, sortType=${sortType}, currentShowPageNo=${startPage - 1})}">&lsaquo;</a>
+					            <a class="page-link" 
+					               th:href="${startPage > 1} ? @{/chef/chef_list(tab=${tab}, sortType=${sortType}, chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=${startPage - 1})} : null">&lsaquo;</a>
 					        </li>
 					
 					        <!-- 페이지 번호 반복 -->
@@ -291,19 +189,23 @@
 					            th:classappend="${page == currentShowPageNo} ? ' active'">
 					            <a class="page-link" 
 					               th:text="${page}" 
-					               th:href="@{/chef/chef_list(tab=${tab}, sortType=${sortType}, currentShowPageNo=${page})}">1</a>
+					               th:href="@{/chef/chef_list(tab=${tab}, sortType=${sortType}, chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=${page})}">1</a>
 					        </li>
 					
-					        <!-- [다음 블럭] & [맨마지막] -->
+					        <!-- [다음 블럭] : 마지막 블럭(endPage == totalPage)이면 비활성화 -->
 					        <li class="page-item" th:classappend="${endPage == totalPage} ? ' disabled'">
-					            <a class="page-link" th:href="@{/chef/chef_list(tab=${tab}, sortType=${sortType}, currentShowPageNo=${endPage + 1})}">&rsaquo;</a>
+					            <a class="page-link" 
+					               th:href="${endPage < totalPage} ? @{/chef/chef_list(tab=${tab}, sortType=${sortType}, chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=${endPage + 1})} : null">&rsaquo;</a>
 					        </li>
-					        <li class="page-item" th:classappend="${endPage == totalPage} ? ' disabled'">
-					            <a class="page-link" th:href="@{/chef/chef_list(tab=${tab}, sortType=${sortType}, currentShowPageNo=${totalPage})}">&raquo;</a>
+					
+					        <!-- [맨마지막] : 현재 마지막 페이지면 비활성화 -->
+					        <li class="page-item" th:classappend="${currentShowPageNo == totalPage} ? ' disabled'">
+					            <a class="page-link" 
+					               th:href="${currentShowPageNo < totalPage} ? @{/chef/chef_list(tab=${tab}, sortType=${sortType}, chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=${totalPage})} : null">&raquo;</a>
 					        </li>
 					
 					    </ul>
-					</nav>					
+					</nav>
 					<!-- /* 페이지내이션 끝 */ -->
 					
 				</div>			
@@ -312,7 +214,97 @@
 				<!-- /* 새로운 쉐프 리스트 */ -->
 				<div class="tab-pane fade new-chef-wrap p-3" id="new-chef-pane" role="tabpanel"
 			         th:classappend="${tab == 'new'} ? ' show active'">
-			        새로운 쉐프 목록이 들어갈 영역입니다.
+					
+					<ul class="pt-5 chef-list">
+					
+						<!-- /* 쉐프 카드 */ -->
+						<li th:each="dto, status: ${userDTOList}" class="rounded-3 border p-3 d-flex justify-content-start align-items-center gap-4 mb-3">
+							<!-- <span class="ranking-num fs-3 fw-semibold" 
+								th:text="${(currentShowPageNo - 1) * sizePerPage + status.count}">1</span> -->
+							<div class="profile-zone">
+								<a href="#">
+									<img alt="프사" th:src="@{/profileimage/{filename}(filename=${dto.profile_sysfilename})}" class="profile-photo">
+								</a>								
+							</div>
+							<div class="desc-zone">
+								<div class="name-zone d-flex justify-content-start flex-row align-items-center gap-4">
+									<a href="#" class="chef-name">
+										<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
+									</a>
+									<button class="followBtn btn btn-sm btn-primary rounded-pill">팔로우 +</button>
+								</div>
+								<div class="intro-zone">
+									<p th:text="${dto.summary}" class="p-0 m-0 my-2"></p>								
+								</div>
+								<div class="stat-zone">
+									<ul class="d-flex justify-content-start gap-3">
+										<li>
+											<i class="fa-solid fa-utensils"></i>
+											<span th:text="${dto.recipe_count}"></span>
+										</li>
+										<li>
+											<i class="fa-solid fa-scissors"></i>
+											<span th:text="${dto.total_scrap_count}"></span>
+										</li>
+										<li>
+											<i class="fa-solid fa-user-plus"></i>
+											<span th:text="${dto.follower_count}"></span>
+										</li>
+										<li>
+											<i class="fa-solid fa-eye"></i>
+											<span th:text="${dto.total_views}"></span>
+										</li>
+									</ul>
+								</div>
+							</div>
+						</li>						
+					</ul>
+					
+					<div th:if="${#lists.isEmpty(userDTOList)}" class="text-center py-5 text-muted">
+					    검색된 쉐프가 없습니다.
+					</div>
+					
+					<!-- /* 페이지내이션 */ -->
+					<nav aria-label="페이지네이션" class="mt-4 pager-default" th:if="${totalPage > 0}">
+					    <ul class="pagination justify-content-center">
+					
+					        <!-- [맨처음] : 현재 1페이지면 비활성화 -->
+					        <li class="page-item" th:classappend="${currentShowPageNo == 1} ? ' disabled'">
+					            <a class="page-link" 
+					               th:href="${currentShowPageNo > 1} ? @{/chef/chef_list(tab=${tab}, sortType=${sortType}, chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=1)} : null">&laquo;</a>
+					        </li>
+					
+					        <!-- [이전 블럭] : 첫 번째 블럭(startPage == 1)이면 비활성화 -->
+					        <li class="page-item" th:classappend="${startPage == 1} ? ' disabled'">
+					            <a class="page-link" 
+					               th:href="${startPage > 1} ? @{/chef/chef_list(tab=${tab}, sortType=${sortType}, chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=${startPage - 1})} : null">&lsaquo;</a>
+					        </li>
+					
+					        <!-- 페이지 번호 반복 -->
+					        <li class="page-item" 
+					            th:each="page : ${#numbers.sequence(startPage, endPage)}"
+					            th:classappend="${page == currentShowPageNo} ? ' active'">
+					            <a class="page-link" 
+					               th:text="${page}" 
+					               th:href="@{/chef/chef_list(tab=${tab}, sortType=${sortType}, chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=${page})}">1</a>
+					        </li>
+					
+					        <!-- [다음 블럭] : 마지막 블럭(endPage == totalPage)이면 비활성화 -->
+					        <li class="page-item" th:classappend="${endPage == totalPage} ? ' disabled'">
+					            <a class="page-link" 
+					               th:href="${endPage < totalPage} ? @{/chef/chef_list(tab=${tab}, sortType=${sortType}, chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=${endPage + 1})} : null">&rsaquo;</a>
+					        </li>
+					
+					        <!-- [맨마지막] : 현재 마지막 페이지면 비활성화 -->
+					        <li class="page-item" th:classappend="${currentShowPageNo == totalPage} ? ' disabled'">
+					            <a class="page-link" 
+					               th:href="${currentShowPageNo < totalPage} ? @{/chef/chef_list(tab=${tab}, sortType=${sortType}, chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=${totalPage})} : null">&raquo;</a>
+					        </li>
+					
+					    </ul>
+					</nav>
+					<!-- /* 페이지내이션 끝 */ -->
+
 			    </div>				
 				<!-- /* 새로운 쉐프 리스트 끝*/ -->
 				

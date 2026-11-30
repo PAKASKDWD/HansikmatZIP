@@ -12,6 +12,9 @@
 	      JOIN tbl_authorities A
 	        ON U.userseq = A.fk_userseq
 	     WHERE A.authority = 'ROLE_CHEF'
+	     <if test="chefNicknameSearch != null and chefNicknameSearch != ''">
+	       AND LOWER(U.nickname) LIKE '%' || LOWER(#{chefNicknameSearch}) || '%'
+	     </if>
 	</select>
 
 	<!-- 2. 셰프 목록 페이징 조회 -->
@@ -50,7 +53,16 @@
 	                      JOIN tbl_authorities A
 	                        ON U.userseq = A.fk_userseq
 	                     WHERE A.authority = 'ROLE_CHEF'
+	                     <if test="chefNicknameSearch != null and chefNicknameSearch != ''">
+					       AND LOWER(U.nickname) LIKE '%' || LOWER(#{chefNicknameSearch}) || '%'
+					     </if>
 	                     <choose>
+	                     	<!-- /* 새로운 쉐프 탭일 때 */ -->
+	                     	<when test="tab == 'new'">
+	                             ORDER BY U.userseq DESC
+	                         </when>
+	                         
+	                         <!-- /* 랭킹 탭 */ -->
 	                         <when test="sortType == 'views'">
 	                             ORDER BY total_views DESC, follower_count DESC, U.userseq ASC
 	                         </when>

@@ -21,8 +21,8 @@ public class UserService_imple implements UserService {
 
 	// 총 셰프 수 조회 (페이징 계산용)
 	@Override
-	public int getTotalChefCount() {
-		int totalCount = userDAO.getTotalChefCount();
+	public int getTotalChefCount(Map<String, String> paraMap) {
+		int totalCount = userDAO.getTotalChefCount(paraMap);
 		return totalCount;
 	}
 
