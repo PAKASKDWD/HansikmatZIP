@@ -431,7 +431,7 @@ public class EventListController {
 		}
 		
 		
-		return "kimkc/event/event_detail :: myRecipeFragment";
+		return "kimkc/event/event_detail::myRecipeFragment";	
 	}
 	
 }
