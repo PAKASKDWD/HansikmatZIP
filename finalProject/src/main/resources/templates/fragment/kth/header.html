@@ -134,6 +134,15 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
             <li><a href="#">이벤트</a></li>
             <li><a href="#">쉐프</a></li>
             <li><a href="#">내주변 학원</a></li>
+            
+            <!-- 제미나이AI -->
+            <li class="nav-item dropdown">
+		      <a class="nav-link dropdown-toggle text-info" href="#" id="navbarDropdown" data-bs-toggle="dropdown">레시피AI</a>  
+		      <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+		         <a class="dropdown-item" th:href="@{/recipes/home}">레시피홈</a>
+		      </div>
+		   	</li>
+            <!-- 제미나이AI 끝 -->
         </ul>
     </nav>
 
