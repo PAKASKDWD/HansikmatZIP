@@ -1,0 +1,61 @@
+﻿<!DOCTYPE html>
+<html th:replace="~{layout/layout_main :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div.container})}"  
+      lang="ko" 
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>AI 추천 레시피</title>
+
+<link rel="icon" href="data:;base64,iVBORw0KGgo=">
+
+<style type="text/css">
+  body { background-color: #f5f7fa; min-height: 80vh; }
+  
+ .menu-container { min-height: 80vh; display: flex; align-items: center; justify-content: center; }
+ .menu-card { width: 100%; max-width: 600px; padding: 50px 35px; background: #ffffff; border-radius: 16px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08); text-align: center; }
+ .menu-title { font-size: 28px; font-weight: 700; margin-bottom: 12px; color: #212529; }
+ .menu-description { color: #6c757d; margin-bottom: 35px; }
+ .menu-btn { width: 100%; padding: 16px; font-size: 18px; font-weight: 600; border-radius: 10px; transition: all 0.2s ease; }
+ .menu-btn:hover { transform: translateY(-2px); }
+</style>
+
+<script th:inline="javascript">
+ /*<![CDATA[*/
+
+ /*]]>*/	
+</script>
+
+</head>
+
+<body>
+<main>
+
+	<div class="container menu-container">
+		<div class="menu-card">
+			<h1 class="menu-title">서비스 선택</h1>
+			<p class="menu-description">
+				이동할 메뉴를 선택해 주세요.
+			</p>
+
+			<div class="d-grid gap-3">
+				<button
+					type="button"
+					class="btn btn-primary menu-btn"
+					th:onclick="|location.href='@{/recipes/ingredientView}'|">
+					냉장고 재료 기반 AI 맞춤 추천
+				</button>
+
+				<button
+					type="button"
+					class="btn btn-success menu-btn"
+					th:onclick="|location.href='@{/recipes/searchView}'|">
+					검색어 기반 AI 레시피 추천
+				</button>
+            </div>
+
+		</div>
+	</div>
+</main>
+
+</body>
+</html>

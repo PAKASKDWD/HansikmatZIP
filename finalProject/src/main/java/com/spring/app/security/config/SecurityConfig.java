@@ -256,6 +256,7 @@ public class SecurityConfig {
     String[] excludeUri = {"/test/**",
                        "/security/everybody",
                        "/chef/chef_list",
+                       "/recipes/**"                       
                      };
     	
         http
