@@ -85,7 +85,7 @@ ul.chef-list li:hover {
 	flex-shrink: 0;
 }
 
-.profile-zone:hover {
+ul.chef-list li:hover .profile-zone {
 	border-color: #1E3A8A;
 }
 
@@ -96,7 +96,7 @@ ul.chef-list li:hover {
 	 transition: transform .4s ease-out;
 }
 
-.profile-zone:hover .profile-photo {
+ul.chef-list li:hover .profile-photo {
 	transform: scale(1.1);
 }
 
