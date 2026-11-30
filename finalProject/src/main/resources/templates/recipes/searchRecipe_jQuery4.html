@@ -1,0 +1,641 @@
+﻿<!DOCTYPE html>
+<html th:replace="~{layout/layout_main :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::main})}" 
+      lang="ko" 
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>검색기반 AI 추천 레시피</title>
+
+<link rel="stylesheet" th:href="@{/css/recipe-recommend.css}" type="text/css">
+
+<style type="text/css">
+	body {
+	  font-family:"Malgun Gothic", "맑은 고딕", NanumGothic, 나눔고딕, 돋움, sans-serif;
+	  font-size: 14px;
+	  color: #333;
+	}
+</style>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+	
+	// ▣ CSRF AJAX 사용시 설정 및 실행하기 
+	// templates/layout/layout_main.html 파일의 meta 태그 안에있는 content를 가져와서 AJAX  beforeSend(데이터를 전송하기전) 에 HTTP Header 를 SET 해야 한다.
+	const token = $("meta[name='_csrf']").attr("content");
+	const header = $("meta[name='_csrf_header']").attr("content");
+    
+	// 레시피 검색 URL 및 레시피 ID(recipe 테이블의 rcp_seq 컬럼의 값임)를 전달받아 상세 조회 요청 URL
+    const API = {
+        search: '/hansikmatzip/recipes/search', // 레시피 검색 URL
+        detail: function (id) {
+            return '/hansikmatzip/recipes/' + encodeURIComponent(id);
+        } // 레시피 ID(recipe 테이블의 rcp_seq 컬럼의 값임)를 전달받아 상세 조회 요청 URL
+    };
+
+
+    $(function () {
+        
+    	$('button[id="backBtn"]').on('click', function () {
+            history.back();
+        });
+
+
+        $('form[id="recipeSearchForm"]').on('submit', function (event) {
+            event.preventDefault();
+            searchRecipes();
+        });
+
+        
+        // 추천레시피 결과물에서 "조리 방법 보기" 버튼을 클릭시 이벤트 처리 하기
+	    // 검색 결과는 동적으로 생성되므로 이벤트 위임 사용
+        $('div[id="recipeResults"]').on('click', 'button[data-detail-id]', function () {
+            const id = $(this).attr('data-detail-id');
+            if (id) {
+            	loadRecipeDetail(id);
+		        /* 모달창에 DB recipe 테이블에 있는 rcp_seq 컬럼의 값에 해당하는
+		       	     메뉴명(요리명)
+		       	     재료 정보 
+		       	     저감 조리법 TIP 
+		       	     조리 순서 
+		       	   를 출력해주는 함수호출
+		       	*/
+            }
+        });
+
+        $('div[id="recipeResults"]').on('click', '#retryRecommendBtn', searchRecipes);
+        // 이것은 오류 화면 출력 함수에서 나오는 것이라서 별 소용이 없을 듯 함.
+	    // recommendRecipes 함수는 사용자가 선택한 재료를 서버로 전송하여 AI 추천 레시피를 받아오고, 그 결과를 화면에 출력하는 함수입니다.
+        
+    });// end of $(function () {})=============================================================    
+    
+
+    // 서버에서 받은 문자열을 HTML에 안전하게 표시하기 위해 변환해주는 함수
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+
+    // 이미지 로딩에 실패한 경우 해당 이미지를 화면에서 숨기는 함수
+    // 이미지 오류 이벤트는 DOM에서 버블링되지 않으므로 직접 바인딩을 사용
+    function hideBrokenImages($container) {
+        $container.find('img.recipe-image, img.manual-image').on('error', function () {
+            $(this).hide();
+        });
+    }
+
+    
+    // 상세 레시피 조회용 GET 요청
+    // 비동기 함수인 fetch() 대신 jQuery $.ajax() 사용
+    function requestJson(url) {
+        return $.ajax({
+            url: url,
+            method: 'GET',
+            dataType: 'json'
+        }).catch(function (xhr) {
+            throw new Error(xhr.responseJSON?.message || '서버 요청 실패: HTTP ' + xhr.status);
+            /*
+	          ◎ xhr.responseJSON?.message 에서 ?. 은 선택적 체이닝(Optional Chaining)입니다.
+	            xhr.responseJSON?.message 의 뜻은 xhr.responseJSON 이 null 또는 undefined가 아니라면 xhr.responseJSON.message(서버에서 전달한 JSON 오류 메시지) 를 사용합니다.  
+	            		
+	          ◎ || 은 xhr.responseJSON.message(서버에서 전달한 JSON 오류 메시지) 가 없으면 기본 오류 메시지인 '서버 요청 실패: HTTP ' + xhr.status 을 사용합니다.
+	          
+	          ◎ throw new Error() : 오류를 발생시켜 호출한 쪽에서 catch로 처리할 수 있도록 합니다.
+	        */
+        });
+    }
+
+    
+    // 검색 결과가 없을 때 출력할 HTML
+    function emptyState(title, description) {
+        return `<div class="col-12">
+                    <div class="empty-state">
+                        <div class="empty-icon">🍲</div>
+                        <h3 class="h6 fw-bold text-dark">${escapeHtml(title)}</h3>
+                        <p class="small mb-0">${escapeHtml(description)}</p>
+                    </div>
+                </div>`;
+    }
+
+    
+    // 입력한 검색어로 레시피 추천 요청
+    function searchRecipes() {
+        
+    	// 1. 검색어
+    	const keyword = String($('#recipeSearchInput').val() ?? '').trim();
+
+        if (keyword.length < 2) {
+            alert('검색어를 두 글자 이상 입력해 주세요.');
+            $('#recipeSearchInput').trigger('focus');
+            return;
+        }
+
+        // 2. 화면 요소
+        const $button = $('button[id="recipeSearchButton"]');  // 🔎 레시피 검색 submit 버튼
+        const $results = $('div[id="recipeResults"]');  // 추천 레시피 결과물이 보여지는 곳
+        const $label = $('p[id="resultsLabel"]');       // 검색어를 입력한 후 레시피 검색 버튼을 눌러주세요. 가 들어가 있는 p 태그 
+        const $count = $('div.result-count');           // 검색 결과 0개 가 들어가 있는 div 태그
+
+        const requestData = { keyword: keyword };
+
+        $button.prop('disabled', true).text('검색 중...'); // 🔎 레시피 검색 submit 버튼을 사용하지 못하도록 하고 글자는 검색 중... 으로 바꿈
+        
+        $results.html(`<div class="col-12">
+                         <div class="empty-state">
+                            <div class="spinner-border text-success" role="status" aria-label="검색 중"></div>
+                            <p class="text-secondary mt-3 mb-0">입력한 검색어에 맞는 레시피를 찾고 있습니다.</p>
+                         </div>
+                       </div>`);
+        
+        $label.text('레시피 검색 중...');
+        $count.text('');
+
+        $.ajax({
+            url: API.search,  // '/recipes/search' 임.
+            type: 'POST',
+            contentType: 'application/json; charset=UTF-8',
+            data: JSON.stringify(requestData),
+            dataType: 'json',
+
+         // ▣ CSRF AJAX 사용시 설정 및 실행하기
+	  		/* beforeSend: function(xhr) {  
+				xhr.setRequestHeader(header, token);
+				// 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
+	        }, */
+            
+            success: function (data) {
+             // Spring Boot: List<Map<String, Object>> -> JSON 배열
+                
+            //	console.log(JSON.stringify(data));
+            /*	
+                [{"rcp_parts_dtls":"소고기(100g), 소금(0.5g), 후춧가루(0.02g), 인삼(20g), 올리브오일(5g), 파프리카(20g), 파인애플(30g), 표고버섯(20g), 대파(30g), 토마토(20g), 베이컨(30g), 마늘(20g), 꼬치(3개)\n[소스]\n유자청(50g), 저염간장(10g), 레몬(10g), 설탕(10g)",
+                  "info_car":"24.3",
+                  "distance":0.30450278741273884,
+                  "att_file_no_main":"http://www.foodsafetykorea.go.kr/uploadimg/cook/10_00490_2.png",
+                  "info_fat":"20.3",
+                  "info_eng":"412.3",
+                  "rcp_nm":"소고기꼬치구이",
+                  "info_na":"284.3",
+                  "rcp_seq":"490",
+                  "rcp_pat2":"반찬",
+                  "info_wgt":"",
+                  "similarity":0.6954972125872612,
+                  "haveIngredients":["소고기","베이컨"],
+                  "missingIngredients":["소금","후춧가루","인삼","올리브오일","파프리카","파인애플","표고버섯","대파","토마토","마늘","꼬치","유자청","저염간장","레몬","설탕"],
+                  "rcp_way2":"굽기",
+                  "info_pro":"33.2",
+                  "matchRate":12},
+                  {"rcp_parts_dtls":"소고기(100g), 돼지고기(100g), 토마토(50g), 양파(30g), 찹쌀가루(50g), 달걀(1개), 순두부(20g), 유자청(20g), 소금(0.2g), 후춧가루(0.01g)",
+                   "info_car":"18",
+                   "distance":0.3200298449713046,
+                   "att_file_no_main":"http://www.foodsafetykorea.go.kr/uploadimg/cook/10_00619_2.png",
+                   "info_fat":"13",
+                   "info_eng":"290.9",
+                   "rcp_nm":"동글동글도넛",
+                   "info_na":"58.9",
+                   "rcp_seq":"619",
+                   "rcp_pat2":"반찬",
+                   "info_wgt":"",
+                   "similarity":0.6799701550286954,
+                   "haveIngredients":["소고기","돼지고기"],
+                   "missingIngredients":["토마토","양파","찹쌀가루","달걀","순두부","유자청","소금","후춧가루"],
+                   "rcp_way2":"굽기",
+                   "info_pro":"25.4",
+                   "matchRate":20}]              
+            */
+            
+				/*
+				--------------------------------------------------------
+				  Java 자료형	                      JavaScript에서 받는 형태
+				--------------------------------------------------------
+				  List<Map<String, Object>>	      Array
+				  Map<String, Object>	          Object
+				  List<String>	                  Array
+				  String	                      String (JSON 문자열 값인 경우)
+				*/
+	            
+				// 서버에서 전달받은 레시피 목록                
+                
+                const recipes = data;
+
+				// 서버 응답 형식 검사
+	            /*
+	               Array.isArray(data) : 배열인지 검사
+	                                     data가 배열인지 검사하여 true 또는 false를 반환합니다.
+                   Array.isArray([1, 2, 3]);     // true
+                   Array.isArray({name: '감자'}); // false
+                   Array.isArray(null);          // false                      
+	            */  
+                if (!Array.isArray(recipes)) {
+                    showSearchError('서버의 레시피 응답 형식이 올바르지 않습니다.');
+                    return;
+                }
+
+	            // 검색 레시피가 없는 경우
+                if (recipes.length === 0) {
+                    $results.html( emptyState('검색 결과가 없습니다.', '다른 요리 이름이나 재료로 검색해 보세요.') );
+                    $label.text('"' + keyword + '" 검색 결과');
+                    $count.text('검색 결과 0개');
+                    return;
+                }
+
+                // 검색 레시피 화면 출력
+                try {
+                    renderRecipes(recipes);
+                    
+                    $label.text('"' + keyword + '" 검색 결과입니다.');
+                    $count.text('검색 결과 ' + recipes.length + '개');
+                    
+                } catch (error) {
+                    console.error('레시피 출력 오류:', error);
+                    showSearchError(error.message);
+                }
+            },
+
+            // 서버 요청 실패 
+            error: function (xhr, textStatus, errorThrown) {
+                console.error('레시피 검색 오류:', xhr);
+                showSearchError(xhr.responseJSON?.message || errorThrown || textStatus || '서버 요청 중 오류가 발생했습니다.');
+            },
+
+            // 서버 요청 종료
+            complete: function () {
+                $button.prop('disabled', false)
+                       .text('🔎 레시피 검색');
+            }
+        });
+
+        // 오류 화면 출력 함수
+        function showSearchError(message) {
+            $results.html(`<div class="col-12">
+                <div class="alert alert-danger">
+                    <strong>레시피 검색에 실패했습니다.</strong>
+                    <p class="small mb-2 mt-2">${escapeHtml(message)}</p>
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="retryRecommendBtn">다시 시도</button>
+                </div>
+            </div>`);
+            $label.text('레시피 검색에 실패했습니다.');
+            $count.text('');
+        }
+        
+    }// end of function searchRecipes()--------------------------------
+
+    
+    // 추천 레시피를 화면에 출력해주는 함수
+    function renderRecipes(recipes) {
+        
+    	const $results = $('div[id="recipeResults"]').empty();
+
+        $.each(recipes, function (_, recipe) {
+            const id = recipe.rcp_seq ?? '';
+            const name = recipe.rcp_nm ?? '이름 없는 레시피';
+            const method = recipe.rcp_way2 ?? '';
+            const category = recipe.rcp_pat2 ?? '';
+            const image = recipe.att_file_no_main ?? '';
+
+            const nutrition = [
+                ['중량(1인분)', recipe.info_wgt, 'g'],
+                ['열량', recipe.info_eng, 'kcal'],
+                ['탄수화물', recipe.info_car, 'g'],
+                ['단백질', recipe.info_pro, 'g'],
+                ['지방', recipe.info_fat, 'g'],
+                ['나트륨', recipe.info_na, 'mg']
+            ];
+
+            const nutritionHtml = nutrition.map(function (item) {
+                return item[1] !== null && item[1] !== undefined && item[1] !== ''
+                    ? `<li class="mb-1"><strong>${item[0]}:</strong> ${escapeHtml(item[1])} ${item[2]}</li>`
+                    : '';
+            }).join('');
+
+            const card = `<div class="col-12 col-md-6">
+                <div class="card recipe-card h-100">
+                    ${image ? `<img src="${escapeHtml(image)}" class="card-img-top recipe-image"
+                        style="height:180px;object-fit:cover" alt="${escapeHtml(name)}" loading="lazy">` : ''}
+                    <div class="card-body">
+                        <h5 class="card-title">${escapeHtml(name)}</h5>
+                        <p class="card-text text-secondary small mb-3">${escapeHtml(category)}${category && method ? ' · ' : ''}${escapeHtml(method)}</p>
+                        <hr>
+                        <h6 class="fw-bold mb-3">영양정보</h6>
+                        <ul class="list-unstyled small mb-3">${nutritionHtml}</ul>
+                        <button type="button" class="btn btn-outline-success btn-sm"
+                                data-detail-id="${escapeHtml(id)}">조리 방법 보기</button>
+                    </div>
+                </div>
+            </div>`;
+
+            $results.append(card);
+        });
+        // "조리 방법 보기" 버튼을 클릭하면 발생되어지는 이벤트 처리는 167 라인에 있는 $('div[id="recipeResults"]').on('click', 'button[data-detail-id]', function () {}) 임
+        
+        // 이미지 로딩에 실패한 경우 해당 이미지를 화면에서 숨기는 함수 호출
+        hideBrokenImages($results);
+    }
+
+    // Bootstrap 5 모달 표시
+    function showDetailModal() {
+        bootstrap.Modal.getOrCreateInstance($('#recipeDetailModal')[0]).show();
+    }
+
+    
+    // "조리 방법 보기" 버튼 클릭시 호출 되는 함수 
+    async function loadRecipeDetail(id) { // id 는 490, 512, 619 같은 값이 들어온다. 
+                                          // 이것은 recipe 테이블에 있는 rcp_seq 컬럼의 값임.
+        
+        showDetailModal();
+
+        try {
+            const data = await requestJson(API.detail(id));
+            // API.detail(id) 은 return '/recipes/' + encodeURIComponent(id); 이다. 
+            // id 는 490, 512, 619 와 같은 값이 들어오는 데, 이것은 recipe 테이블에 있는 rcp_seq 컬럼의 값임. 
+            // 예를 들면 API.detail(490) 은 '/recipes/490'; 이다.
+         // const data = await requestJson('/recipes/490'); 이 되어진다. 
+         
+         /* JavaScript의 async 함수(비동기 함수)에서 사용하는 await는 비동기 작업의 결과가 나올 때까지 기다린다는 의미입니다.
+            정확하게는 비동기 작업을 동기 방식처럼 순서대로 처리할 수 있도록 해주는 키워드입니다.
+            -------------------------------------------------------------------------------------
+             키워드    의미                       역할
+            ------------------------------------------------------------------------------------- 
+             async   비동기 함수 선언              함수가 항상 Promise를 반환하도록 함
+             await   비동기 결과 나올때 까지 대기     Promise가 처리될 때까지 현재 async 함수의 실행을 일시 중단함
+            -------------------------------------------------------------------------------------- 
+            
+            일반적인 JavaScript 함수 내부에서 await를 사용하려면 반드시 async를 선언해야 합니다.
+            await는 일반 함수 내부에서 사용할 수 없기 때문입니다.
+            async 가 없는 JavaScript 함수 내부에서 await를 사용하면 오류가 발생합니다.
+         */
+            console.log(data);
+		 /*
+			{recipe: {…}}
+			
+			recipe: 
+				att_file_no_main: "http://www.foodsafetykorea.go.kr/uploadimg/cook/10_00490_2.png"
+			    att_file_no_mk: "http://www.foodsafetykorea.go.kr/uploadimg/cook/10_00490_1.png"
+			    embedding: null
+			    embedding_text: null
+			    hash_tag: ""
+			    info_car: "24.3"
+			    info_eng: "412.3"
+			    info_fat: "20.3"
+			    info_na: "284.3"
+			    info_pro: "33.2"
+			    info_wgt: ""
+			    manual01: "1. 소고기는 포를 두툼하게 떠서, 소금과\n후춧가루를 뿌려 숙성을 시킨다."
+			    manual02: "2. 인삼은 뇌두를 잘라 씻어 약 2cm\n두께로 썰고, 파인애플과 파프리카도\n두툼하게 썰고, 표고버섯과 대파,\n토마토를 썰어 준비하고, 베이컨도\n2cm 길이로 썰어 준비한다."
+			    manual03: "3. 팬에 기름 없이 파인애플과 파프리카를\n먼저 굽는다."
+			    manual04: "4. 잘라놓은 인삼은 올리브오일을 살짝\n넣고 굽는다."
+			    manual05: "5. 마늘은 썰어 굽고, 준비한 재료를\n꼬치에 차례로 꽂아 프라이팬 또는\n직화로 구워 담는다."
+			    manual06: "6. 유자청에 저염간장과 레몬, 설탕을\n넣고 골고루 섞어 구워 놓은 소고기\n꼬지에 올려 완성한다."
+			    manual07: ""
+			    manual08: ""
+			    manual09: ""
+			    manual10: ""
+			    manual11: ""
+			    manual12: ""
+			    manual13: ""
+			    manual14: ""
+			    manual15: ""
+			    manual16: ""
+			    manual17: ""
+			    manual18: ""
+			    manual19: ""
+			    manual20: ""
+			    manual_img01: "http://www.foodsafetykorea.go.kr/uploadimg/cook/20_00490_1.png"
+			    manual_img02: "http://www.foodsafetykorea.go.kr/uploadimg/cook/20_00490_2.png"
+			    manual_img03: "http://www.foodsafetykorea.go.kr/uploadimg/cook/20_00490_3.png"
+			    manual_img04: "http://www.foodsafetykorea.go.kr/uploadimg/cook/20_00490_4.png"
+			    manual_img05: "http://www.foodsafetykorea.go.kr/uploadimg/cook/20_00490_5.png"
+			    manual_img06: "http://www.foodsafetykorea.go.kr/uploadimg/cook/20_00490_6.png"
+			    manual_img07: ""
+			    manual_img08: ""
+			    manual_img09: ""
+			    manual_img10: ""
+			    manual_img11: ""
+			    manual_img12: ""
+			    manual_img13: ""
+			    manual_img14: ""
+			    manual_img15: ""
+			    manual_img16: ""
+			    manual_img17: ""
+			    manual_img18: ""
+			    manual_img19: ""
+			    manual_img20: ""
+			    rcp_na_tip: "간장이나 고추장 소스 대신 유자소스를 이용하여 나트륨 함량을 줄일 수 있어요"
+			    rcp_nm: "소고기꼬치구이"
+			    rcp_parts_dtls: "소고기(100g), 소금(0.5g), 후춧가루(0.02g), 인삼(20g), 올리브오일(5g), 파프리카(20g), 파인애플(30g), 표고버섯(20g), 대파(30g), 토마토(20g), 베이컨(30g), 마늘(20g), 꼬치(3개)\n[소스]\n유자청(50g), 저염간장(10g), 레몬(10g), 설탕(10g)"
+			    rcp_pat2: "반찬"
+			    rcp_seq: "490"
+			    rcp_way2: "굽기"                
+			*/            
+            
+            renderRecipeDetail(data.recipe);
+			    
+        } catch (error) {
+            console.error('조리 상세 조회 오류:', error);
+            $('div[id="recipeDetailModalBody"]').html(`<div class="alert alert-danger mb-0">
+                    조리 정보를 불러오지 못했습니다.
+                    <p class="small mb-0 mt-2">${escapeHtml(error.message)}</p>
+                  </div>`);
+            $('p[id="recipeDetailModalSubtitle"]').text('조회 실패');
+        }
+    }// end of async function loadRecipeDetail(id) {}----------------------------------
+
+    
+    // "조리 방법 보기" 버튼 클릭시  
+    /* 모달창에 DB recipe 테이블에 있는 rcp_seq 컬럼의 값에 해당하는
+   	     메뉴명(요리명)
+         재료 정보 
+         저감 조리법 TIP 
+         조리 순서 
+       를 html 로 출력해주는 함수호출
+    */
+    function renderRecipeDetail(recipe) {
+        const name = recipe.rcp_nm ?? '레시피 상세';  // 메뉴명(요리명)
+        const category = recipe.rcp_pat2 ?? '';    // 요리종류
+        const method = recipe.rcp_way2 ?? '';      // 조리방법
+        const parts = recipe.rcp_parts_dtls ?? ''; // 재료정보
+        const tip = recipe.rcp_na_tip ?? '';       // 저감 조리법 TIP
+
+        $('h2[id="recipeDetailModalTitle"]').text(name);   // 메뉴명(요리명)
+        $('p[id="recipeDetailModalSubtitle"]').text([category, method].filter(Boolean).join(' · '));  // 요리종류 · 조리방법
+
+        let v_html = '';
+
+        if (parts) {
+            v_html += `<div class="mb-4">
+                         <h5 class="fw-bold mb-2">🥕 재료 정보</h5>
+                         <div class="p-3 rounded bg-light" style="white-space:pre-line">${escapeHtml(String(parts).trim())}</div>
+                       </div>`;
+        }
+
+        if (tip) {
+            v_html += `<div class="mb-4">
+                         <h5 class="fw-bold mb-2">💡 저감 조리법 TIP</h5>
+                         <div class="p-3 rounded border border-success-subtle" style="white-space:pre-line">${escapeHtml(tip)}</div>
+                       </div>`;
+        }
+
+        let steps = '';
+        for (let i = 1; i <= 20; i++) {
+            const no = String(i).padStart(2, '0');
+            const manual = recipe['manual' + no];
+            const image = recipe['manual_img' + no];
+
+            if (!manual) continue;
+
+            steps += `<div class="manual-step d-flex gap-3 mb-4 pb-3 border-bottom">
+                         ${image ? `<img src="${escapeHtml(image)}" alt="조리 순서 ${i}"
+                                         class="img-fluid rounded manual-image"
+                                         style="width:120px;height:100px;object-fit:cover" loading="lazy">` : ''}
+		                 <div class="flex-grow-1">
+		                     <h6 class="fw-bold">STEP ${i}</h6>
+		                     <p class="mb-0" style="white-space:pre-line">${escapeHtml(manual)}</p>
+		                 </div>
+		              </div>`;
+        }
+
+        v_html += `<div class="mt-4">
+                     <h5 class="fw-bold mb-3">👨‍🍳 조리 순서</h5>
+                     ${steps || '<p class="text-secondary">등록된 조리 순서가 없습니다.</p>'}
+                   </div>`;
+
+        const $body = $('#recipeDetailModalBody').html(v_html);
+        
+        // 이미지 로딩에 실패한 경우 해당 이미지를 화면에서 숨기는 함수 호출
+        hideBrokenImages($body);
+    }
+    
+/*]]>*/    
+</script>
+
+</head>
+
+<body>
+<main>
+	<div class="container-xxl py-4 py-lg-5">
+		<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+			<div>
+				<button type="button"
+					class="btn btn-outline-secondary btn-sm mb-3"
+					id="backBtn">
+					뒤로가기
+				</button>	
+							
+				<div class="small fw-bold text-brand mb-2">SMART RECIPE FINDER</div>
+				<h1 class="page-heading h2 mb-2">레시피 추천 서비스</h1>
+				<p class="text-secondary mb-0">요리 이름이나 재료를 검색하면 AI가 어울리는 레시피를 추천해 드려요.</p>
+			</div>
+			<div class="small text-secondary">✨ 검색어 기반 AI 레시피 추천</div>
+		</div>
+		
+		<div class="panel p-3 p-md-4 mb-4" aria-labelledby="searchTitle">
+			<h2 class="panel-title mb-3" id="searchTitle">
+				<span class="step-dot">1</span>
+				레시피 검색
+			</h2>
+			
+			<p class="text-secondary small mb-3">
+				만들고 싶은 요리나 사용하고 싶은 재료를 입력해 보세요.
+			</p>
+			
+			<form id="recipeSearchForm">
+				<div class="row g-2">
+					<div class="col-12 col-md">
+						<label for="recipeSearchInput" class="visually-hidden">
+							레시피 검색어
+						</label>
+
+						<input type="text"
+							id="recipeSearchInput"
+							class="form-control"
+							placeholder="예: 돼지고기, 두부, 김치를 활용한 요리"
+							maxlength="200"
+							autocomplete="off">
+					</div>
+
+					<div class="col-12 col-md-auto">
+						<button type="submit"
+							id="recipeSearchButton"
+							class="btn btn-brand w-100">
+							🔎 레시피 검색
+						</button>
+					</div>
+				</div>
+			</form>				
+		</div>
+		
+		<!-- 추천 결과 -->
+		<div id="recommend" aria-labelledby="resultsTitle">
+			<div class="panel p-3 p-md-4">
+				<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mt-2 mb-4">
+					<div>
+						<h2 class="panel-title mb-1" id="resultsTitle"><span class="step-dot">2</span>추천 레시피</h2>
+						<p class="text-secondary small mb-0" id="resultsLabel">
+							검색어를 입력한 후 레시피 검색 버튼을 눌러주세요.
+						</p>
+					</div>
+					<div class="result-count text-secondary small">
+						검색 결과 0개
+					</div>
+				</div>
+				
+				 <div class="row g-3" id="recipeResults">
+				 	<div class="col-12" id="recommended-empty">
+						<div class="empty-state">
+							<div class="empty-icon">🍲</div>
+							<h3 class="h6 fw-bold text-dark">오늘은 어떤 요리를 만들어 볼까요?</h3>
+							<p class="small mb-0">요리 이름이나 재료를 입력하여 레시피를 검색해 보세요.</p>
+						</div>
+					</div>
+				 </div>
+			</div>
+		</div>
+	</div>
+	
+	<!-- 조리 과정 상세 모달 -->
+	<div class="modal fade" id="recipeDetailModal"
+		tabindex="-1" aria-labelledby="recipeDetailModalTitle" aria-hidden="true">
+
+		<div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
+			<div class="modal-content">
+				<!-- 모달 헤더 -->
+				<div class="modal-header">
+					<div>
+						<h2 class="modal-title fs-5 fw-bold" id="recipeDetailModalTitle">
+							메뉴명(요리명)이 출력되는 곳
+						</h2>
+						<p class="text-secondary small mb-0" id="recipeDetailModalSubtitle">
+							요리종류 · 조리방법 이 출력되는 곳
+						</p>
+					</div>
+
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+				</div>
+
+				<!-- 조리 상세 내용 -->
+				<div class="modal-body" id="recipeDetailModalBody">
+					<div class="text-center py-5">
+						<div class="spinner-border text-success" role="status">
+							<span class="visually-hidden">불러오는 중</span>
+						</div>
+						<p class="text-secondary mt-3 mb-0">
+							조리 정보를 불러오는 중입니다.
+						</p>
+					</div>
+				</div>
+
+				<!-- 모달 푸터 -->
+				<div class="modal-footer">
+					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">닫기</button>
+				</div>
+			</div>
+    	</div>
+	</div>	
+</main>
+
+</body>
+</html>
