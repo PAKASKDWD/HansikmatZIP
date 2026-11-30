@@ -18,6 +18,12 @@ repositories {
 	mavenCentral()
 }
 
+// 제미나이AI
+ext {
+	set('springAiVersion', "2.0.1")
+}
+
+
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-mail'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
@@ -25,12 +31,20 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.thymeleaf.extras:thymeleaf-extras-springsecurity6'
 	
+	// 제미나이AI
+	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
+	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai-embedding'
+	
 	// Spring Boot 4.1.x와 호환되는 마이바티스 스타터 버전 지정
 	implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
 	
 	compileOnly 'org.projectlombok:lombok'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 	runtimeOnly 'com.oracle.database.jdbc:ojdbc17'
+	
+	// 제미나이AI
+	runtimeOnly 'org.postgresql:postgresql'
+	
 	annotationProcessor 'org.projectlombok:lombok'
 	testImplementation 'org.springframework.boot:spring-boot-starter-mail-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
@@ -110,6 +124,13 @@ dependencies {
     
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	
+}
+
+// 제미나이AI
+dependencyManagement {
+	imports {
+		mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
+	}
 }
 
 tasks.named('test') {
