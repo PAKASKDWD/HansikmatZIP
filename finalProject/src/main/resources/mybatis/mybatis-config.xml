@@ -5,7 +5,14 @@
 
     <!-- domain(DTO) package -->
 	<typeAliases>
+        <typeAlias type="com.spring.app.security.yukmg.domain.UserDTO" alias="UserDTO"/>
+        <!-- 제미나이AI -->
+        <typeAlias type="com.spring.app.recipes.ymg.domain.RecipeDto" alias="RecipeDto"/>
+        <!-- 제미나이AI 끝 -->  
         
+        <typeAlias type="com.spring.app.recipe.km.domain.RecipeDTO" alias="RecipeDTO1"/>
+        <typeAlias type="com.spring.app.recipe.km.domain.Ingredient_bundleDTO" alias="Ingredient_bundleDTO"/>
+        <typeAlias type="com.spring.app.recipe.km.domain.IngredientDTO" alias="IngredientDTO"/>
 	</typeAliases>
 
 </configuration>

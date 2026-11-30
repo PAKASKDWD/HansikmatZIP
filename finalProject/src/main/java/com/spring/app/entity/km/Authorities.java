@@ -29,13 +29,15 @@ public class Authorities {
 	@GeneratedValue(strategy=GenerationType.SEQUENCE, generator="SEQ_BOARD_GENERATOR")
 	private Long authseq;
 	
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "userseq", nullable = false, updatable=false)  // 이 필드는 UPDATE 를 할 수 없도록 제외시킴. 즉, 한번 데이터 입력 후 memberid 컬럼의 값은 수정 불가라는 뜻이다.   
-	private User user;
+	@Column(name = "fk_userseq", nullable = false, updatable=false)  // 이 필드는 UPDATE 를 할 수 없도록 제외시킴. 즉, 한번 데이터 입력 후 memberid 컬럼의 값은 수정 불가라는 뜻이다.   
+	private Long fk_userseq;
 	
 	@Column(name = "authority")
 	private String authority;
 	
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "fk_userseq", nullable = false, insertable = false, updatable=false)  // 이 필드는 UPDATE 를 할 수 없도록 제외시킴. 즉, 한번 데이터 입력 후 memberid 컬럼의 값은 수정 불가라는 뜻이다.   
+	private User user;
 
 	
 	

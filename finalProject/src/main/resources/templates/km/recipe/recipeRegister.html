@@ -208,7 +208,103 @@
 		    $(this).parent().before($newBundle);
 		    $stepSection.sortable('refresh');
 		});
-	});
+		
+		// ================= 요리 완성 사진 ================= //
+
+		// 사진 등록 칸 클릭
+		$(document).on('click', '.complete-photo-box', function(e) {
+
+		    if ($(e.target).hasClass('photo-remove')) {
+		        return;
+		    }
+
+		    $(this).find('input[type="file"]')[0].click();
+		});
+
+
+		// 사진 선택 및 미리보기
+		$(document).on('change', '.complete-photo-box input[type="file"]', function() {
+
+		    const input = this;
+		    const $item = $(this).closest('.complete-photo-item');
+		    const index = Number($item.data('index'));
+
+		    if (!input.files || input.files.length === 0) {
+		        return;
+		    }
+
+		    const file = input.files[0];
+
+		    if (!file.type.startsWith('image/')) {
+		        alert('이미지 파일만 등록할 수 있습니다!');
+		        $(input).val('');
+		        return;
+		    }
+
+		    const reader = new FileReader();
+
+		    reader.onload = function(e) {
+
+		        const $box = $item.find('.complete-photo-box');
+
+		        $box.find('.photo-placeholder').hide();
+
+		        $box.find('.complete-preview')
+		            .attr('src', e.target.result)
+		            .prop('hidden', false);
+
+		        $box.find('.photo-remove').prop('hidden', false);
+
+		        // 다음 사진 등록 칸 표시
+		        if (index < 3) {
+		            $('.complete-photo-item[data-index="' + (index + 1) + '"]')
+		                .show();
+		        }
+		    };
+
+		    reader.readAsDataURL(file);
+		});
+
+
+		// 사진 삭제
+		$(document).on('click', '.photo-remove', function(e) {
+
+		    e.stopPropagation();
+
+		    const $item = $(this).closest('.complete-photo-item');
+		    const index = Number($item.data('index'));
+
+		    // 현재 사진 삭제
+		    $item.find('input[type="file"]').val('');
+
+		    $item.find('.complete-preview')
+		        .attr('src', '')
+		        .prop('hidden', true);
+
+		    $item.find('.photo-placeholder').show();
+
+		    $item.find('.photo-remove').prop('hidden', true);
+
+		    // 이후 사진도 초기화
+		    for (let i = index + 1; i <= 3; i++) {
+
+		        const $next = $('.complete-photo-item[data-index="' + i + '"]');
+
+		        $next.find('input[type="file"]').val('');
+
+		        $next.find('.complete-preview')
+		            .attr('src', '')
+		            .prop('hidden', true);
+
+		        $next.find('.photo-placeholder').show();
+
+		        $next.find('.photo-remove').prop('hidden', true);
+
+		        $next.hide();
+		    }
+		});
+	
+	}); // end of $(function(){})
 
 	function validatePublicRecipe() {
 		if ($('input[id="recipe-title"]').val().trim() == "") {
@@ -291,19 +387,15 @@
 			}
 		}
 
-		const cookendIds = ['cookend-img1', 'cookend-img2', 'cookend-img3'];
-		let uploadedCount = 0;
-
-		for (let i = 0; i < cookendIds.length; i++) {
-			const imgInput = document.getElementById(cookendIds[i]);
-			if (imgInput && imgInput.files && imgInput.files.length > 0) {
-				uploadedCount++;
-			}
-		}
+		// 요리 완성 사진 최소 1장 검사
+		const uploadedCount = $('.complete-photo-item input[type="file"]')
+		    .filter(function() {
+		        return this.files && this.files.length > 0;
+		    }).length;
 
 		if (uploadedCount === 0) {
-			alert('요리 완성 사진을 최소 1장 이상 등록해주세요!');
-			return false;
+		    alert('요리 완성 사진을 최소 1장 이상 등록해주세요!');
+		    return false;
 		}
 
 		return true;
@@ -322,6 +414,8 @@
 			
 			const frm = new FormData(document.addFrm);
 			frm.set('paid_check', paidCheck);
+			
+			appendCompletePhotos(frm);
 
 			// 1. 기본 텍스트/요리팁/주의사항 공백 보정
 			const textFields = [
@@ -459,6 +553,8 @@
 					frm.append('rcp_original_file_name', ' ');
 				}
 			});
+			
+			frm.append('view_check','임시저장');
 
 			// 이후 $.ajax 또는 fetch로 frm 전송
 			$.ajax({
@@ -477,7 +573,7 @@
 					if (json.num == 1 || json.num == "1") {
 						alert('임시저장되었습니다.');
 					} else {
-						alert('레시피가 등록되었습니다.');
+						alert('임시저장에 실패했습니다.');
 					}
 					// 필요 시 목록 또는 상세 페이지로 이동
 					// location.href = '/km/recipe/recipeList';
@@ -496,6 +592,7 @@
 			const frm = new FormData(document.addFrm);
 			frm.set('paid_check', paidCheck);
 
+			frm.set('view_check', '검수대기')
 			const bundleOrders = [];
 			$('.bundle-box').each(function(idx) {
 				bundleOrders.push(String(idx + 1));
@@ -527,11 +624,11 @@
 				},
 				success: function(json) {
 					if (json.num == 1 || json.num == "1") {
-						alert('임시저장되었습니다.');
-					} else {
 						alert('레시피가 등록되었습니다.');
+					} else {
+						alert('레시피 등록에 실패했습니다');
 					}
-					// 필요 시 목록 또는 상세 페이지로 이동
+					
 					// location.href = '/km/recipe/recipeList';
 				},
 				error: function(xhr, status, err) {
@@ -570,6 +667,20 @@
 				});
 			}
 		});
+	}
+	
+	// 요리 완성 사진 전송
+	function appendCompletePhotos(frm) {
+
+	    frm.delete('rcp_original_file_name');
+
+	    $('.complete-photo-item input[type="file"]').each(function() {
+
+	        if (this.files && this.files.length > 0) {
+	            frm.append('rcp_original_file_name', this.files[0]);
+	        }
+
+	    });
 	}
 /*]]>*/
 </script>
@@ -780,23 +891,88 @@
       </section>
 
       <!-- 5. 요리 완성 사진 -->
-      <section class="form-section">
-        <h2 class="section-heading">요리 완성 사진</h2>
-        <div class="complete-photos" style="margin-bottom: 0;">
-          <div class="complete-photo-box" onclick="document.getElementById('cookend-img1').click()">
-          	요리완성<br>사진
-          	<input type="file" name="rcp_original_file_name" id="cookend-img1" class="step-photo-input" accept="image/*" hidden>
-          </div>
-          <div class="complete-photo-box" onclick="document.getElementById('cookend-img2').click()">
-          	요리완성<br>사진
-          	<input type="file" name="rcp_original_file_name" id="cookend-img2" class="step-photo-input" accept="image/*" hidden>
-          </div>
-          <div class="complete-photo-box" onclick="document.getElementById('cookend-img3').click()">
-          	요리완성<br>사진
-          	<input type="file" name="rcp_original_file_name" id="cookend-img3" class="step-photo-input" accept="image/*" hidden>
-          </div>
+<section class="form-section">
+    <h2 class="section-heading">요리 완성 사진</h2>
+
+    <div class="complete-photos" id="complete-photos">
+
+        <!-- 첫 번째 사진 -->
+        <div class="complete-photo-item" data-index="1">
+            <div class="complete-photo-box">
+                <span class="photo-placeholder">
+                    +<br>요리 완성 사진
+                </span>
+
+                <img class="complete-preview"
+                     alt="완성 사진 미리보기"
+                     hidden>
+
+                <input type="file"
+                       name="rcp_original_file_name"
+                       id="cookend-img1"
+                       accept="image/*"
+                       hidden>
+
+                <button type="button"
+                        class="photo-remove"
+                        hidden>✕</button>
+            </div>
         </div>
-      </section>
+
+        <!-- 두 번째 사진 -->
+        <div class="complete-photo-item"
+             data-index="2"
+             style="display:none;">
+
+            <div class="complete-photo-box">
+                <span class="photo-placeholder">
+                    +<br>요리 완성 사진
+                </span>
+
+                <img class="complete-preview"
+                     alt="완성 사진 미리보기"
+                     hidden>
+
+                <input type="file"
+                       name="rcp_original_file_name"
+                       id="cookend-img2"
+                       accept="image/*"
+                       hidden>
+
+                <button type="button"
+                        class="photo-remove"
+                        hidden>✕</button>
+            </div>
+        </div>
+
+        <!-- 세 번째 사진 -->
+        <div class="complete-photo-item"
+             data-index="3"
+             style="display:none;">
+
+            <div class="complete-photo-box">
+                <span class="photo-placeholder">
+                    +<br>요리 완성 사진
+                </span>
+
+                <img class="complete-preview"
+                     alt="완성 사진 미리보기"
+                     hidden>
+
+                <input type="file"
+                       name="rcp_original_file_name"
+                       id="cookend-img3"
+                       accept="image/*"
+                       hidden>
+
+                <button type="button"
+                        class="photo-remove"
+                        hidden>✕</button>
+            </div>
+        </div>
+
+	    </div>
+	</section>
 
       <!-- 6. 요리팁/주의사항 -->
       <section class="form-section final-tip-section">

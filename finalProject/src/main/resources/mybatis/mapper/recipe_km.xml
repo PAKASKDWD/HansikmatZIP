@@ -4,6 +4,130 @@
 
 <!-- ==== 루트 엘리먼트 & 네임스페이스 설정(프로젝트 전체내에서 유일해야 한다.) ==== -->
 <mapper namespace="com.spring.app.recipe.km.model.RecipeDAO">
+	<insert id="insertRecipe" parameterType="RecipeDTO1">
+		<selectKey keyProperty="recipeseq"
+	               resultType="Integer"
+	               order="BEFORE">
+	        SELECT seq_recipeseq.NEXTVAL FROM dual
+	    </selectKey>
+		insert into tbl_recipe (recipeseq, fk_userseq, r_subject, r_orgimgname, r_imgname, r_intro, r_url, r_time, r_level, people, paid_check, tip_caution, situation_ca, type_ca, main_ca, recipe_ca, view_check)
+		values (#{recipeseq},1,#{r_subject},#{r_orgimgname},#{r_imgname}, #{r_intro}, #{r_url}, #{r_time}, #{r_level}, #{people}, #{paid_check}, #{tip_caution}, #{situation_ca}, #{type_ca}, #{main_ca}, #{recipe_ca}, #{view_check})
+	</insert>
+	
+	
+	<insert id="insertTag" parameterType="RecipeDTO1">
+	    INSERT INTO tbl_recipe_tag
+	    (tag_name, fk_recipeseq)
+	    VALUES
+	    <foreach collection="tagList" item="tag" separator=",">
+	        (#{tag}, #{recipeseq})
+	    </foreach>
+	</insert>
+	
+	
+	<insert id="insertCookOrder" parameterType="RecipeDTO1">
+
+	    INSERT ALL
+	
+	    <foreach collection="cookOrderList" item="cook">
+	
+	        INTO tbl_cook_order (
+	            cook_orderseq,
+	            fk_recipeseq,
+	            cook_order_step,
+	            cook_description,
+	            cook_original_filename,
+	            cook_stored_filename,
+	            order_tip,
+	            timer
+	        )
+	        VALUES (
+	            seq_cook_orderseq.NEXTVAL,
+	            #{recipeseq},
+	            #{cook.cook_order_step},
+	            #{cook.cook_description},
+	            #{cook.cook_original_filename},
+	            #{cook.cook_stored_filename},
+	            #{cook.order_tip},
+	            #{cook.timer}
+	        )
+	
+	    </foreach>
+	
+	    SELECT 1 FROM dual
+	
+	</insert>
+	
+	<insert id="insertIngredientBundle"
+	        parameterType="Ingredient_bundleDTO">
+	
+	    <selectKey keyProperty="ingredient_bundleseq"
+	               resultType="Integer"
+	               order="BEFORE">
+	        SELECT seq_ingredient_bundleseq.NEXTVAL FROM dual
+	    </selectKey>
+	
+	    INSERT INTO tbl_ingredient_bundle (
+	        ingredient_bundleseq,
+	        fk_recipeseq,
+	        ingredient_bundle_name,
+	        ingredient_bundle_order
+	    )
+	    VALUES (
+	        #{ingredient_bundleseq},
+	        #{fk_recipeseq},
+	        #{ingredient_bundle_name},
+	        #{ingredient_bundle_order}
+	    )
+	
+	</insert>
+	
+	<insert id="insertIngredient"
+	        parameterType="IngredientDTO">
+	
+	    INSERT INTO tbl_ingredient (
+	        ingredientseq,
+	        fk_ingredient_bundleseq,
+	        ingredient_name,
+	        quantity,
+	        unit,
+	        ing_note
+	    )
+	    VALUES (
+	        seq_ingredientseq.NEXTVAL,
+	        #{fk_ingredient_bundleseq},
+	        #{ingredient_name},
+	        #{quantity},
+	        #{unit},
+	        #{ing_note}
+	    )
+	
+	</insert>
+	
+	<insert id="insertFinishedImage" parameterType="RecipeDTO1">
+
+	    INSERT ALL
+	
+	    <foreach collection="finishedImageList" item="fimg">
+	
+	        INTO tbl_cook_order (
+				finished_image_seq,
+				fk_recipe_seq,
+				rcp_original_file_name,
+				rcp_stored_file_name
+	        )
+	        VALUES (
+	            seq_finished_imageseq.nextval
+	            #{recipeseq},
+	            #{fimg.rcp_original_file_name},
+	            #{rcp_stored_file_name}
+	        )
+	
+	    </foreach>
+	
+	    SELECT 1 FROM dual
+	
+	</insert>
 	
 </mapper>
 
