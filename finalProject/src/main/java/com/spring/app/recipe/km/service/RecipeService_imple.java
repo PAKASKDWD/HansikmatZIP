@@ -20,7 +20,7 @@ public class RecipeService_imple implements RecipeService {
 	@Transactional
 	public int recipeRegister() {
 		
-				
+		// 레시피 테이블 등록		
 //		int n1 = recipeDao.insertTable1();
 
 
