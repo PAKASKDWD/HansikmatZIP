@@ -9,14 +9,6 @@
 
 
 
-<!--/* Bootstrap CSS */--> 
-<!-- <link rel="stylesheet" type="text/css" th:href="@{/bootstrap-5.3.8-dist/css/bootstrap.min.css}"> -->
-
-<!--/* Optional JavaScript */-->
-<!-- <script type="text/javascript" th:src="@{/js/jquery-4.0.0.js}"></script> -->
-  
-<!-- <script type="text/javascript" th:src="@{/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js}"></script> -->
-
 <head>
 <meta charset="UTF-8">
 <title>한식맛ZIP</title>
@@ -328,9 +320,19 @@
     					
 	    				<div class="col" th:each="recipe : ${recipeList}">
 	    					<div class="recipe-content">
-	    						<div class="recipe-thumb mb-2">
+	    						<div class="recipe-thumb mb-2 position-relative">
 	    							<!--/* 이미지 없을 때 회색 배경으로 */-->
-	    							<img src="" alt="" onerror="this.style.display='none'"/>
+								    <img th:if="${recipe.r_imgname != null}" 
+								         th:src="@{'/images/recipe/' + ${recipe.r_imgname}}" 
+								         alt="레시피 썸네일" 
+								         onerror="this.style.display='none'"/>
+								
+								    <!--/* 유료 레시피 우상단 직각삼각형 별표 */-->
+								    <span th:if="${recipe.paid_check == '유료'}" 
+								          class="paid-corner-badge" 
+								          title="유료 멤버십 레시피">
+								        <i class="fa-solid fa-star"></i>
+								    </span>
 	    						</div>
 	    						
 	    						<div class="recipe-caption px-1">

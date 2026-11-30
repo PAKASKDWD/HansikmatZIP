@@ -24,7 +24,7 @@
 const ctxPath = /*[[@{/}]]*/ '/';
 	
 $(function() {
-	
+
 
 	
     // 1. 모달 내 레시피 카드 클릭 시 선택 토글 및 [선택 완료] 버튼 활성화
@@ -38,9 +38,9 @@ $(function() {
             $('#selectedRecipeId').val('');
             $submitBtn
                 .prop('disabled', true)
-                .removeClass('btn-dark')
-                .addClass('btn-secondary')
-                .css('background-color', '#b3b3b3');
+                .removeClass('btn-primary')
+                .addClass('btn-secondary');
+               // .css('background-color', '#b3b3b3');
         } else {
             $('.my-recipe-card').removeClass('selected');
             $card.addClass('selected');
@@ -49,8 +49,8 @@ $(function() {
             $submitBtn
                 .prop('disabled', false)
                 .removeClass('btn-secondary')
-                .addClass('btn-dark')
-                .css('background-color', '#000000');
+                .addClass('btn-primary');
+                //.css('background-color', '#000000');
         }
     });
 
@@ -80,15 +80,67 @@ $(function() {
         $('.my-recipe-item').show();
         $('#btnCompleteEntry')
             .prop('disabled', true)
-            .removeClass('btn-dark')
-            .addClass('btn-secondary')
-            .css('background-color', '#b3b3b3');
+            .removeClass('btn-primary')
+            .addClass('btn-secondary');
     });
     
     
  	// ==========================================================================================
     
-   
+    // 레시피를 이벤트에 등록하기 
+	$('button#btnCompleteEntry').on('click', function() {
+		
+        const eventId = $('input[name="eventId"]').val();
+        const recipeId = $('input[name="recipeId"]').val();
+        
+        const jwt = func_getJwt();
+        if (!jwt || !jwt.accessToken) {
+            alert("로그인이 필요합니다.");
+            location.href = ctxPath + "login";
+            return;
+        }
+        
+        //alert("이벤트seq : " + eventId + ", recipeId : " + recipeId);
+        if(confirm("해당 레시피로 이벤트에 응모하시겠습니까?")) {
+        	
+        	$.ajax({
+        		url: /*[[@{/event/entry}]]*/'',
+        		method: 'post',
+        		data: {
+        			eventseq: eventId,
+        			recipeseq: recipeId
+        		},
+        		headers: {
+                    "Authorization": jwt.grantType + " " + jwt.accessToken
+                },
+        		success: function(result) {
+        			if(result.success) {
+        				alert(result.msg || "응모가 완료되었습니다.");
+        				location.reload();
+        			}
+        			else {
+        				alert(result.msg || "이벤트 응모에 실패했습니다.");
+                        $btn.prop('disabled', false).text('선택 완료');
+        			}
+        		},
+        		error: function(xhr) {
+                    if (xhr.status === 401) {
+                        alert("로그인이 만료되었습니다. 다시 로그인해주세요.");
+                        location.href = ctxPath + "login";
+                    } else {
+                        alert("서버 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
+                    }
+                    $btn.prop('disabled', false).text('선택 완료');
+                }
+                
+                
+        	});
+        	
+        }
+        
+	});
+ 	
+ 		
     
 });
 
@@ -137,6 +189,19 @@ function loadEntryList(pageno, eventseq) {
 
 //==========================================================================================
 	
+// 권한 검사를 위한 디코딩 메소드
+function parseJwt(token) {
+    try {
+        const base64Url = token.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) {
+        return null;
+    }
+}
+	
+	
 // 이벤트 참여하기 버튼 클릭 시 모달 띄우기
 function openEntryModal() {
 	
@@ -147,13 +212,28 @@ function openEntryModal() {
 		return;
 	}
 	
-	// 쉐프인 사람만 가능하게 권한 검사(나중에)
-	
-	
-	// 이미 참여하였는지 검사하기
 	const jwt = func_getJwt(); // layout_main_kth.html의 공통 함수
-    const eventseq = /*[[${event.eventseq}]]*/ 0;
 	
+	// 로그인 여부 체크 (추가할 부분)
+    if (!jwt || !jwt.accessToken) {
+        alert("로그인이 필요한 서비스입니다.");
+        location.href = ctxPath + "login"; // 프로젝트의 실제 로그인 URL로 맞추세요
+        return;
+    }
+	
+	// 쉐프인 사람만 가능하게 권한 검사(토큰의 auth 클레임에서 ROLE_CHEF 확인)
+    const payload = parseJwt(jwt.accessToken);	// JWT 디코딩
+    const authList = (payload && payload.auth) ? payload.auth.split(',') : [];
+    
+    if (!authList.includes('ROLE_CHEF')) {
+        alert("쉐프만 이벤트에 응모할 수 있습니다.");
+        return;
+    }
+	
+    
+    
+	// 이미 참여하였는지 검사하기
+    const eventseq = /*[[${event.eventseq}]]*/ 0;
 	
 	let isAlreadyEntered = false;
     if (jwt && jwt.accessToken) {
@@ -205,17 +285,53 @@ function openEntryModal() {
         });	
     }
    
-	
-    
-    
-    
-	
-	
-    
-    
- 	
-	
+
 }
+
+//==========================================================================================
+
+	
+// 이벤트 참여하기 모달 - 레시피 검색하기
+function filterMyRecipes() {
+    const keyword = $('#myRecipeSearchInput').val().trim();
+    const jwt = func_getJwt();
+
+    //if (!jwt || !jwt.accessToken) return;
+
+    // 검색 시 기존 선택 초기화
+    $('#selectedRecipeId').val('');
+    $('#btnCompleteEntry')
+        .prop('disabled', true)
+        .removeClass('btn-dark')
+        .addClass('btn-secondary')
+        .css('background-color', '#b3b3b3');
+
+    $.ajax({
+        url: ctxPath + 'event/myrecipes',
+        method: 'GET',
+        data: { searchWord: keyword },
+        dataType: 'html',
+        headers: {
+            "Authorization": jwt.grantType + " " + jwt.accessToken
+        },
+        success: function(fragmentHtml) {
+            $('#myRecipeListContainer').replaceWith(fragmentHtml);
+        },
+        error: function() {
+            alert('레시피 검색 중 오류가 발생했습니다.');
+        }
+    });
+}
+
+
+
+
+
+
+
+
+
+
 
 /*]]>*/
 </script>
@@ -235,16 +351,20 @@ function openEntryModal() {
     </nav>
 
     <!-- 2. 상단 메인 배너 영역 -->
-    <div class="event-banner-wrap d-flex flex-column justify-content-center align-items-center text-center mb-5 position-relative">
-        <img th:if="${event != null and event.event_image_filename != null}"
-             th:src="@{'/images/event/' + ${event.event_image_filename}}"
-             alt="이벤트 배너">
-        <!-- 이미지가 없을 경우 플레이스홀더 -->
-        <div th:if="${event == null or event.event_image_filename == null}" class="p-5 text-white">
-            <p class="fs-5 mb-2 opacity-90">한식맛ZIP 공모전</p>
-            <h1 class="display-5 fw-bold mb-0" th:text="${event != null ? event.event_subject : '겨울 호빵 레시피를 알려주세요!'}">겨울 호빵 레시피를 알려주세요!</h1>
-        </div>
-    </div>
+	<div class="event-banner-wrap d-flex flex-column justify-content-center align-items-center text-center mb-5 position-relative">
+	    <img th:if="${event != null and !#strings.isEmpty(event.event_image_filename)}"
+	         th:src="@{'/images/event/' + ${event.event_image_filename}}"
+	         alt="이벤트 배너"
+	         onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');">
+	         
+	    <!-- 이미지가 없거나 로드 실패 시 플레이스홀더 -->
+	    <div th:classappend="${event != null and !#strings.isEmpty(event.event_image_filename)} ? 'd-none'"
+	         class="p-5 text-secondary">
+	        <p class="fs-5 mb-2 opacity-75">한식맛ZIP 공모전</p>
+	        <h1 class="display-5 fw-bold text-dark mb-0" 
+	            th:text="${event != null ? event.event_subject : '겨울 호빵 레시피를 알려주세요!'}">겨울 호빵 레시피를 알려주세요!</h1>
+	    </div>
+	</div>
 
 	
 
@@ -295,11 +415,9 @@ function openEntryModal() {
     <!-- 4. 이벤트 참여하기 CTA 버튼 -->
     <div class="text-center my-5">
         <button type="button"
-                class="btn btn-event-join rounded-pill fs-4 fw-normal py-3 px-5 shadow-sm"
+                class="btn btn-primary btn-event-join rounded-pill fs-4 fw-normal py-3 px-5 shadow-sm"
                 style="width: 100%; max-width: 520px;"
 				onclick="openEntryModal()">
-				<!-- data-bs-toggle="modal"
-                data-bs-target="#entryModal" -->
             이벤트 참여하기
         </button>
     </div>
@@ -340,10 +458,12 @@ function openEntryModal() {
 	        <div class="row row-cols-2 row-cols-md-4 g-4 px-2 px-md-3" id="entryRecipeGrid">
 	            <div class="col" th:each="entry : ${entryList}">
 	                <a th:href="@{'/recipe/detail/' + ${entry.fk_recipeseq}}" class="text-decoration-none text-dark d-block">
-	                    <div class="recipe-thumb d-flex justify-content-center align-items-center text-white mb-2">
-	                        <img th:if="${entry.r_imgname != null}" th:src="@{'/images/recipe/' + ${entry.r_imgname}}" alt="레시피 썸네일">
-	                        <span th:if="${entry.r_imgname == null}" class="text-center fs-5">레시피<br>썸네일</span>
-	                    </div>
+	                    <div class="recipe-thumb mb-2">
+			                <img th:if="${!#strings.isEmpty(entry.r_imgname)}"
+			                     th:src="@{'/images/recipe/' + ${entry.r_imgname}}"
+			                     alt="레시피 썸네일"
+			                     onerror="this.style.display='none';">
+			            </div>
 	                    <h6 class="fw-bold text-truncate mb-1" th:text="${entry.r_subject}">요리 제목</h6>
 	                    <div class="d-flex align-items-center gap-2">
 	                        <img th:src="${entry.profile_sysfilename != null ? '/images/profile/' + entry.profile_sysfilename : '/images/default_profile.png'}"
@@ -389,7 +509,7 @@ function openEntryModal() {
                                    id="myRecipeSearchInput"
                                    class="form-control border-0 bg-transparent px-1 fs-6"
                                    placeholder="레시피 명을 입력해주세요.">
-                            <button type="button" id="btnSearchMyRecipe" class="btn btn-dark btn-sm px-3 py-1 rounded-2 text-nowrap">
+                            <button type="button" id="btnSearchMyRecipe" class="btn btn-primary btn-sm px-3 py-1 rounded-2 text-nowrap">
                                 검색
                             </button>
                         </div>
@@ -397,21 +517,21 @@ function openEntryModal() {
 
                     <!-- 내가 작성한 레시피 목록 (3열 그리드) -->
                     <div style="max-height: 400px; overflow-y: auto; overflow-x: hidden;" class="px-1">
-                        <div class="row row-cols-2 row-cols-md-3 g-3" id="myRecipeListContainer" th:fragment="myRecipeFragment">
+                        <div class="row row-cols-2 row-cols-md-3 g-3 pt-3" id="myRecipeListContainer" th:fragment="myRecipeFragment">
 
                             <div class="col my-recipe-item"
                                  th:each="my : ${myRecipeList}"
-                                 th:data-recipe-id="${my.recipeId}"
-                                 th:data-recipe-title="${my.title}">
+                                 th:data-recipe-id="${my.recipeseq}"
+                                 th:data-recipe-title="${my.r_subject}">
                                 <div class="my-recipe-card h-100">
                                     <div class="recipe-thumb d-flex justify-content-center align-items-center text-white mb-2">
-                                        <img th:if="${my.thumbnail != null}" th:src="@{'/images/recipe/' + ${my.thumbnail}}" alt="내 레시피">
-                                        <span th:if="${my.thumbnail == null}" class="text-center fs-5">레시피<br>썸네일</span>
+                                        <img th:if="${my.r_imgname != null}" th:src="@{'/images/recipe/' + ${my.r_imgname}}" alt="내 레시피">
+                                        <span th:if="${my.r_imgname == null}" class="text-center fs-5">레시피<br>썸네일</span>
                                     </div>
-                                    <h6 class="fw-bold text-truncate mb-1" th:text="${my.title}">요리 제목</h6>
+                                    <h6 class="fw-bold text-truncate mb-1" th:text="${my.r_subject}">요리 제목</h6>
                                     <div class="d-flex align-items-center gap-2">
-                                        <span class="rounded-circle bg-secondary bg-opacity-25 d-inline-block" style="width: 22px; height: 22px;"></span>
-                                        <span class="small text-secondary text-truncate" th:text="${my.nickname}">작성자 닉네임</span>
+                                        <!-- <span class="rounded-circle bg-secondary bg-opacity-25 d-inline-block" style="width: 22px; height: 22px;"></span>
+                                        <span class="small text-secondary text-truncate" th:text="${my.nickname}">작성자 닉네임</span> -->
                                     </div>
                                 </div>
                             </div>
@@ -445,15 +565,15 @@ function openEntryModal() {
 
                 <!-- 모달 푸터 -->
                 <div class="modal-footer border-0 justify-content-center gap-3 pt-4 pb-2">
-                    <form id="eventEntryForm" th:action="@{/event/entry}" method="post" class="m-0">
+                    <form id="eventEntryForm" class="m-0">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf?.parameterName}" th:value="${_csrf?.token}">
                         <input type="hidden" name="eventId" th:value="${event != null ? event.eventseq : 1}">
                         <input type="hidden" name="recipeId" id="selectedRecipeId" value="">
 
-                        <button type="submit"
+                        <button type="button"
                                 id="btnCompleteEntry"
                                 class="btn btn-secondary border-0 py-2 px-5 rounded-3 fs-6"
-                                style="min-width: 180px; background-color: #b3b3b3;"
+                                style="min-width: 180px;"
                                 disabled>
                             선택 완료
                         </button>

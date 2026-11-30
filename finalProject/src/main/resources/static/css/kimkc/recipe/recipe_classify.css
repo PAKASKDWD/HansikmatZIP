@@ -47,6 +47,7 @@
     background-color: #b0b0b0;
     border-radius: 16px;
     overflow: hidden;
+    position: relative;
 }
 .recipe-thumb img {
     width: 100%;
@@ -61,4 +62,26 @@
     border-radius: 50%;
     background-color: #ccc;
     object-fit: cover;
+}
+
+
+.paid-corner-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 46px;
+    height: 46px;
+    background-color: #111111; /* 배경색 (어두운 검정 또는 #ff6b00 같은 포인트 컬러) */
+    color: #ffc107;            /* 노란색 별 */
+    
+    /* 우상단 직각삼각형으로 자르기 (좌상단 -> 우상단 -> 우하단) */
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+    
+    /* 삼각형 내부 우상단 귀퉁이에 별표 위치 정렬 */
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: 7px 7px 0 0;
+    font-size: 0.8rem;
+    z-index: 2;
 }

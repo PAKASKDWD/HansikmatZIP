@@ -1,6 +1,7 @@
 package com.spring.app.event.kimkc.service;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.domain.Page;
 
@@ -28,6 +29,9 @@ public interface EventListService {
 	int hasUserEnteredEvent(long eventseq, long userseq);
 
 	// 이벤트 참여하기 위해 내 레시피 목록 갖고오기
-	List<RecipeDTO> getMyRecipeList(long userseq);
+	List<RecipeDTO> getMyRecipeList(long userseq, String searchWord);
+
+	// 이벤트에 레시피 응모하기
+	int insertEntry(Map<String, Integer> paraMap);
 
 }

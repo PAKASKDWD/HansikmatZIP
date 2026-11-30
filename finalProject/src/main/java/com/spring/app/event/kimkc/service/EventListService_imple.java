@@ -5,6 +5,7 @@ import static com.spring.app.kimkc.entity.QEntry.entry;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -151,8 +152,18 @@ public class EventListService_imple implements EventListService {
 	
 	// 이벤트 참여하기 위해 내 레시피 목록 갖고오기
 	@Override
-	public List<RecipeDTO> getMyRecipeList(long userseq) {
-		List<RecipeDTO> myRecipeList = dao.getMyRecipeList(userseq);
+	public List<RecipeDTO> getMyRecipeList(long userseq, String searchWord) {
+		List<RecipeDTO> myRecipeList = dao.getMyRecipeList(userseq, searchWord);
 		return myRecipeList;
+	}
+
+
+	// ========================================================================================================================
+	
+	// 이벤트에 레시피 응모하기
+	@Override
+	public int insertEntry(Map<String, Integer> paraMap) {
+		int n = dao.insertEntry(paraMap);
+		return n;
 	}
 }

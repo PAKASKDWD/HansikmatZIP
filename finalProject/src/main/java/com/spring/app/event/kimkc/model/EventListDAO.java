@@ -1,6 +1,7 @@
 package com.spring.app.event.kimkc.model;
 
 import java.util.List;
+import java.util.Map;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -23,7 +24,10 @@ public interface EventListDAO {
 							@Param("userseq") long userseq);
 
 	// 이벤트 참여하기 위해 내 레시피 목록 갖고오기
-	List<RecipeDTO> getMyRecipeList(long userseq);
+	List<RecipeDTO> getMyRecipeList(@Param("userseq")long userseq, @Param("searchWord")String searchWord);
+
+	// 이벤트에 레시피 응모하기
+	int insertEntry(Map<String, Integer> paraMap);
 
 	
 }

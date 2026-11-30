@@ -40,12 +40,24 @@
 	</select>
 
 
-
-	<select id="getMyRecipeList" parameterType="long" resultType="kkc_RecipeDTO">
+	<!-- 내 레시피 불러오기 -->
+	<select id="getMyRecipeList" resultType="kkc_RecipeDTO">
 		SELECT
 			recipeseq, fk_userseq, r_subject, r_imgname
 		FROM tbl_recipe
 		WHERE fk_userseq = #{userseq}
+		AND view_check = '공개'
+		<if test="searchWord != null and searchWord != ''">
+        	AND LOWER(r_subject) LIKE '%' || LOWER(#{searchWord}) || '%'
+    	</if>
+    	ORDER BY recipeseq DESC
 	</select>
+	
+	
+	<insert id="insertEntry" parameterType="HashMap">
+		INSERT INTO 
+		tbl_entry(entryseq, fk_eventseq, fk_userseq, fk_recipeseq, chk_win)
+		VALUES(seq_entryseq.NEXTVAL, #{eventseq}, #{userseq}, #{recipeseq}, default)
+	</insert>
 </mapper>
 

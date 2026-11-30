@@ -43,8 +43,14 @@
 			const status = $(e.target).data('status');
 			
 			// 버튼 전환
-			$('button.event-tab-btn').removeClass('active');
-			$(e.target).addClass('active');
+			$('button.event-tab-btn').removeClass('active')
+					.removeClass('btn-primary')
+					.addClass('bg-transparent');
+			
+			
+			$(e.target).addClass('active')
+					.addClass('btn-primary')
+					.removeClass('bg-transparent');
 			
 			// 탭 콘텐츠 영역 전환
 	        $('.event-tab-pane').addClass('d-none');
@@ -91,17 +97,17 @@
     
     	<!-- 상단 타이틀 -->
     	<h3 class="fw-bold mb-3">이벤트</h3>
-    	<hr class="mb-4">
+    	<hr class="mb-4 border-0">
     
     	<!-- 탭 메뉴 영역 -->
-	    <div class="row g-0 text-center event-tab-wrapper mb-4" id="eventTab">
+	    <div class="row g-0 text-center event-tab-wrapper mb-4 border-bottom border-primary" id="eventTab">
 	        <div class="col-6">
-	            <button type="button" class="event-tab-btn active" data-status="ongoing">
+	            <button type="button" class="btn event-tab-btn btn-primary active" data-status="ongoing">
 	                진행중인 이벤트
 	            </button>
 	        </div>
 	        <div class="col-6">
-	            <button type="button" class="event-tab-btn" data-status="ended">
+	            <button type="button" class="btn event-tab-btn bg-transparent" data-status="ended">
 	                종료된 이벤트
 	            </button>
 	        </div>
