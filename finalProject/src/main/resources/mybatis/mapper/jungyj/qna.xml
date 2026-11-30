@@ -39,10 +39,35 @@
 	</select>
 	
 	<!-- qna 총 개수 -->
-	<select id="qnaTotalCount" parameterType="Integer" resultType="Integer">
+	<select id="getTotalCount" parameterType="HashMap" resultType="Integer">
 		SELECT COUNT(*)
 		FROM tbl_qna
 		WHERE fk_userseq = #{userseq}
+	</select>
+	
+	<!-- 문의글 조회(페이징 처리) -->
+	<select id="getPageQna" parameterType="HashMap" resultType="com.spring.app.qna.jungyj.domain.QnaDTO">
+		SELECT qnaseq
+	         , fk_userseq
+	         , qna_subject
+	         , qna_content
+	         , qna_status
+	         , answer
+	         , answer_date
+	         , question_date
+	    FROM tbl_qna
+	    WHERE fk_userseq = #{userseq}
+	    ORDER BY qnaseq DESC
+	    OFFSET (#{currentShowPageNo} - 1) * #{sizePerPage} ROWS
+	    FETCH NEXT #{sizePerPage} ROWS ONLY
+	</select>
+	
+	<!-- 특정 문의글의 이미지 파일명 목록 조회 -->
+	<select id="getQnaImages" parameterType="int" resultType="String">
+	    SELECT qna_sysfilename
+	    FROM tbl_qna_images
+	    WHERE fk_qnaseq = #{qnaseq}
+	    ORDER BY qna_imgseq ASC
 	</select>
 	
 </mapper>

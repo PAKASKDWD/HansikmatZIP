@@ -1,6 +1,7 @@
 package com.spring.app.user.qna.jungyj.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
@@ -51,9 +52,10 @@ public class UserQnaController {
 		qnaDto.setFk_userseq(1);
 		try {
 			userQnaService.qnaRegister(qnaDto, files);
-			mav.setViewName("jungyj/qna/userqnalist");
+			mav.setViewName("redirect:/qna/list");
 		} catch(Exception e) {
 			e.printStackTrace();
+			mav.setViewName("redirect:/qna/register"); // 실패 시 다시 등록 폼이나 에러 페이지로 이동
 		}
 		return mav;	
 	}
@@ -66,82 +68,50 @@ public class UserQnaController {
 		// 원래 userseq 도 같인 넘겨줘야 함
 		// 여기선 임시로 작성해 두겠음
 		int userseq = 1;
+		int sizePerPage = 5;
 		
+		// Service에서 Map으로 한 번에 받아오기
+		Map<String, Object> resultMap = userQnaService.getPageQna(userseq, currentShowPageNo, sizePerPage);
 		
-		// 페이징 처리 시작
-		int sizePerPage = 5;     // 한 페이지당 보여질 행의 개수
-		int totalCount = 0;       // 전체 페이지 개수
-		long totalDataCount = 0; // 전체 데이터의 개수
-		String pageBar = "";     // 페이지바
+		int correctedPageNo = (int) resultMap.get("currentShowPageNo");
+		int totalPage = (int) resultMap.get("totalPage");
 		
-		if(currentShowPageNo < 1) {
-			currentShowPageNo = 1;
-		}
+		// 페이지바 만들기
+		int blockSize = 10;
+		int loop = 1;
+		int pageno = ((correctedPageNo - 1) / blockSize) * blockSize + 1;
+		
+		String url = request.getContextPath() + "/qna/list";
+	    StringBuilder pageBar = new StringBuilder("<ul class='pagination justify-content-center'>");
 
-		List<QnaDTO> pageQna = userQnaService.getPageQna(userseq, currentShowPageNo, sizePerPage);
-		
-		totalPage = pageQna.getTotalPages();    // 전체 페이지 개수
-		
-		// 총 게시물 건수 (totalCount)
-		totalCount = service.getTotalCount(paraMap);
-		
-		
-		totalPage = (int) Math.ceil( (double)totalCount/sizePerPage );
-		
-		if(totalPage > 0 && currentShowPageNo > totalPage) {
-			currentShowPageNo = totalPage;
-			pageQna = userQnaService.getPageQna(userseq, currentShowPageNo, sizePerPage);
-		}
-		
-		totalDataCount = pageQna.getTotalElements(); // 전체 데이터의 개수
-
-		
-		List<QnaDTO> qnaList = pageQna.getContent();
-
-	    model.addAttribute("qnaDtoList", qnaList);
-	    
-		 // === 페이지바 만들기 시작 === //
-	    int blockSize = 10;
-	    int loop = 1;
-	    int pageno = ((currentShowPageNo - 1) / blockSize) * blockSize + 1;
-
-	    pageBar = "<ul class='pagination justify-content-center'>";
-	    
-	    String contextPath = request.getContextPath();
-	    String url = contextPath+"/qna/list";
-	    
-
-	    // === [맨처음][이전] 만들기 === //
 	    if (pageno != 1) {
-	        pageBar += "<li class='page-item'><a class='page-link' href='" + url + "&pageno=1'>&laquo;</a></li>";
-	        pageBar += "<li class='page-item'><a class='page-link' href='" + url + "&pageno=" + (pageno - 1) + "'>&lsaquo;</a></li>";
+	        pageBar.append("<li class='page-item'><a class='page-link' href='").append(url).append("?pageno=1'>&laquo;</a></li>");
+	        pageBar.append("<li class='page-item'><a class='page-link' href='").append(url).append("?pageno=").append(pageno - 1).append("'>&lsaquo;</a></li>");
 	    }
 
 	    while (!(loop > blockSize || pageno > totalPage)) {
-	        if (pageno == currentShowPageNo) {
-	            pageBar += "<li class='page-item active'><span class='page-link'>" + pageno + "</span></li>";
+	        if (pageno == correctedPageNo) {
+	            pageBar.append("<li class='page-item active'><span class='page-link'>").append(pageno).append("</span></li>");
 	        } else {
-	            pageBar += "<li class='page-item'><a class='page-link' href='" + url +  "&pageno=" + pageno + "'>" + pageno + "</a></li>";
+	            pageBar.append("<li class='page-item'><a class='page-link' href='").append(url).append("?pageno=").append(pageno).append("'>").append(pageno).append("</a></li>");
 	        }
 	        loop++;
 	        pageno++;
 	    }
 
-	    // === [다음][마지막] 만들기 === //
 	    if (pageno <= totalPage) {
-	        pageBar += "<li class='page-item'><a class='page-link' href='" + url + "&pageno=" + pageno + "'>&rsaquo;</a></li>";
-	        pageBar += "<li class='page-item'><a class='page-link' href='" + url +  "&pageno=" + totalPage + "'>&raquo;</a></li>";
+	        pageBar.append("<li class='page-item'><a class='page-link' href='").append(url).append("?pageno=").append(pageno).append("'>&rsaquo;</a></li>");
+	        pageBar.append("<li class='page-item'><a class='page-link' href='").append(url).append("?pageno=").append(totalPage).append("'>&raquo;</a></li>");
 	    }
 
-	    pageBar += "</ul>";
-	    
-	    
-	    model.addAttribute("pageBar", pageBar);
-	    model.addAttribute("totalDataCount", totalDataCount);
-	    model.addAttribute("currentShowPageNo", currentShowPageNo);
-	    model.addAttribute("sizePerPage", sizePerPage);
-	    // === 페이지바 만들기 끝 === //
+	    pageBar.append("</ul>");
 
+	    // Model에 담기
+	    model.addAttribute("qnaDtoList", resultMap.get("qnaList"));
+	    model.addAttribute("pageBar", pageBar.toString());
+	    model.addAttribute("totalDataCount", resultMap.get("totalDataCount"));
+	    model.addAttribute("currentShowPageNo", correctedPageNo);
+	    model.addAttribute("sizePerPage", sizePerPage);
 		
 		
 		return "jungyj/qna/userqnalist";

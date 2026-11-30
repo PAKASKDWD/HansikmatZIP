@@ -1,12 +1,10 @@
 package com.spring.app.user.qna.jungyj.service;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -62,31 +60,55 @@ public class UserQnaService_imple implements UserQnaService {
 	}
 	
 	@Override
-	public List<QnaDTO> getPageQna(int userseq, int currentShowPageNo, int sizePerPage) {
-		List<QnaDTO> qnaDtoList;
-		try {
-			
-			Map<String, Integer> paraMap = new HashMap<>();
-			paraMap.put("userseq", userseq);
-			paraMap.put("currentShowPageNo", currentShowPageNo);
-			paraMap.put("sizePerPage", sizePerPage);
-			
-			qnaDtoList = userQnaDao.qnaSelectAll(paraMap);
-			
-	       
-		} catch(Exception e) {
-        	e.printStackTrace();
-        }
-		return qnaDtoList;
+	public Map<String, Object> getPageQna(int userseq, int currentShowPageNo, int sizePerPage) {
+		if (currentShowPageNo < 1) {
+	        currentShowPageNo = 1;
+	    }
+		
+		Map<String, Object> paraMap = new HashMap<>();
+	    paraMap.put("userseq", userseq);
+
+	    // 총 게시물 건수 및 전체 페이지 수 계산
+	    int totalDataCount = userQnaDao.getTotalCount(paraMap);
+	    int totalPage = (int) Math.ceil((double) totalDataCount / sizePerPage);
+
+	    // 요청 페이지가 전체 페이지를 넘어가면 마지막 페이지로 보정
+	    if (totalPage > 0 && currentShowPageNo > totalPage) {
+	        currentShowPageNo = totalPage;
+	    }
+	    
+	    paraMap.put("currentShowPageNo", currentShowPageNo);
+	    paraMap.put("sizePerPage", sizePerPage);
+
+	    // 목록 조회
+	    List<QnaDTO> qnaList = userQnaDao.getPageQna(paraMap);
+
+	    
+	    // 각 문의글(qnaseq)별로 이미지 파일명 조회해서 세팅
+	    for (QnaDTO qna : qnaList) {
+	        List<String> imgList = userQnaDao.getQnaImages(qna.getQnaseq());
+	        if (imgList != null && !imgList.isEmpty()) {
+	            qna.setQna_sysfilename1(imgList.get(0));
+	            if (imgList.size() > 1) {
+	                qna.setQna_sysfilename2(imgList.get(1));
+	            }
+	        }
+	    }
+	    
+	    
+	    // Map에 한 번에 담아서 반환
+	    Map<String, Object> resultMap = new HashMap<>();
+	    resultMap.put("qnaList", qnaList);
+	    resultMap.put("currentShowPageNo", currentShowPageNo);
+	    resultMap.put("totalPage", totalPage);
+	    resultMap.put("totalDataCount", totalDataCount);
+		
+	    return resultMap;
 	}
 
 	
 	// ================================== Service 내부에서 사용하는 함수 =================================
 	
-	// 특정 조건에 맞는 게시글의 총 개수를 조회
-	private int qnaTotalCount(int userseq) {
-		return userQnaDao.qnaTotalCount(userseq);
-	}
 	
 	// 첨부파일 업로드 해주는 함수 
 	private String doFileUpload(byte[] bytes, String originalFilename, String path) {

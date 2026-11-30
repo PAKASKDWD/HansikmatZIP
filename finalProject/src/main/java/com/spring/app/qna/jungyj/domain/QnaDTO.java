@@ -1,8 +1,10 @@
 package com.spring.app.qna.jungyj.domain;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.spring.app.entity.jungyj.Qna;
+import com.spring.app.entity.jungyj.QnaImages;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,6 +29,10 @@ public class QnaDTO {
     // 사용자 닉네임 필드(조회용)
     private String nickname;
     
+    // 사용자가 올린 사진명 이름(조회용)
+    private String qna_sysfilename1;
+    private String qna_sysfilename2;
+    
     
 	// Qna Entity를 통째로 받아서 DTO로 변환하는 생성자(목록 조회용)
 	public QnaDTO(Qna qna) {
@@ -38,7 +44,18 @@ public class QnaDTO {
 		this.answer = qna.getAnswer();
 		this.answer_date = qna.getAnswerDate();
 		this.question_date = qna.getQuestionDate();
-		this.nickname = qna.getQnaUser().getNickname();
+		
+		if(qna.getQnaUser() != null) {
+			this.nickname = qna.getQnaUser().getNickname();
+		}
+		
+		List<QnaImages> images = qna.getQnaImageList();
+		if (images != null && !images.isEmpty()) {
+	        this.qna_sysfilename1 = images.get(0).getQnaSysfilename();
+	        if (images.size() > 1) {
+	            this.qna_sysfilename2 = images.get(1).getQnaSysfilename();
+	        }
+	    }
 	}
 	
 	
