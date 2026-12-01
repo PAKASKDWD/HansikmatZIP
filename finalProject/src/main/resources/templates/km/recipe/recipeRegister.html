@@ -90,8 +90,19 @@
 		initIngredientRowSortable();
 
 		// 요리사진 박스 클릭 시 해당 카드의 파일 input 열기
-		$(document).on('click', '.step-photo-box', function(){
-			$(this).find('input[type="file"]').trigger('click');
+		$(document).on('click', '.step-photo-box', function(e){
+
+		    // input 자체에서 발생한 클릭이면 무시
+		    if ($(e.target).is('input[type="file"]')) {
+		        return;
+		    }
+		
+		    $(this).find('input[type="file"]')[0].click();
+		});
+		
+		// 파일 input 클릭 이벤트가 부모로 전파되지 않도록 처리
+		$(document).on('click', '.step-photo-input', function(e){
+		    e.stopPropagation();
 		});
 
 		// 2. 재료 추가 버튼
@@ -575,8 +586,8 @@
 					} else {
 						alert('임시저장에 실패했습니다.');
 					}
-					// 필요 시 목록 또는 상세 페이지로 이동
-					// location.href = '/km/recipe/recipeList';
+					
+					location.href = '/km/recipe/recipeList';
 				},
 				error: function(xhr, status, err) {
 					console.error('전송 실패:', xhr.status, err);
@@ -629,7 +640,7 @@
 						alert('레시피 등록에 실패했습니다');
 					}
 					
-					// location.href = '/km/recipe/recipeList';
+					location.href = '/km/recipe/recipeList';
 				},
 				error: function(xhr, status, err) {
 					console.error('전송 실패:', xhr.status, err);
@@ -870,7 +881,7 @@
             <textarea rows="4" name="cook_description" placeholder="요리설명을 입력하세요." class="cookex"></textarea>
           </div>
 
-          <div class="step-photo-box" onclick="document.getElementById('cook-img').click()">
+          <div class="step-photo-box">
           	요리사진
             <input type="file" name="cook_original_filename" id="cook-img" class="step-photo-input" accept="image/*" hidden>
           </div>
