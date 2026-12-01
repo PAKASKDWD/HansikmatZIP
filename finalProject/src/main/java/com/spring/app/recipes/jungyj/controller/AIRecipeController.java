@@ -1,4 +1,4 @@
-package com.spring.app.recipes.ymg.controller;
+package com.spring.app.recipes.jungyj.controller;
 
 import java.util.HashMap;
 import java.util.List;
@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.spring.app.recipes.ymg.domain.RecipeDto;
-import com.spring.app.recipes.ymg.service.RecipeService;
+import com.spring.app.recipes.jungyj.domain.RecipeDto;
+import com.spring.app.recipes.jungyj.service.RecipeService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,17 +27,12 @@ import lombok.extern.slf4j.Slf4j;
 public class AIRecipeController {
     
 	private final RecipeService service;
-
-    @GetMapping("home")
-	public String handleHome() {
-    	return "recipes/home";
-	}    
     
     @GetMapping("ingredientView")
     public String handleRecipes() {
         // 재료를 이용한 추천 메인 화면
     //  return "recipes/ingredientRecipe";
-        return "recipes/ingredientRecipe_jQuery4";
+        return "recipes/jungyj/ingredientRecipe";
     }
 
     @PostMapping("recommend")  // recommend 는 추천하다는 뜻이다.

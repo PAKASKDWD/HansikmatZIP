@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.spring.app.recipes.ymg.model.RecipeMapper">
+<mapper namespace="com.spring.app.recipes.jungyj.model.RecipeMapper">
 	
-	<select id="findById" parameterType="String" resultType="RecipeDto">
+	<select id="findById" parameterType="String" resultType="com.spring.app.recipes.jungyj.domain.RecipeDto">
 		SELECT
 			rcp_seq, rcp_nm, rcp_way2, rcp_pat2,
 			info_wgt, info_eng, info_car, info_pro, info_fat, info_na,

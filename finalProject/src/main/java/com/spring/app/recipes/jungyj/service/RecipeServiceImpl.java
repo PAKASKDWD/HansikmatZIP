@@ -1,4 +1,4 @@
-package com.spring.app.recipes.ymg.service;
+package com.spring.app.recipes.jungyj.service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -14,8 +14,8 @@ import java.util.stream.Collectors;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.stereotype.Service;
 
-import com.spring.app.recipes.ymg.domain.RecipeDto;
-import com.spring.app.recipes.ymg.model.RecipeMapper;
+import com.spring.app.recipes.jungyj.domain.RecipeDto;
+import com.spring.app.recipes.jungyj.model.RecipeMapper;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

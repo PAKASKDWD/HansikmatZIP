@@ -1,4 +1,4 @@
-package com.spring.app.recipes.ymg.domain;
+package com.spring.app.recipes.jungyj.domain;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;

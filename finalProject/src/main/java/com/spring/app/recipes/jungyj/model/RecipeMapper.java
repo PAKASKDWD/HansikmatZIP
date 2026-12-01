@@ -1,4 +1,4 @@
-package com.spring.app.recipes.ymg.model;
+package com.spring.app.recipes.jungyj.model;
 
 import java.util.List;
 import java.util.Map;
@@ -6,7 +6,7 @@ import java.util.Map;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import com.spring.app.recipes.ymg.domain.RecipeDto;
+import com.spring.app.recipes.jungyj.domain.RecipeDto;
 
 
 @Mapper
