@@ -33,9 +33,10 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.http.HttpHeaders;
 
 import com.spring.app.member.kth.domain.CustomUserDetails_kth;
-
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.authentication.BadCredentialsException;
 import io.jsonwebtoken.JwtException;
+
 
 @Service
 public class MemberService_imple_kth implements MemberService_kth {
@@ -56,6 +57,9 @@ public class MemberService_imple_kth implements MemberService_kth {
 
     @Autowired
     private JwtTokenProvider_kth jwtTokenProvider;
+    
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     // 아이디 중복검사
     @Override
@@ -421,6 +425,105 @@ public class MemberService_imple_kth implements MemberService_kth {
                 new SecurityContextLogoutHandler();
 
         logoutHandler.logout(request, response, authentication);
+
+    }
+    
+    
+    // 아이디 찾기
+    @Override
+    public String findUserid(String name, String email) {
+
+        String userid = null;
+
+        try {
+
+            Map<String, String> paraMap = new HashMap<>();
+
+            paraMap.put("name", name);
+
+            // 이메일 양방향 암호화 하기
+            paraMap.put("email", aes256.encrypt(email));
+
+            userid = dao.findUserid(paraMap);
+
+        }
+        catch(Exception e) {
+            throw new IllegalStateException("아이디 찾기 실패", e);
+        }
+
+        return userid;
+    }
+    
+    
+   // 비밀번호 찾기 회원정보 확인
+    @Override
+    public int checkPwdMember(String userid, String email) {
+
+        try {
+
+            Map<String, String> paraMap = new HashMap<>();
+
+            paraMap.put("userid", userid);
+            paraMap.put("email", aes256.encrypt(email));
+
+            return dao.checkPwdMember(paraMap);
+
+        }
+        catch(Exception e) {
+
+            throw new IllegalStateException(
+                "비밀번호 찾기 회원정보 조회 실패", e
+            );
+
+        }
+
+    }
+    
+    // 비밀번호 찾기 인증번호 발송
+    @Override
+    public void sendPwdEmail(String email, String code) {
+
+        try {
+
+            googleMail.sendMail(email, code,"비밀번호 재설정");
+
+        }
+        catch(Exception e) {
+
+            throw new IllegalStateException(
+                "비밀번호 찾기 이메일 발송 실패", e
+            );
+
+        }
+
+    }
+    
+    
+    // 비밀번호 변경
+    @Override
+    public int resetPwd(
+            String userid, String email, String passwd) {
+
+        try {
+
+            Map<String, String> paraMap = new HashMap<>();
+
+            paraMap.put("userid", userid);
+            paraMap.put("email", aes256.encrypt(email));
+
+            // 비밀번호 암호화
+            paraMap.put("passwd", passwordEncoder.encode(passwd));
+
+            return dao.resetPwd(paraMap);
+
+        }
+        catch(Exception e) {
+
+            throw new IllegalStateException(
+                "비밀번호 변경 실패", e
+            );
+
+        }
 
     }
     

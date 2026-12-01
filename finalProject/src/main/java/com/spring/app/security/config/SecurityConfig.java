@@ -18,11 +18,14 @@ import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import com.spring.app.member.kth.security.JwtTokenProvider_kth;
+import lombok.RequiredArgsConstructor;
 
 import com.spring.app.member.kth.service.CustomUserDetailsService_kth;
 import com.spring.app.member.kth.security.JwtAuthenticationFilter_kth;
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration        // Spring 컨테이너가 처리해주는 클래스로서,
                       // 클래스내에 하나 이상의 @Bean 메서드를 선언만 해주면
@@ -62,8 +65,11 @@ import jakarta.servlet.DispatcherType;
 				  	
 						이렇게 "컨트롤러가 아니라 서비스 메서드까지 보안 걸기" 도 가능해서 정말 많이 사용된다.
 						*/
+@RequiredArgsConstructor
 public class SecurityConfig {
 	
+	
+	private final JwtTokenProvider_kth jwtTokenProvider;
 	/*
     비밀번호 암호화를 위해서 Bcrypt 라는 알고리즘을 사용한다. 
     Bcrypt 알고리즘은 내부에서 랜덤으로 salt(암호화키)를 생성하여 이를 평문에 붙이고 여러번 해싱을 해주는 기능으로, spring-security에서 제공해주고 있다. 
@@ -91,61 +97,50 @@ public class SecurityConfig {
         return new ProviderManager(authenticationProvider);
 
     }
-
-
-    // JWT 필터가 서블릿 필터로 중복 등록되는 것을 방지하기
-    @Bean
-    public FilterRegistrationBean<JwtAuthenticationFilter_kth> jwtFilterRegistration(
-            JwtAuthenticationFilter_kth jwtAuthenticationFilter) {
-
-        FilterRegistrationBean<JwtAuthenticationFilter_kth> registration =
-                new FilterRegistrationBean<>(jwtAuthenticationFilter);
-
-        registration.setEnabled(false);
-
-        return registration;
-
-    }
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
- // == 인증 실패시 401 에러 관련 예외처리(유효한 자격증명을 제공하지 않고 접근하려 할때 발생하는 에러이며 에러번호가 401임) == //  
+    // == 인증 실패시 401 에러 관련 예외처리(유효한 자격증명을 제공하지 않고 접근하려 할때 발생하는 에러이며 에러번호가 401임) == //  
     @Bean
     AuthenticationEntryPoint customAuthenticationEntryPoint() {
         return (request, response, authenticationEntryPointException) -> {
-            response.sendRedirect(request.getContextPath()+"/security/noAuthenticated");
+            if (isAjaxRequest(request)) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            } else {
+            	response.sendRedirect(request.getContextPath() + "/exception/noAuthentication");
+            }
             // 유효한 자격증명을 제공하지 않고 접근하려 할때 이동할 주소 지정 
         };
     }
     
-    
-    // == 권한 실패시 403 에러 관련 예외처리(접근권한이 필요한 페이지에 접근권한이 없는 유저가 접속할 경우에 발생하는 에러이며 에러번호가 403임) == //  
+    // AJAX/API 요청인지 확인하는 메서드
+    private boolean isAjaxRequest(HttpServletRequest request) {
+        String requestedWith = request.getHeader("X-Requested-With");
+        return "XMLHttpRequest".equals(requestedWith) ||
+               (request.getHeader("Accept") != null &&
+                request.getHeader("Accept").contains("application/json"));
+    }
+
+ // == 권한 실패시 403 에러 관련 예외처리(접근권한이 필요한 페이지에 접근권한이 없는 유저가 접속할 경우에 발생하는 에러이며 에러번호가 403임) == //  
     @Bean
     AccessDeniedHandler customAccessDeniedHandler() {
         return (request, response, accessDeniedException) -> {
-            response.sendRedirect(request.getContextPath()+"/security/noAuthorized");
+            if (isAjaxRequest(request)) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            } else {
+            	response.sendRedirect(request.getContextPath() + "/exception/accessDeny");
+            }
             // 접근권한이 필요한 페이지에 접근권한이 없는 유저가 접속할 경우 이동할 주소 지정 
         };
     }
+
+
+   
     
     
     // SecurityFilterChain은 Spring Security에서 HTTP 요청을 처리하는 보안 필터들의 체인(순서 있는 목록)을 정의하는 인터페이스이다. 
     // 간단히 말해, 어떤 요청이 들어왔을 때 어떤 보안 필터들이 적용될지를 결정하는 역할을 하는 것이다.
     
     @Bean
-    public SecurityFilterChain filterChain(
-            HttpSecurity http,
-            JwtAuthenticationFilter_kth jwtAuthenticationFilter) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
     	/*
         CORS란?
          - HTTP 요청은 기본적으로 Cross-Site HTTP Requests 가 사용가능하다. 
@@ -190,11 +185,12 @@ public class SecurityConfig {
        //   기본적으로 Spring security 에서는 아무 설정도 하지 않으면 CSRF(Cross-Site Request Forgery 데이터 위변조 방지)가 활성화된다. 
       //   CSRF 가 활성화된 상태에서 POST, PUT, DELETE 전송 방식에서는 서버에서 생성해준 csrf 토큰값(인증키라고 생각하자)을 다시 서버로 보내주어야만 성공되어진다.    
       // 아래는 데이터 위변조 방지에 대한 CSRF 의 사용유무를 체크하는 것으로, 이 기능을 사용하지 않으려면 아래와 같이 하면 된다.   
-      
+      /*
         http
             .csrf((csrfConfig) -> csrfConfig
                  .disable()
             );
+      */
       
     /*
         http
@@ -253,13 +249,16 @@ public class SecurityConfig {
                        https://codevang.tistory.com/282
          */
         
-    String[] excludeUri = {"/test/**",
-                       "/security/everybody",
-                       "/chef/chef_list",
-                     };
+        String[] excludeUri = {"/test/**",
+                "/security/everybody",
+                "/chef/chef_list",
+                "/recipes/**"                       
+              };
     	
-        http
+
+        httpSecurity
            .authorizeHttpRequests((auth) -> auth
+
 //           .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.INCLUDE, DispatcherType.ERROR).permitAll()  
         		   // DispatcherType 을 import 시 jakarta.servlet.DispatcherType 으로 함. 
         		   // - DispatcherType.FORWARD 은 Spring MVC에서 뷰 템플릿(JSP, Thymeleaf 등)으로 포워딩하는 경우 허용하는 것임.
@@ -298,11 +297,18 @@ public class SecurityConfig {
                  "/admin/**").hasRole("ADMIN")
         		   .anyRequest().permitAll()
  
-			);
+			)
+           .addFilterBefore(new JwtAuthenticationFilter_kth(jwtTokenProvider),
+                   UsernamePasswordAuthenticationFilter.class);
+
         
-        http
+        // HTTP Basic 인증 비활성화
+        httpSecurity.httpBasic(auth -> auth.disable());
+        
+        httpSecurity
 	        .exceptionHandling((exceptionConfig) -> exceptionConfig
 	              .authenticationEntryPoint(customAuthenticationEntryPoint())
+
 	              // 인증 실패시 401 에러 관련 예외처리(유효한 자격증명을 제공하지 않고 접근하려 할때 발생하는 에러이며 에러번호가 401임)
 	              // customAuthenticationEntryPoint() 은 맨 위에 설정해 두었음.
 	              
@@ -312,7 +318,7 @@ public class SecurityConfig {
             );
         
         
-        http
+        httpSecurity
 	        .headers((headerConfig) -> headerConfig
 	                 .frameOptions((frameOptionsConfig) -> frameOptionsConfig
 	                       .sameOrigin())
@@ -321,25 +327,14 @@ public class SecurityConfig {
         
         
      // JWT와 세션을 함께 사용하기 위한 설정
-        http
+        httpSecurity
             .sessionManagement((sessionConfig) -> sessionConfig
                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
             );
 
-        // JWT 인증 필터 등록하기
-        http.addFilterBefore(
-                jwtAuthenticationFilter,
-                UsernamePasswordAuthenticationFilter.class
-        );  
-        
-        
-        
-        
-        
-		return http.build();    // 메서드로 빈을 생성하는 것이므로 return 해줘야 한다.
+        return httpSecurity.build();    // 메서드로 빈을 생성하는 것이므로 return 해줘야 한다.
     }
-    
-    
+
     
     // 정적 리소스 허용하기
     // permitAll() 은 "필터는 타지만 인증 검사만 안 한다"는 의미이고, ignoring() 은 "아예 필터를 타지 않는다"는 의미이다. 

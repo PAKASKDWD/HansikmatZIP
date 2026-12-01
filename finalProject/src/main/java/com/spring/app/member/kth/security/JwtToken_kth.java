@@ -21,5 +21,8 @@ public class JwtToken_kth {
 
     // Access Token이 만료되었을 때 재발급을 위한 토큰
     private String refreshToken;
+    
+    // 로그인한 회원의 회원번호
+    private long userseq;
 
 }

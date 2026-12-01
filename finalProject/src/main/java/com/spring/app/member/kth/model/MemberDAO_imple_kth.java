@@ -127,10 +127,40 @@ public class MemberDAO_imple_kth implements MemberDAO_kth {
 	    return n;
 	}
 	
+	// 아이디 찾기
+	@Override
+	public String findUserid(Map<String, String> paraMap) {
+
+	    String userid = sqlsession.selectOne("member_kth.findUserid", paraMap);
+
+	    return userid;
+	}
 	
 	
-	
-	
+	// 비밀번호 찾기 회원정보 확인
+	@Override
+	public int checkPwdMember(Map<String, String> paraMap) {
+
+	    int n = sqlsession.selectOne(
+	        "member_kth.checkPwdMember", paraMap
+	    );
+
+	    return n;
+
+	}
+
+
+	// 비밀번호 변경
+	@Override
+	public int resetPwd(Map<String, String> paraMap) {
+
+	    int n = sqlsession.update(
+	        "member_kth.resetPwd", paraMap
+	    );
+
+	    return n;
+
+	}
 	
 	
 }
