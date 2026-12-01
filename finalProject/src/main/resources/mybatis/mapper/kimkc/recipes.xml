@@ -3,97 +3,79 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
 <!-- ==== 루트 엘리먼트 & 네임스페이스 설정(프로젝트 전체내에서 유일해야 한다.) ==== -->
-<mapper namespace="classify">
-
-	<!-- 공통 검색 조건 정의 -->
-	<sql id="recipeFilter">
-	    <where>
-	        A.view_check = '공개'
-	
-	        <if test="cf_type != null and cf_type != '' and cf_type != '전체'">
-	            AND A.type_ca = #{cf_type}
-	        </if>
-	
-	        <if test="cf_main != null and cf_main != '' and cf_main != '전체'">
-	            AND A.main_ca = #{cf_main}
-	        </if>
-	
-	        <if test="cf_situation != null and cf_situation != '' and cf_situation != '전체'">
-	            AND A.situation_ca = #{cf_situation}
-	        </if>
-	
-	        <if test="cf_recipe != null and cf_recipe != '' and cf_recipe != '전체'">
-	            AND A.recipe_ca = #{cf_recipe}
-	        </if>
-	
-	        <if test="cf_time != null and cf_time != '' and cf_time != '전체'">
-	            AND A.r_time = #{cf_time}
-	        </if>
-	
-	        <if test="cf_level != null and cf_level != '' and cf_level != '전체'">
-	            AND A.r_level = #{cf_level}
-	        </if>
-	
-	        <if test="cf_people != null and cf_people != '' and cf_people != '전체'">
-	            AND A.people = #{cf_people}
-	        </if>
-	
-	        <if test="cf_membership != null and cf_membership != '' and cf_membership != '전체'">
-	            AND A.paid_check = #{cf_membership}
-	        </if>
-	    </where>
-	</sql>
+<mapper namespace="com.spring.app.recipe.kimkc.model.RecipesDAO">
 
 
-	<!-- ============================================================================== -->
-
-
-	<!-- 검색 조건에 맞는 총 레시피 수 알아오기 --> 
-	<select id="getTotalDataCount" resultType="long" parameterType="HashMap">
-		 SELECT COUNT(*) 
-		 FROM tbl_recipe A
-		 <include refid="recipeFilter"/>
-	</select>
-
-	<!-- ============================================================================== -->
-
-	<!-- 해당 페이지의 레시피 목록 갖고오기 -->
-	<select id="getRecipeList" parameterType="HashMap" resultType="kkc_RecipeDTO"> 
+	<!-- 레시피 완성사진 갖고오기 -->
+	<select id="getFinishedImgList" parameterType="String" resultType="kkc_FinishedImageDTO">
 		SELECT
-			A.recipeseq,
-		    A.r_subject,
-		    A.r_imgname,
-		    A.fk_userseq,
-		    B.nickname,
-		    B.profile_sysfilename,
-		    A.r_views,
-		    NVL(C.avg_rating, 0) AS avg_rating,       
-		    A.paid_check
-		FROM
-		    tbl_recipe A JOIN tbl_user B
-		    	ON A.fk_userseq = B.userseq
-		    LEFT JOIN (
-		        SELECT
-		            fk_recipesesq,
-		            ROUND(AVG(review_rating), 1) AS avg_rating, -- 소수점 첫째 자리까지 반올림 (예: 4.5)
-		            COUNT(*) AS review_count
-		        FROM
-		            tbl_recipe_review
-		        GROUP BY
-		            fk_recipesesq
-		    ) C
-		        ON A.recipeseq = C.fk_recipesesq
-		<include refid="recipeFilter"/>
-		<if test="cf_sort == '조회순'">
-			ORDER BY A.r_views DESC
-		</if>
-		<if test="cf_sort == '최신순'">
-			ORDER BY A.r_writedate DESC
-		</if>
-		OFFSET ( TO_NUMBER(#{currentShowPageNo}) - 1)* TO_NUMBER(#{sizePerPage}) ROW
-		FETCH NEXT TO_NUMBER(#{sizePerPage}) ROW ONLY
+			finished_imageseq, fk_recipeseq, rcp_original_file_name, rcp_stored_file_name
+		FROM tbl_finished_image
+		WHERE fk_recipeseq = TO_NUMBER(#{eventseq})
+	</select>
+	
+	
+	<!-- 레시피 요리순서 갖고오기 -->
+	<select id="getCookOrderList" parameterType="String" resultType="kkc_CookOrderDTO">
+		SELECT
+			cook_orderseq, fk_recipeseq, cook_order_step, cook_description
+			, cook_original_filename, cook_stored_filename, order_tip, timer
+		FROM tbl_cook_order
+		WHERE fk_recipeseq = TO_NUMBER(#{eventseq})
 	</select>
 
 
+
+	<!--========  재료 묶음 및 재료 갖고오기 ==========-->
+	<resultMap id="kkc_IngredientBundleMap" type="kkc_IngredientBundleDTO">
+    <!-- 부모 매핑 (<id>로 지정해야 중복 묶음이 하나로 합쳐짐) -->
+	   	<id property="ingredient_bundleseq" column="ingredient_bundleseq"/>
+	    <result property="fk_recipeseq" column="fk_recipeseq"/>
+	    <result property="ingredient_bundle_name" column="ingredient_bundle_name"/>
+	    <result property="ingredient_bundle_order" column="ingredient_bundle_order"/>
+    
+	    <!-- 자식 컬렉션 매핑 -->
+	    <collection property="ingredientList" ofType="kkc_IngredientDTO">
+	        <id property="ingredientseq" column="ingredientseq"/>
+	        <result property="fk_ingredient_bundleseq" column="fk_ingredient_bundleseq"/>
+	        <result property="ingredient_name" column="ingredient_name"/>
+	        <result property="unit" column="unit"/>
+	        <result property="quantity" column="quantity"/>
+	        <result property="calorie" column="calorie"/>
+	        <result property="ingredient_order" column="ingredient_order"/>
+	        <result property="ing_note" column="ing_note"/>
+	    </collection>
+	</resultMap>
+
+	<select id="selectIngredientBundleList" parameterType="String" resultMap="kkc_IngredientBundleMap">
+	    SELECT 
+	        b.ingredient_bundleseq,
+	        b.fk_recipeseq,
+	        b.ingredient_bundle_name,
+	        b.ingredient_bundle_order,
+	        i.ingredientseq,
+	        i.fk_ingredient_bundleseq,
+	        i.ingredient_name,
+	        i.unit,
+	        i.quantity,
+	        i.calorie,
+	        i.ingredient_order,
+	        i.ing_note
+	    FROM tbl_ingredient_bundle b
+	    LEFT JOIN tbl_ingredient i 
+	        ON b.ingredient_bundleseq = i.fk_ingredient_bundleseq
+	    WHERE b.fk_recipeseq = TO_NUMBER(#{eventseq})
+	    ORDER BY b.ingredient_bundle_order ASC, i.ingredient_order ASC
+	</select>
+
+
+
+	<!-- 레시피 태그 목록 갖고오기 -->
+	<select id="getTagList" parameterType="String" resultType="kkc_RecipeTagDTO">
+		SELECT
+			tag_name, fk_recipeseq
+		FROM tbl_recipe_tag
+		fk_recipeseq = TO_NUMBER(#{eventseq})
+	</select>
 </mapper>
 

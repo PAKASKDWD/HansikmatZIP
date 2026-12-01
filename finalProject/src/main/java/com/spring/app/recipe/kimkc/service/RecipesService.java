@@ -2,19 +2,27 @@ package com.spring.app.recipe.kimkc.service;
 
 import java.util.List;
 
-import com.spring.app.classify.kimkc.domain.CookOrderDTO;
-import com.spring.app.classify.kimkc.domain.FinishedImageDTO;
-import com.spring.app.classify.kimkc.domain.RecipeDTO;
+import com.spring.app.recipe.kimkc.domain.CookOrderDTO;
+import com.spring.app.recipe.kimkc.domain.FinishedImageDTO;
+import com.spring.app.recipe.kimkc.domain.IngredientBundleDTO;
+import com.spring.app.recipe.kimkc.domain.RecipeDTO;
+import com.spring.app.recipe.kimkc.domain.RecipeTagDTO;
 
 public interface RecipesService {
 
 	// 이벤트 정보 가져오기
-	RecipeDTO getRecipeDetail(String eventseq);
+	RecipeDTO getRecipeDetail(String recipeseq);
 
 	// 레시피 완성 사진 갖고오기
-	List<FinishedImageDTO> getFinishedImgList(String eventseq);
+	List<FinishedImageDTO> getFinishedImgList(String recipeseq);
 
 	// 레시피 요리 순서 갖고오기
-	List<CookOrderDTO> getCookOrderList(String eventseq);
+	List<CookOrderDTO> getCookOrderList(String recipeseq);
+
+	// 재료 묶음 및 재료 갖고오기
+	List<IngredientBundleDTO> getIngredientBundleList(String recipeseq);
+
+	// 레시피 태그 갖고오기
+	List<RecipeTagDTO> getTagList(String recipeseq);
 
 }

@@ -7,7 +7,7 @@ import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
 
-import com.spring.app.classify.kimkc.domain.RecipeDTO;
+import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 
 import lombok.RequiredArgsConstructor;
 

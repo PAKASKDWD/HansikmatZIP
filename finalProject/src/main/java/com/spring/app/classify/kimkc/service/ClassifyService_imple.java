@@ -5,8 +5,8 @@ import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
-import com.spring.app.classify.kimkc.domain.RecipeDTO;
 import com.spring.app.classify.kimkc.model.ClassifyDAO;
+import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 
 import lombok.RequiredArgsConstructor;
 

@@ -3,7 +3,7 @@ package com.spring.app.classify.kimkc.service;
 import java.util.List;
 import java.util.Map;
 
-import com.spring.app.classify.kimkc.domain.RecipeDTO;
+import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 
 public interface ClassifyService {
 

@@ -10,10 +10,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 import com.spring.app.knowhow.kimkc.service.KnowhowService;
+import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import com.spring.app.classify.kimkc.domain.RecipeDTO;
 import com.spring.app.kimkc.entity.Recipe;
 
 import lombok.RequiredArgsConstructor;

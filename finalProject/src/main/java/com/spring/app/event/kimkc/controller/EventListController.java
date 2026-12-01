@@ -21,13 +21,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
 
-import com.spring.app.classify.kimkc.domain.RecipeDTO;
 import com.spring.app.event.kimkc.domain.EntryDTO;
 import com.spring.app.event.kimkc.domain.EventListDTO;
 import com.spring.app.event.kimkc.service.EventListService;
 import com.spring.app.kimkc.entity.Entry;
 import com.spring.app.kimkc.entity.Event;
 import com.spring.app.member.kth.domain.CustomUserDetails_kth;
+import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;

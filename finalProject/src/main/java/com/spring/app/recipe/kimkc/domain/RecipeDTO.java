@@ -1,4 +1,4 @@
-package com.spring.app.classify.kimkc.domain;
+package com.spring.app.recipe.kimkc.domain;
 
 import java.time.LocalDateTime;
 

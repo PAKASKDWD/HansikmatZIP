@@ -17,13 +17,12 @@ import org.springframework.stereotype.Service;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import com.spring.app.classify.kimkc.domain.RecipeDTO;
 import com.spring.app.event.kimkc.domain.EntryDTO;
 import com.spring.app.event.kimkc.domain.EventListDTO;
 import com.spring.app.event.kimkc.model.EventListDAO;
 import com.spring.app.kimkc.entity.Entry;
 import com.spring.app.kimkc.entity.Event;
-
+import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 
 import lombok.RequiredArgsConstructor;
 

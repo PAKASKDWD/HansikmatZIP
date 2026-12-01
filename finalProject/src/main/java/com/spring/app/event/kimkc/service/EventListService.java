@@ -5,11 +5,11 @@ import java.util.Map;
 
 import org.springframework.data.domain.Page;
 
-import com.spring.app.classify.kimkc.domain.RecipeDTO;
 import com.spring.app.event.kimkc.domain.EntryDTO;
 import com.spring.app.event.kimkc.domain.EventListDTO;
 import com.spring.app.kimkc.entity.Entry;
 import com.spring.app.kimkc.entity.Event;
+import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 
 public interface EventListService {
 

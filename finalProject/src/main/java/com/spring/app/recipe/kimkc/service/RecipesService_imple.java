@@ -9,10 +9,12 @@ import org.springframework.stereotype.Service;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import com.spring.app.classify.kimkc.domain.CookOrderDTO;
-import com.spring.app.classify.kimkc.domain.FinishedImageDTO;
-import com.spring.app.classify.kimkc.domain.RecipeDTO;
 import com.spring.app.kimkc.entity.Recipe;
+import com.spring.app.recipe.kimkc.domain.CookOrderDTO;
+import com.spring.app.recipe.kimkc.domain.FinishedImageDTO;
+import com.spring.app.recipe.kimkc.domain.IngredientBundleDTO;
+import com.spring.app.recipe.kimkc.domain.RecipeDTO;
+import com.spring.app.recipe.kimkc.domain.RecipeTagDTO;
 import com.spring.app.recipe.kimkc.model.RecipesDAO;
 
 import lombok.RequiredArgsConstructor;
@@ -26,11 +28,11 @@ public class RecipesService_imple implements RecipesService{
 	
 	@Override
 	// 이벤트 정보 가져오기
-	public RecipeDTO getRecipeDetail(String eventseq) {
+	public RecipeDTO getRecipeDetail(String recipeseq) {
 		// TODO Auto-generated method stub
 		
 		BooleanExpression condition = Expressions.TRUE;
-		condition = condition.and(recipe.recipeSeq.eq(Long.parseLong(eventseq)));
+		condition = condition.and(recipe.recipeSeq.eq(Long.parseLong(recipeseq)));
 		
 		Recipe rcp = jPAQueryFactory
 				.selectFrom(recipe)
@@ -70,8 +72,8 @@ public class RecipesService_imple implements RecipesService{
 	
 	// 레시피 완성 사진 갖고오기
 	@Override
-	public List<FinishedImageDTO> getFinishedImgList(String eventseq) {
-		List<FinishedImageDTO> finishedImgList = recipesDao.getFinishedImgList(eventseq);
+	public List<FinishedImageDTO> getFinishedImgList(String recipeseq) {
+		List<FinishedImageDTO> finishedImgList = recipesDao.getFinishedImgList(recipeseq);
 		return finishedImgList;
 	}
 
@@ -80,9 +82,27 @@ public class RecipesService_imple implements RecipesService{
 
 	// 레시피 요리순서 갖고오기
 	@Override
-	public List<CookOrderDTO> getCookOrderList(String eventseq) {
-		List<CookOrderDTO> cookOrderList = recipesDao.getCookOrderList(eventseq);
+	public List<CookOrderDTO> getCookOrderList(String recipeseq) {
+		List<CookOrderDTO> cookOrderList = recipesDao.getCookOrderList(recipeseq);
 		return cookOrderList;
+	}
+
+	// ========================================================================================================================
+	
+	// 재료 묶음 및 재료 갖고오기
+	@Override
+	public List<IngredientBundleDTO> getIngredientBundleList(String recipeseq) {
+		List<IngredientBundleDTO> ingredientBundleList = recipesDao.getIngredientBundleList(recipeseq);
+		return ingredientBundleList;
+	}
+
+	// ========================================================================================================================
+	
+	// 레시피 태그 갖고오기
+	@Override
+	public List<RecipeTagDTO> getTagList(String recipeseq) {
+		List<RecipeTagDTO> tagList = recipesDao.getTagList(recipeseq);
+		return tagList;
 	}
 
 }
