@@ -2,10 +2,9 @@ package com.spring.app.member.kth.security;
 
 import java.io.IOException;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import io.jsonwebtoken.JwtException;
@@ -13,13 +12,16 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 
 // 요청에 포함된 JWT 토큰을 검증하고 인증정보를 설정하는 필터
-@Component
+@RequiredArgsConstructor
 public class JwtAuthenticationFilter_kth extends OncePerRequestFilter {
 
-    @Autowired
-    private JwtTokenProvider_kth jwtTokenProvider;
+    public static final String AUTHORIZATION_HEADER = "Authorization";
+    public static final String BEARER_PREFIX = "Bearer ";
+
+    private final JwtTokenProvider_kth jwtTokenProvider;
 
 
     @Override
@@ -31,8 +33,7 @@ public class JwtAuthenticationFilter_kth extends OncePerRequestFilter {
         // 요청 헤더에서 JWT 토큰 가져오기
         String token = resolveToken(request);
 
-
-        // JWT 토큰이 존재하고 유효한 경우
+        // 기존 인증정보가 없고 JWT 토큰이 존재하며 유효한 경우
         if (SecurityContextHolder.getContext().getAuthentication() == null
                 && token != null
                 && jwtTokenProvider.validateToken(token)) {
@@ -63,11 +64,12 @@ public class JwtAuthenticationFilter_kth extends OncePerRequestFilter {
     // 요청 헤더에서 JWT 토큰 추출하기
     private String resolveToken(HttpServletRequest request) {
 
-        String bearerToken = request.getHeader("Authorization");
+        String bearerToken = request.getHeader(AUTHORIZATION_HEADER);
 
-        if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
+        if (StringUtils.hasText(bearerToken)
+                && bearerToken.startsWith(BEARER_PREFIX)) {
 
-            return bearerToken.substring(7);
+            return bearerToken.substring(BEARER_PREFIX.length()).trim();
 
         }
 

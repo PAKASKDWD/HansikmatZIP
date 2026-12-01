@@ -27,7 +27,7 @@ public interface MemberService_kth {
     JwtToken_kth login(String userid, String passwd,
                        HttpServletRequest request,
                        HttpServletResponse response);
-     // JWT 토큰 재발급하기
+    // JWT 토큰 재발급하기
     JwtToken_kth reissue(String refreshToken,
                          HttpServletRequest request,
                          HttpServletResponse response);
@@ -36,5 +36,17 @@ public interface MemberService_kth {
     void logout(String refreshToken,
                 HttpServletRequest request,
                 HttpServletResponse response);
+    
+    // 아이디 찾기
+    String findUserid(String name, String email);
+    
+    // 비밀번호 찾기 회원정보 확인
+    int checkPwdMember(String userid, String email);
+
+    // 비밀번호 찾기 인증번호 발송
+    void sendPwdEmail(String email, String code);
+
+    // 비밀번호 변경
+    int resetPwd(String userid, String email, String passwd);
 
 }

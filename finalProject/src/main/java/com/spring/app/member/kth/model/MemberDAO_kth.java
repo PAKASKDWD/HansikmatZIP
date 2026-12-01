@@ -35,6 +35,15 @@ public interface MemberDAO_kth {
 
 		// Refresh Token 삭제하기
 		int deleteRefreshToken(Map<String, Object> paraMap);
+		
+		// 아이디 찾기
+		String findUserid(Map<String, String> paraMap);
+		
+		// 비밀번호 찾기 회원정보 확인
+		int checkPwdMember(Map<String, String> paraMap);
+
+		// 비밀번호 변경
+		int resetPwd(Map<String, String> paraMap);
 
 	}
 
