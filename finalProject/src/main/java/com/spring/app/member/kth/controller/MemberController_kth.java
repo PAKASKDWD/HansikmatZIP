@@ -281,11 +281,16 @@ public class MemberController_kth {
 		            return "redirect:/index";
 		        }
 
-		        // 로그인 이전 페이지 주소 가져오기
-		        String referer = request.getHeader("referer");
-
+		        HttpSession session = request.getSession();
 		        String contextPath = request.getContextPath();
 
+		        // ★ noAuthenticated를 거쳐서 온 경우, 이미 저장된 prevURLPage가 있으면 그대로 유지!
+		        if (session.getAttribute("prevURLPage") != null) {
+		            return "member/kth/login";
+		        }
+
+		        // 일반 페이지에서 직접 '로그인' 버튼을 눌러 들어온 경우 (기존 로직)
+		        String referer = request.getHeader("referer");
 		        String baseURL = request.getScheme() + "://"
 		                       + request.getServerName() + ":"
 		                       + request.getServerPort();
@@ -296,18 +301,14 @@ public class MemberController_kth {
 		           referer.contains("/login?") ||
 		           referer.endsWith("/memberRegister") ||
 		           referer.contains("/memberRegister?") ||
-		           referer.endsWith("/security/noAuthenticated")) {
+		           referer.endsWith("/exception/noAuthentication")) {
 
 		            referer = contextPath + "/index";
-
 		        }
 
-		        // 로그인 이전 페이지 주소를 세션에 저장하기
-		        HttpSession session = request.getSession();
 		        session.setAttribute("prevURLPage", referer);
 
 		        return "member/kth/login";
-
 		    }
 
 
@@ -426,7 +427,18 @@ public class MemberController_kth {
 		    
 		 // 로그인이 필요한 페이지에 접근한 경우
 		    @GetMapping("/exception/noAuthentication")
-		    public String noAuthenticated(Model model) {
+		    public String noAuthenticated(HttpServletRequest request, Model model) {
+
+		        // 401 페이지로 튕기기 직전의 원래 페이지 주소(예: /chef/chef_list)를 세션에 저장
+		        String referer = request.getHeader("referer");
+		        String contextPath = request.getContextPath();
+		        String baseURL = request.getScheme() + "://"
+		                       + request.getServerName() + ":"
+		                       + request.getServerPort();
+
+		        if (referer != null && referer.startsWith(baseURL + contextPath + "/")) {
+		            request.getSession().setAttribute("prevURLPage", referer);
+		        }
 
 		        model.addAttribute("message", "로그인이 필요한 서비스입니다.");
 		        model.addAttribute("loc", "/login");
