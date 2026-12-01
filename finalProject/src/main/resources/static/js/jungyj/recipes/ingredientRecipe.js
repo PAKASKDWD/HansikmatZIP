@@ -1,4 +1,3 @@
-
 // ▣ CSRF AJAX 사용시 설정 및 실행하기 
 // templates/layout/layout_main.html 파일의 meta 태그 안에있는 content를 가져와서 AJAX  beforeSend(데이터를 전송하기전) 에 HTTP Header 를 SET 해야 한다.
 const token = $("meta[name='_csrf']").attr("content");
@@ -7,9 +6,10 @@ const header = $("meta[name='_csrf_header']").attr("content");
 // 선택한 재료를 관리하는 Map
 const selected = new Map(); // selected 는 사용자가 선택한 재료들을 저장하기 위한 변수임.
 
-const ICON_BASE = '/hansikmatzip/imges/jungyj/ingredients/';  // 아이콘 폴더
+const ICON_BASE = '/hansikmatzip/imges/jungyj/ingredients/';  // 아이콘 폴더  ※ 'imges' 오타인지 확인 필요 (images?)
 
 // icon 값(예: 'beef')으로 <img>를 만들어 반환. 파일이 없으면 이미지를 숨겨서 재료명 글자만 보이게 함
+// ※ 아직 사용하지 않음. SVG 파일이 준비되면 재료 버튼/칩 생성 부분에서 호출할 예정
 function createIcon(icon) {
     const $img = $('<img class="ingredient-img" alt="" loading="lazy">')
                  .attr('src', ICON_BASE + icon + '.svg');
@@ -272,6 +272,7 @@ $(function () {
 		  // <div id="ingredientGrid"> 의 마지막 자식으로 $button 요소를 추가한다.  
     });
 	
+	// [추가] 페이지 로딩 직후 "0 개"로 보이지 않도록 전체 재료 개수를 한 번 출력
 	filterIngredients();
     
     
@@ -338,6 +339,8 @@ $(function () {
  */
     // 또는   
     // 목록에 없는 재료 입력란에 값을 넣고 엔터하는 경우 addCustomIngredient 함수 실행하기    
+    // [수정] HTML에서 "재료 검색 · 직접 추가"가 하나의 입력창(ingredientSearch)으로 통합되었으므로 대상 변경
+    // $('input[id="customIngredient"]').on('keydown', function (e) {   // ← 기존 (HTML에 없는 요소)
     $('input[id="ingredientSearch"]').on('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); addCustomIngredient(); }
         //  e.key === 'enter' 하면 오류발생. 대,소문자를 구분하므로 반드시 'Enter' 로 해야 함.
@@ -357,12 +360,15 @@ $(function () {
 				🔎 이 재료로 레시피 추천받기
 		</button>
 		을 클릭하면 처리해주는 이벤트 핸들러임.		
+		
+		[삭제] #recommendForm 은 HTML 에 없음. 폼 id 가 recipeSearchForm 으로 바뀌어서 아래의 recipeSearchForm submit 핸들러가 대신함.
     */
     
     
-	$('button[id="backBtn"]').on('click', function () {
-	    history.back();
-	});
+	// [삭제] #backBtn 은 HTML 에 없음
+	// $('button[id="backBtn"]').on('click', function () {
+	//     history.back();
+	// });
 
 
 	$('form[id="recipeSearchForm"]').on('submit', function (event) {
@@ -372,11 +378,28 @@ $(function () {
 	});
 
 
-	// 추천레시피 결과물에서 "조리 방법 보기" 버튼을 클릭시 이벤트 처리 하기
-	// 검색 결과는 동적으로 생성되므로 이벤트 위임 사용
-	$('div[id="recipeResults"]').on('click', '#retryRecommendBtn', recommendRecipes);
+    // 추천레시피 결과물에서 "조리 방법 보기" 버튼을 클릭시 이벤트 처리 하기
+    // 추천레시피 결과물은 동적으로 생성되므로 이벤트 위임 사용
+    // [복원] 이 핸들러가 빠져 있었음. 4단계(상세 모달 제거 → 레시피 URL 이동)에서 교체 예정이라 그때까지 유지. 중복 등록 금지(2번 실행됨)
+    $('div[id="recipeResults"]').on('click', 'button[data-detail-id]', function () {
+        const id = $(this).attr('data-detail-id');
+     // alert(id); // 490, 512, 619 이것은 recipe 테이블에 있는 rcp_seq 컬럼의 값임.
+     
+        if (id) { 
+        	loadRecipeDetail(id); 
+        	/* 모달창에 DB recipe 테이블에 있는 rcp_seq 컬럼의 값에 해당하는
+        	     메뉴명(요리명)
+        	     재료 정보 
+        	     저감 조리법 TIP 
+        	     조리 순서 
+        	   를 출력해주는 함수호출
+        	*/
+        }
+    });
 
-	$('div[id="recipeResults"]').on('click', '#retryRecommendBtn', searchRecipes);
+
+	// [수정] searchRecipes → recommendRecipes (아래에 있던 searchRecipes 핸들러는 중복이라 삭제)
+	$('div[id="recipeResults"]').on('click', '#retryRecommendBtn', recommendRecipes);
 	// 이것은 오류 화면 출력 함수에서 나오는 것이라서 별 소용이 없을 듯 함.
 	// recommendRecipes 함수는 사용자가 선택한 재료를 서버로 전송하여 AI 추천 레시피를 받아오고, 그 결과를 화면에 출력하는 함수입니다.
 
@@ -474,6 +497,7 @@ function guessEmoji(name) {
                                // name 이 null 도 아니고 undefined 이 아니라면 name 을 사용한다. 
                                // 이것을 문자열로 변환시켜서 name 에 대입한다. 
 
+    // [수정] ingredients 대신 긴 단어 순으로 정렬된 iconLookup 사용. 동의어('계란' 등)도 매칭됨
     $.each(iconLookup, function (_, item) {
         if (name.includes(item.word)) {
             result = item.icon;
@@ -482,6 +506,10 @@ function guessEmoji(name) {
     });
 
     return result;
+    /*
+	   예를 들어 재료 이름이 "소고기"라면 🥩, "돼지고기"라면 🍖를 반환합니다.
+       만약 일치하는 재료를 찾지 못하면 기본 이모지인 🥗를 반환합니다.
+	*/
 }
 
 
@@ -492,6 +520,8 @@ function guessEmoji(name) {
        let count = 0;  
        $('div[id="ingredientGrid"] button[data-ingredient-name]').each(function () {
            const $button = $(this);
+		   // [수정] 대표명 + 동의어 중 하나라도 검색어를 포함하면 표시
+		   // const visible = normalize($button.attr('data-ingredient-name')).includes(keyword);  // ← 기존
 		   const target = normalize($button.attr('data-ingredient-name') + ' ' + $button.attr('data-ingredient-alias'));
 		   const visible = target.includes(keyword);
            // 버튼 속성 'data-ingredient-name' 의 값에 검색어가 들어가 있으면 visible 은 true, 들어가 있지 않으면 visible 은 false 를 가지도록 한다. 
@@ -524,9 +554,11 @@ function guessEmoji(name) {
     */
        
        $('span[id="selectedCount"]').text(values.length);  // 선택된 재료 개수를 화면에 표시합니다.
-       const $list = $('div[id="selectedList"]').empty();  // <span class="text-secondary small py-2" id="selectedEmpty">아래에서 재료를 선택해 주세요.</span> 를 비움.
+       const $list = $('div[id="selectedList"]').empty();  // <span class="text-secondary small py-2" id="selectedEmpty">선택한 재료가 여기에 표시돼요.</span> 를 비움.
        
        if (values.length === 0) {
+           // [수정] HTML 초기 문구와 동일하게, 그리고 id="selectedEmpty" 부여
+           // $('<span class="text-secondary small py-2"></span>').text('아래에서 재료를 선택해 주세요.').appendTo($list);  // ← 기존
            $('<span class="text-secondary small py-2" id="selectedEmpty"></span>')
                .text('선택한 재료가 여기에 표시돼요.').appendTo($list);
        }
@@ -730,7 +762,9 @@ function guessEmoji(name) {
    // addCustomIngredient() 함수는 사용자가 직접 입력한 재료명을 선택된 재료 목록에 추가하는 함수입니다. 
    // 입력한 재료가 이미 선택되어 있으면 중복 추가하지 않고, 새로운 재료라면 적절한 이모지와 함께 selected Map에 저장합니다.
    function addCustomIngredient() {
-       const $input = $('input[id="ingredientSearch"]');  // 재료 입력창 가져오기. id가 customIngredient인 입력 요소를 선택.
+       // [수정] customIngredient → ingredientSearch (통합 입력창)
+       // const $input = $('input[id="customIngredient"]');  // ← 기존
+       const $input = $('input[id="ingredientSearch"]');  // 재료 입력창 가져오기. id가 ingredientSearch인 입력 요소를 선택.
        const name = String($input.val()).trim();  // 입력한 재료명 가져오기
        
        if (!name) { // 재료명이 비어 있으면 입력창에 포커스를 이동시키고 함수를 종료합니다.  
@@ -756,13 +790,15 @@ function guessEmoji(name) {
        
        // 입력창 초기화
        $input.val(''); // 재료 추가 입력창의 내용을 빈 문자열로 초기화합니다.
+       // $('input[id="ingredientSearch"]').val('');  // ← 기존: 이제 $input 과 같은 요소라 중복이므로 주석 처리
 	    
 	   // 이 부분 테스트 확인 필요함
-	   // [******추가*****] val('')은 input 이벤트를 발생시키지 않으므로, 필터된 재료 그리드를 전체 보기로 복원
+	   // [추가] val('')은 input 이벤트를 발생시키지 않으므로, 필터된 재료 그리드를 전체 보기로 복원
 	   filterIngredients();
 	   
        // 선택된 재료 목록 갱신
        renderSelected(); 
+       // renderSelected() 함수를 호출하여 선택된 재료 목록, 재료 개수, 버튼의 선택 상태 등을 화면에 다시 반영합니다.
        
    }// end of function addCustomIngredient()-----------------------------------
    
@@ -815,26 +851,25 @@ function requestJson(url) {
    }
 
 
-   // recommendRecipes() 함수는 사용자가 선택한 재료를 서버로 전송하여 AI 추천 레시피를 받아오고, 그 결과를 화면에 출력하는 함수입니다. 
+   // recommendRecipes() 함수는 사용자가 선택한 재료(+ 질문)를 서버로 전송하여 AI 추천 레시피를 받아오고, 그 결과를 화면에 출력하는 함수입니다. 
    function recommendRecipes() {
 
        // 1. 선택한 재료가 없는 경우
+       // 재료 0 개 인 상태에서 질문 작성하면 안되도록 방지 (재료는 필수, 질문은 선택)
+       // [수정] 중복으로 들어가 있던 같은 검사 하나를 삭제함
        if (selected.size === 0) {
            alert('재료를 한 개 이상 선택해 주세요.');
            return;
        }
 
-	   // 재료 0 개 인 상태에서 질문 작성하면 안되도록 방지	   
-	   if (selected.size === 0) {
-	       alert('재료를 한 개 이상 선택해 주세요.');
-	       return;
-	   }
+       // [추가] 질문 (비어 있으면 빈 문자열). requestData 에서 사용하므로 requestData 생성보다 위에 있어야 함
+       const question = String($('input[id="recipeSearchInput"]').val() ?? '').trim();
 
        
        // 2. 화면 요소
-       const $button = $('button[id="recipeSearchButton"]');  //  "레시피 추천받기" 버튼임
+       const $button = $('button[id="recipeSearchButton"]');  //  "레시피 추천받기" 버튼임  [수정] 기존 recommendBtn → recipeSearchButton
        const $results = $('div[id="recipeResults"]'); // "추천 레시피" 결과물이 보여지는 곳
-       const $label = $('p[id="resultsLabel"]');  // 재료를 선택하고 추천 버튼을 눌러보세요. 가 들어가 있는 p 태그  
+       const $label = $('p[id="resultsLabel"]');  // 재료를 선택하고 질문한 뒤 추천 버튼을 눌러보세요. 가 들어가 있는 p 태그  
        const $count = $('div.result-count');  // 추천 결과 0개 가 들어가 있는 div 태그
 
        
@@ -892,7 +927,8 @@ function requestJson(url) {
        
        최종 requestData 객체
        const requestData = {
-      	    ingredients: ['소고기', '돼지고기', '닭고기']
+      	    ingredients: ['소고기', '돼지고기', '닭고기'],
+      	    question: '15분 안에 만들 수 있는 간단한 요리'
       	};
        
        이 객체를 서버로 전송할 때는 다음과 같이 JSON 형태의 "문자열" 로 변환합니다.
@@ -900,14 +936,15 @@ function requestJson(url) {
        
        JSON 형태로 표현하면 다음과 같습니다.
        {
-           "ingredients": ["소고기", "돼지고기", "닭고기"]
+           "ingredients": ["소고기", "돼지고기", "닭고기"],
+           "question": "15분 안에 만들 수 있는 간단한 요리"
        }
     */
        
 
        // 4. 추천 버튼 비활성화
        $button.prop('disabled', true).text('추천 중...');
-       // $button 은 "🔎 이 재료로 레시피 추천받기" 버튼임
+       // $button 은 "레시피 추천받기" 버튼임
 
        
        // 5. 로딩 화면 표시
@@ -920,7 +957,7 @@ function requestJson(url) {
 		           </div>`);
 
        $label.text('추천 결과 조회 중...'); 
-       // $label 은 재료를 선택하고 추천 버튼을 눌러보세요. 가 들어가 있는 p 태그임.
+       // $label 은 재료를 선택하고 질문한 뒤 추천 버튼을 눌러보세요. 가 들어가 있는 p 태그임.
        
        $count.text('');
        // $count 은 추천 결과 0개 가 들어가 있는 div 태그
@@ -935,7 +972,8 @@ function requestJson(url) {
          /*
            예를 들면
            data: "{
-           		 "ingredients": ["소고기", "돼지고기", "닭고기"]
+           		 "ingredients": ["소고기", "돼지고기", "닭고기"],
+           		 "question": "15분 안에 만들 수 있는 간단한 요리"
        		   }"
          */
            dataType: 'json',
@@ -1016,8 +1054,10 @@ function requestJson(url) {
 
             // 추천 레시피가 없는 경우
             if (recipes.length === 0) {
-                $results.html( emptyState('추천 레시피가 없습니다.', '다른 재료를 선택해 보세요.') );
-                $label.text('재료를 선택하고 추천 버튼을 눌러보세요.');
+                // [수정] 질문도 바꿔볼 수 있도록 안내 문구 변경
+                $results.html( emptyState('추천 레시피가 없습니다.', '다른 재료를 선택하거나 질문을 바꿔 보세요.') );
+                // [수정] HTML 초기 문구에 맞춤
+                $label.text('재료를 선택하고 질문한 뒤 추천 버튼을 눌러보세요.');
                 $count.text('추천 결과 0개');
                 return;
             }
@@ -1026,7 +1066,10 @@ function requestJson(url) {
             try {
                 renderRecipes(recipes);
 
-                $label.text('선택한 재료를 기준으로 AI가 추천한 결과입니다.');
+                // [수정] 질문 유무에 따라 문구를 다르게 표시. .text() 는 HTML 로 해석하지 않으므로 escapeHtml 불필요
+                $label.text(question
+                    ? '"' + question + '" 질문과 선택한 재료를 기준으로 AI가 추천한 결과입니다.'
+                    : '선택한 재료를 기준으로 AI가 추천한 결과입니다.');
                 $count.text('추천 결과 ' + recipes.length + '개');
 
             } catch (error) {
@@ -1054,6 +1097,8 @@ function requestJson(url) {
 
            // 9. 서버 요청 종료
            complete: function () {
+               // [수정] HTML 버튼 문구에 맞춤
+               // $button.prop('disabled', false).text('🔎 이 재료로 레시피 추천받기');  // ← 기존
 			   $button.prop('disabled', false).text('레시피 추천받기');
            }
        });
@@ -1331,139 +1376,7 @@ function requestJson(url) {
        hideBrokenImages($body);
        
    }// end of function renderRecipeDetail(recipe)------------------------------
-   
-   
-   // 입력한 검색어로 레시피 추천 요청
-   function searchRecipes() {
-       
-   	// 1. 검색어
-   	const keyword = String($('#recipeSearchInput').val() ?? '').trim();
 
-       if (keyword.length < 2) {
-           alert('검색어를 두 글자 이상 입력해 주세요.');
-           $('#recipeSearchInput').trigger('focus');
-           return;
-       }
 
-       // 2. 화면 요소
-       const $button = $('button[id="recipeSearchButton"]');  // 🔎 레시피 검색 submit 버튼
-       const $results = $('div[id="recipeResults"]');  // 추천 레시피 결과물이 보여지는 곳
-       const $label = $('p[id="resultsLabel"]');       // 검색어를 입력한 후 레시피 검색 버튼을 눌러주세요. 가 들어가 있는 p 태그 
-       const $count = $('div.result-count');           // 검색 결과 0개 가 들어가 있는 div 태그
-
-       const requestData = { keyword: keyword };
-
-       $button.prop('disabled', true).text('검색 중...'); // 🔎 레시피 검색 submit 버튼을 사용하지 못하도록 하고 글자는 검색 중... 으로 바꿈
-       
-       $results.html(`<div class="col-12">
-                        <div class="empty-state">
-                           <div class="spinner-border text-success" role="status" aria-label="검색 중"></div>
-                           <p class="text-secondary mt-3 mb-0">입력한 검색어에 맞는 레시피를 찾고 있습니다.</p>
-                        </div>
-                      </div>`);
-       
-       $label.text('레시피 검색 중...');
-       $count.text('');
-
-       $.ajax({
-           url: API.search,  // '/recipes/search' 임.
-           type: 'POST',
-           contentType: 'application/json; charset=UTF-8',
-           data: JSON.stringify(requestData),
-           dataType: 'json',
-
-        // ▣ CSRF AJAX 사용시 설정 및 실행하기
-     		/* beforeSend: function(xhr) {  
-   			xhr.setRequestHeader(header, token);
-   			// 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
-           }, */
-           
-           success: function (data) {
-            // Spring Boot: List<Map<String, Object>> -> JSON 배열
-               
-           console.log(JSON.stringify(data));
-           /*	
-		       이거 확인해봐야 함 백단 연결 후 확인
-           */
-           
-   			/*
-   			--------------------------------------------------------
-   			  Java 자료형	                      JavaScript에서 받는 형태
-   			--------------------------------------------------------
-   			  List<Map<String, Object>>	      Array
-   			  Map<String, Object>	          Object
-   			  List<String>	                  Array
-   			  String	                      String (JSON 문자열 값인 경우)
-   			*/
-               
-   			// 서버에서 전달받은 레시피 목록                
-               
-               const recipes = data;
-
-   			// 서버 응답 형식 검사
-               /*
-                  Array.isArray(data) : 배열인지 검사
-                                        data가 배열인지 검사하여 true 또는 false를 반환합니다.
-                  Array.isArray([1, 2, 3]);     // true
-                  Array.isArray({name: '감자'}); // false
-                  Array.isArray(null);          // false                      
-               */  
-               if (!Array.isArray(recipes)) {
-                   showSearchError('서버의 레시피 응답 형식이 올바르지 않습니다.');
-                   return;
-               }
-
-               // 검색 레시피가 없는 경우
-
-			   if (recipes.length === 0) {
-			       $results.html( emptyState('추천 레시피가 없습니다.', '다른 재료를 선택하거나 질문을 바꿔 보세요.') );
-			       // [수정] HTML 초기 문구에 맞춤
-			       $label.text('재료를 선택하고 질문한 뒤 추천 버튼을 눌러보세요.');
-			       $count.text('추천 결과 0개');
-			       return;
-			   }
-
-               // 검색 레시피 화면 출력
-               try {
-                   renderRecipes(recipes);
-                   
-				   $label.text(question
-				       ? '"' + question + '" 질문과 선택한 재료를 기준으로 AI가 추천한 결과입니다.'
-				       : '선택한 재료를 기준으로 AI가 추천한 결과입니다.');
-				   
-                   $count.text('검색 결과 ' + recipes.length + '개');
-                   
-               } catch (error) {
-                   console.error('레시피 출력 오류:', error);
-                   showSearchError(error.message);
-               }
-           },
-
-           // 서버 요청 실패 
-           error: function (xhr, textStatus, errorThrown) {
-               console.error('레시피 검색 오류:', xhr);
-               showSearchError(xhr.responseJSON?.message || errorThrown || textStatus || '서버 요청 중 오류가 발생했습니다.');
-           },
-
-           // 서버 요청 종료
-           complete: function () {
-               $button.prop('disabled', false)
-                      .text('🔎 레시피 검색');
-           }
-       });
-
-       // 오류 화면 출력 함수
-       function showSearchError(message) {
-           $results.html(`<div class="col-12">
-               <div class="alert alert-danger">
-                   <strong>레시피 검색에 실패했습니다.</strong>
-                   <p class="small mb-2 mt-2">${escapeHtml(message)}</p>
-                   <button type="button" class="btn btn-outline-danger btn-sm" id="retryRecommendBtn">다시 시도</button>
-               </div>
-           </div>`);
-           $label.text('레시피 검색에 실패했습니다.');
-           $count.text('');
-       }
-       
-   }// end of function searchRecipes()--------------------------------
-
+   // [삭제] searchRecipes() 함수와 그 안의 showSearchError() 는 recommendRecipes() 로 통합되어 삭제함
+   //        (같은 역할의 showRecommendError() 가 이미 recommendRecipes() 안에 있음)

@@ -3,7 +3,8 @@ package com.spring.app.user.qna.jungyj.controller;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.ModelAndView;
 
+import com.spring.app.member.kth.domain.CustomUserDetails_kth;
 import com.spring.app.qna.jungyj.domain.QnaDTO;
 import com.spring.app.user.qna.jungyj.service.UserQnaService;
 
@@ -35,10 +37,12 @@ public class UserQnaController {
 		return mav;
 	}
 	
+	@PreAuthorize("isAuthenticated()")
 	@PostMapping("register")
 	public ModelAndView register(ModelAndView mav,
 			                     @RequestParam("files") List<MultipartFile> files,
-			                     QnaDTO qnaDto) {
+			                     QnaDTO qnaDto,
+			                     @AuthenticationPrincipal CustomUserDetails_kth userDetails) {
 /*
 		System.out.println("~~~ 확인용 qnaDto: " + qnaDto.toString());
 		// ~~~ 확인용 qnaDto: QnaDTO(qnaseq=null, fk_userseq=null, qna_subject=테스트입니다., qna_content=문의사항등록테스트, qna_status=null, answer=null, answer_date=null, question_date=null, nickname=null)
@@ -49,7 +53,10 @@ public class UserQnaController {
 */		
 
 		// 현재 로그인 기능은 구현되어 있지 않기에 회원 번호 강제로 삽입
-		qnaDto.setFk_userseq(1);
+        if (userDetails != null) { // 로그인 한 경우 
+            qnaDto.setFk_userseq((int)userDetails.getUserseq());
+         }
+        
 		try {
 			userQnaService.qnaRegister(qnaDto, files);
 			mav.setViewName("redirect:/qna/list");
@@ -60,14 +67,20 @@ public class UserQnaController {
 		return mav;	
 	}
 	
+	@PreAuthorize("isAuthenticated()")
 	@GetMapping("list")
 	public String list(Model model,
 	                   @RequestParam(value="pageno",    defaultValue="1") int currentShowPageNo, /* 현재 페이지번호 */   
-	                   HttpServletRequest request) {
+	                   HttpServletRequest request,
+	                   @AuthenticationPrincipal CustomUserDetails_kth userDetails) {
 		
 		// 원래 userseq 도 같인 넘겨줘야 함
 		// 여기선 임시로 작성해 두겠음
-		int userseq = 1;
+		int userseq = 0;
+        if (userDetails != null) { // 로그인 한 경우 
+        	userseq = ((int)userDetails.getUserseq());
+        }
+        
 		int sizePerPage = 5;
 		
 		// Service에서 Map으로 한 번에 받아오기
