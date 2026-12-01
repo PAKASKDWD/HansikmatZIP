@@ -23,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class KnowhowService_imple implements KnowhowService {
 	
-	// 레퍼지터리 만들기?
 	
 	
 	private final JPAQueryFactory jPAQueryFactory;
@@ -59,7 +58,7 @@ public class KnowhowService_imple implements KnowhowService {
 		List<Recipe> knowhowList = jPAQueryFactory
 				.selectFrom(recipe)
 				.join(recipe.user, user).fetchJoin()
-				//.where(condition)
+				.where(condition)
 				.offset(pageable.getOffset())
 				.limit(pageable.getPageSize())
 				.orderBy(recipe.recipeSeq.desc())
@@ -70,7 +69,7 @@ public class KnowhowService_imple implements KnowhowService {
         		.select(recipe.count())
         		.from(recipe)
                 .join(recipe.user, user)
-                //.where(condition)
+                .where(condition)
                 .fetchOne();
 				
 		page = new PageImpl<>(knowhowList, pageable, total != null ? total : 0);		

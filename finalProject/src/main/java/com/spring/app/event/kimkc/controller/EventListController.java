@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -41,8 +42,7 @@ public class EventListController {
 	// 이벤트 리스트 불러오기 
 	@GetMapping("list")
 	public ModelAndView list(ModelAndView mav, 
-							HttpServletRequest request, 
-							@AuthenticationPrincipal CustomUserDetails_kth loginuser) {
+							HttpServletRequest request) {
 		
 		
 		
@@ -85,12 +85,6 @@ public class EventListController {
 		
 		
 		mav.addObject("eventDtoList", eventDtoList);
-		
-		
-		
-		if(loginuser != null) {
-			System.out.println("로그인중인 사람의 seq" + loginuser.getUserseq());
-		}
 		
 		
 		// 페이지바 만들기
@@ -440,6 +434,7 @@ public class EventListController {
 	// ===============================================================================================================================================================
 	
 	// 이벤트 참여하기
+	@PreAuthorize("hasRole('ROLE_CHEF')")
 	@PostMapping("entry")
 	@ResponseBody
 	public Map<String, Object> insertEntry(@AuthenticationPrincipal CustomUserDetails_kth loginuser,
@@ -449,30 +444,23 @@ public class EventListController {
 		Map<String, Object> result = new HashMap<>();
 		
 		
-		if(loginuser != null) {
-			long userseq = loginuser.getUserseq();
-			
-			Map<String, Integer> paraMap = new HashMap<>();
-			paraMap.put("eventseq", Integer.parseInt(eventseq));
-			paraMap.put("recipeseq", Integer.parseInt(recipeseq));
-			paraMap.put("userseq", (int)userseq);
-			
-			int n = service.insertEntry(paraMap);
-			
-			if(n == 1) {
-				result.put("success", true);
-				result.put("msg", "응모가 완료되었습니다.");
-			}
-			else {
-				result.put("success", false);
-				result.put("msg", "응모에 실패하였습니다.");
-			}
+		long userseq = loginuser.getUserseq();
+		
+		Map<String, Integer> paraMap = new HashMap<>();
+		paraMap.put("eventseq", Integer.parseInt(eventseq));
+		paraMap.put("recipeseq", Integer.parseInt(recipeseq));
+		paraMap.put("userseq", (int)userseq);
+		
+		int n = service.insertEntry(paraMap);
+		
+		if(n == 1) {
+			result.put("success", true);
+			result.put("msg", "응모가 완료되었습니다.");
 		}
 		else {
 			result.put("success", false);
-			result.put("msg", "로그인이 필요한 서비스입니다");
+			result.put("msg", "응모에 실패하였습니다.");
 		}
-		
 		
 		return result;
 	}

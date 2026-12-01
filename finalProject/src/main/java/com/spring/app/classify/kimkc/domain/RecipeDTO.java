@@ -39,6 +39,7 @@ public class RecipeDTO {
     // tbl_member 컬럼
     private String nickname; 			// 닉네임(join)
     private String profile_sysfilename;	// 프로필 시스템파일명(join)
+    private String summary;				// 자기소개글
     
     
     // 별도 컬럼

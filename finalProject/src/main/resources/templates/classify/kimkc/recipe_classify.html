@@ -317,13 +317,12 @@
     				<th:block th:if="${resultMap} != null">
     				
     					<!--/* 카드 1개 샘플 */-->
-    					
 	    				<div class="col" th:each="recipe : ${recipeList}">
 	    					<div class="recipe-content">
 	    						<div class="recipe-thumb mb-2 position-relative">
 	    							<!--/* 이미지 없을 때 회색 배경으로 */-->
 								    <img th:if="${recipe.r_imgname != null}" 
-								         th:src="@{'/images/recipe/' + ${recipe.r_imgname}}" 
+								         th:src="@{'/recipeimage/' + ${recipe.r_imgname}}"
 								         alt="레시피 썸네일" 
 								         onerror="this.style.display='none'"/>
 								

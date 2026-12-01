@@ -20,7 +20,7 @@
 	                    
                     <!-- 좌측: 이벤트 	배너 이미지 영역 -->
                     <div class="col-12 col-md-5">
-                        <img th:src="@{/images/event/{img}(img=${event.event_image_filename})}"
+                        <img th:src="@{'/eventimageimage/' + ${event.event_image_filename}}"
                              alt="이벤트 배너" 
                              class="event-banner-img rounded-3">
                              <!--  -->

@@ -5,7 +5,7 @@
 
 <head>
 <meta charset="UTF-8">
-<title th:text="${event != null ? event.event_subject + ' - 한식맛ZIP' : '제 199회 한식맛ZIP 공모전 - 한식맛ZIP'}">한식맛ZIP</title>
+<title th:text="${event != null ? event.event_subject + ' - 한식맛ZIP' : '한식맛ZIP 공모전 - 한식맛ZIP'}"></title>
 
 <!--/* Bootstrap CSS */--> 
 <!-- <link rel="stylesheet" type="text/css" th:href="@{/bootstrap-5.3.8-dist/css/bootstrap.min.css}"> -->
@@ -235,55 +235,53 @@ function openEntryModal() {
 	// 이미 참여하였는지 검사하기
     const eventseq = /*[[${event.eventseq}]]*/ 0;
 	
-	let isAlreadyEntered = false;
-    if (jwt && jwt.accessToken) {
-    	$.ajax({
-            url: ctxPath + 'event/checkEntry',
-            method: 'GET',
-            data: { seq: eventseq },
-            headers: {
-                "Authorization": jwt.grantType + " " + jwt.accessToken
-            },
-            success: function(res) {
-                
-            	if (res.alreadyEntered) {
-                    alert("이미 참여한 이벤트 입니다.");
-                    return;
-                    
-                }
-            	
-            	// 내 레시피 목록 불러오기
-            	const entryModal = new bootstrap.Modal(document.getElementById('entryModal'));
-                entryModal.show();
-                
-             	// 모달이 열릴 때 내 레시피 목록 Ajax로 조회 (이미 한 번 불러왔다면 재요청 생략 가능)
-                $.ajax({
-                    url: ctxPath + 'event/myrecipes',
-                    method: 'GET',
-                    dataType: 'html',
-                    headers: {
-                        "Authorization": jwt.grantType + " " + jwt.accessToken
-                    },
-                    success: function(fragmentHtml) {
-                        $('#myRecipeListContainer').replaceWith(fragmentHtml);
-                    },
-                    error: function() {
-                        alert('내 레시피 목록을 불러오지 못했습니다.');
-                    }
-                });
-            },
+   	$.ajax({
+        url: ctxPath + 'event/checkEntry',
+        method: 'GET',
+        data: { seq: eventseq },
+        headers: {
+            "Authorization": jwt.grantType + " " + jwt.accessToken
+        },
+        success: function(res) {
             
-            error: function(xhr) {
-                if (xhr.status === 401) {
-                    alert("로그인이 만료되었습니다. 다시 로그인해주세요.");
-                    location.href = ctxPath + "login";
-                } else {
-                    alert("참여 여부 확인 중 오류가 발생했습니다.");
-                }
+        	if (res.alreadyEntered) {
+                alert("이미 참여한 이벤트 입니다.");
+                return;
+                
             }
+        	
+        	// 내 레시피 목록 불러오기
+        	const entryModal = new bootstrap.Modal(document.getElementById('entryModal'));
+            entryModal.show();
             
-        });	
-    }
+         	// 모달이 열릴 때 내 레시피 목록 Ajax로 조회 (이미 한 번 불러왔다면 재요청 생략 가능)
+            $.ajax({
+                url: ctxPath + 'event/myrecipes',
+                method: 'GET',
+                dataType: 'html',
+                headers: {
+                    "Authorization": jwt.grantType + " " + jwt.accessToken
+                },
+                success: function(fragmentHtml) {
+                    $('#myRecipeListContainer').replaceWith(fragmentHtml);
+                },
+                error: function() {
+                    alert('내 레시피 목록을 불러오지 못했습니다.');
+                }
+            });
+        },
+        
+        error: function(xhr) {
+            if (xhr.status === 401) {
+                alert("로그인이 만료되었습니다. 다시 로그인해주세요.");
+                location.href = ctxPath + "login";
+            } else {
+                alert("참여 여부 확인 중 오류가 발생했습니다.");
+            }
+        }
+           
+	});	
+    
    
 
 }
@@ -353,7 +351,7 @@ function filterMyRecipes() {
     <!-- 2. 상단 메인 배너 영역 -->
 	<div class="event-banner-wrap d-flex flex-column justify-content-center align-items-center text-center mb-5 position-relative">
 	    <img th:if="${event != null and !#strings.isEmpty(event.event_image_filename)}"
-	         th:src="@{'/images/event/' + ${event.event_image_filename}}"
+	         th:src="@{'/eventimageimage/' + ${event.event_image_filename}}"
 	         alt="이벤트 배너"
 	         onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');">
 	         
@@ -460,7 +458,7 @@ function filterMyRecipes() {
 	                <a th:href="@{'/recipe/detail/' + ${entry.fk_recipeseq}}" class="text-decoration-none text-dark d-block">
 	                    <div class="recipe-thumb mb-2">
 			                <img th:if="${!#strings.isEmpty(entry.r_imgname)}"
-			                     th:src="@{'/images/recipe/' + ${entry.r_imgname}}"
+			                     th:src="@{'/recipeimage/' + ${entry.r_imgname}}"
 			                     alt="레시피 썸네일"
 			                     onerror="this.style.display='none';">
 			            </div>
@@ -525,7 +523,7 @@ function filterMyRecipes() {
                                  th:data-recipe-title="${my.r_subject}">
                                 <div class="my-recipe-card h-100">
                                     <div class="recipe-thumb d-flex justify-content-center align-items-center text-white mb-2">
-                                        <img th:if="${my.r_imgname != null}" th:src="@{'/images/recipe/' + ${my.r_imgname}}" alt="내 레시피">
+                                        <img th:if="${my.r_imgname != null}" th:src="@{'/recipeimage/' + ${my.r_imgname}}" alt="내 레시피">
                                         <span th:if="${my.r_imgname == null}" class="text-center fs-5">레시피<br>썸네일</span>
                                     </div>
                                     <h6 class="fw-bold text-truncate mb-1" th:text="${my.r_subject}">요리 제목</h6>
