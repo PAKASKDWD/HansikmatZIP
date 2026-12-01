@@ -57,8 +57,14 @@ public class JwtTokenProvider_kth {
     }
 
 
-    // 인증된 사용자 정보를 가지고 JWT 토큰 생성하기
+ // 인증된 사용자 정보를 가지고 JWT 토큰 생성하기
     public JwtToken_kth generateToken(Authentication authentication) {
+
+        // 로그인한 회원의 회원번호 가져오기
+        CustomUserDetails_kth principal =
+                (CustomUserDetails_kth) authentication.getPrincipal();
+
+        long userseq = principal.getUserseq();
 
         // 사용자의 권한 가져오기
         String authorities = authentication.getAuthorities().stream()
@@ -71,9 +77,10 @@ public class JwtTokenProvider_kth {
                 new Date(now + ACCESS_TOKEN_EXPIRE_TIME);
 
 
-        // Access Token 생성하기
+     // Access Token 생성하기
         String accessToken = Jwts.builder()
                 .subject(authentication.getName())
+                .claim("userseq", userseq)
                 .claim(AUTHORITIES_KEY, authorities)
                 .claim("type", "access")
                 .issuedAt(new Date(now))
@@ -93,11 +100,12 @@ public class JwtTokenProvider_kth {
                 .compact();
 
 
-        // 생성한 JWT 토큰 반환하기
+     // 생성한 JWT 토큰 반환하기
         return JwtToken_kth.builder()
                 .grantType(BEARER_TYPE)
                 .accessToken(accessToken)
                 .accessTokenExpiresIn(accessTokenExpiresIn.getTime())
+                .userseq(userseq)
                 .refreshToken(refreshToken)
                 .build();
     }
@@ -122,14 +130,23 @@ public class JwtTokenProvider_kth {
                       .collect(Collectors.toList());
 
 
-        // 토큰에서 회원 아이디 가져오기
+     // 토큰에서 회원 아이디 가져오기
         String userid = claims.getSubject();
 
+        // 토큰에서 회원번호 가져오기
+        Long userseq = claims.get("userseq", Long.class);
+
+        // 회원번호가 없는 토큰인지 확인하기
+        if(userseq == null || userseq <= 0) {
+            throw new JwtException("회원번호가 없는 토큰입니다.");
+        }
 
         // MemberDTO_kth 생성하기
         MemberDTO_kth memberDto = new MemberDTO_kth();
 
         memberDto.setUserid(userid);
+        memberDto.setUserseq(userseq);
+      
 
 
         // 회원 권한 설정하기

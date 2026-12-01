@@ -9,8 +9,16 @@ import org.springframework.stereotype.Component;
 @Component
 public class GoogleMail_kth {
 
-    // 인증메일 보내기
+    // 회원가입 인증메일 보내기
     public void sendMail(String email, String certificationCode) {
+
+        sendMail(email, certificationCode, "회원가입");
+
+    }
+
+
+    // 인증 목적에 따른 이메일 보내기
+    public void sendMail(String email, String certificationCode, String purpose) {
 
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
 
@@ -34,9 +42,17 @@ public class GoogleMail_kth {
 
         message.setFrom(mailSender.getUsername());
         message.setTo(email);
-        message.setSubject("[한식맛ZIP] 회원가입 이메일 인증");
-        message.setText("인증번호는 " + certificationCode + " 입니다.\n"
-                      + "5분 이내에 인증번호를 입력해주세요.");
+
+        // 인증 목적에 따른 메일 제목
+        message.setSubject("[한식맛ZIP] " + purpose + " 이메일 인증");
+
+        // 메일 본문
+        message.setText(
+        		
+            "한식맛ZIP에서 "+ purpose + "을 위한 인증번호를 안내드립니다.\n\n"
+            + "인증번호는 " + certificationCode + " 입니다.\n\n"
+            + "5분 이내에 인증번호를 입력해주세요.\n\n"
+        );
 
         // 메일 발송
         mailSender.send(message);

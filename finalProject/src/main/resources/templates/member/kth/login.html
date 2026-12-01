@@ -16,6 +16,9 @@
 
 	<script th:inline="javascript">
 	/*<![CDATA[*/
+		
+		let pwdTimer = null;
+        let pwdRequestVersion = 0;
 
 	    const contextPath = /*[[@{/}]]*/ '';
 
@@ -37,9 +40,549 @@
 	        $("button#btnKakaoLogin").on("click", function() {
 	            alert("카카오 로그인은 준비 중입니다.");
 	        });
+	        
+	        
+	        
+	        
+	     // 아이디 찾기 모달 열기
+		    $("a#findId").on("click", function(event) {
+
+		        event.preventDefault();
+
+		        $("input#findIdName").val("");
+		        $("input#findIdEmail").val("");
+		        $("strong#foundUserid").text("");
+		        $("div#findIdResult").hide();
+
+		        $("div#findIdModal").css("display", "flex");
+		        $("input#findIdName").focus();
+
+		    });
+
+		    // 아이디 찾기 모달 닫기
+		    $("button#closeFindId").on("click", function() {
+
+		        $("div#findIdModal").hide();
+
+		    });
+
+		   
+		    
+		 // 아이디 찾기 버튼 클릭
+		    $("button#btnFindId").on("click", function() {
+
+		        const name = $("input#findIdName").val().trim();
+		        const email = $("input#findIdEmail").val().trim();
+
+		        // 기존 아이디 찾기 결과 초기화
+		        $("div#findIdResult").hide();
+		        $("strong#foundUserid").text("");
+
+		        // 이름 입력 여부 검사
+		        if(name == "") {
+		            alert("이름을 입력하세요!!");
+		            $("input#findIdName").focus();
+		            return;
+		        }
+
+		        // 이메일 입력 여부 검사
+		        if(email == "") {
+		            alert("이메일을 입력하세요!!");
+		            $("input#findIdEmail").focus();
+		            return;
+		        }
+
+		        // 이메일 형식 검사
+		        const regExp = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+		        const bool = regExp.test(email);
+
+		        if(!bool) {
+		            alert("이메일 형식에 맞지 않습니다.");
+		            $("input#findIdEmail").focus();
+		            return;
+		        }
+
+		        // CSRF 토큰 가져오기
+		        const token = $("meta[name='_csrf']").attr("content");
+		        const header = $("meta[name='_csrf_header']").attr("content");
+
+		        // 아이디 찾기 AJAX
+		        $.ajax({
+		            url: contextPath + "member/findUserid",
+		            type: "post",
+		            data: {
+		                "name": name,
+		                "email": email
+		            },
+		            dataType: "json",
+
+		            beforeSend: function(xhr) {
+		                if(token && header) {
+		                    xhr.setRequestHeader(header, token);
+		                }
+		            },
+
+		            success: function(json) {
+
+		                if(json.success) {
+
+		                    // 조회된 아이디 보여주기
+		                    $("strong#foundUserid").text(json.userid);
+		                    $("div#findIdResult").show();
+
+		                }
+		                else {
+
+		                    alert("일치하는 회원정보가 없습니다.");
+
+		                }
+
+		            },
+
+		            error: function(request, status, error) {
+
+		                alert("code: " + request.status
+		                    + "\nmessage: " + request.responseText
+		                    + "\nerror: " + error);
+
+		            }
+
+		        });
+
+		    });
+		 
+		 // 비밀번호 찾기 모달 열기
+		    $("a#findPwd").on("click", function(event) {
+
+		        event.preventDefault();
+
+		        func_resetPwdModal();
+
+		        $("div#findPwdModal").css("display", "flex");
+		        $("input#findPwdUserid").focus();
+
+		    });
+
+
+		    // 비밀번호 찾기 모달 닫기
+		    $("button#closeFindPwd").on("click", function() {
+
+		        func_resetPwdModal();
+
+		        $("div#findPwdModal").hide();
+
+		    });
+
+
+		  
+		 // 인증번호 발송 버튼 클릭
+		    $("button#btnSendPwdCode").on("click", function() {
+
+		        const userid = $("input#findPwdUserid").val().trim();
+		        const email = $("input#findPwdEmail").val().trim();
+
+		        // 아이디 입력 검사
+		        if(userid == "") {
+
+		            alert("아이디를 입력하세요!!");
+		            $("input#findPwdUserid").focus();
+		            return;
+
+		        }
+
+		        // 이메일 입력 검사
+		        if(email == "") {
+
+		            alert("이메일을 입력하세요!!");
+		            $("input#findPwdEmail").focus();
+		            return;
+
+		        }
+
+		        // 이메일 형식 검사
+		        const regExp =
+		            /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+		        if(!regExp.test(email)) {
+
+		            alert("이메일 형식에 맞지 않습니다.");
+		            $("input#findPwdEmail").focus();
+		            return;
+
+		        }
+
+		        const token = $("meta[name='_csrf']").attr("content");
+		        const header = $("meta[name='_csrf_header']").attr("content");
+
+		        const version = ++pwdRequestVersion;
+
+		       
+
+		        $("button#btnSendPwdCode").prop("disabled", true);
+
+		        $.ajax({
+
+		            url: contextPath + "member/sendPwdCode",
+		            type: "post",
+
+		            data: {
+		                "userid": userid,
+		                "email": email
+		            },
+
+		            dataType: "json",
+
+		            beforeSend: function(xhr) {
+
+		                if(token && header) {
+		                    xhr.setRequestHeader(header, token);
+		                }
+
+		            },
+
+		            success: function(json) {
+
+		                if(version !== pwdRequestVersion) return;
+               
+		                  if(json.success) {
+
+		                	    clearInterval(pwdTimer);
+
+		                	    $("div#findPwdReset").hide();
+
+		                	    $("input#findPwdAuthCode")
+		                	        .val("")
+		                	        .prop("readonly", false);
+	  
+
+		                    $("input#findPwdUserid").prop("readonly", true);
+		                    $("input#findPwdEmail").prop("readonly", true);
+
+		                    $("div#findPwdAuth").show();
+
+		                    $("p#findPwdMessage")
+		                        .removeClass("error")
+		                        .addClass("success")
+		                        .text("일치하는 회원정보가 있다면 인증번호가 발송됩니다.");
+
+		                    $("button#btnVerifyPwdCode")
+		                        .prop("disabled", false);
+
+		                    func_startPwdTimer(json.expiresAt);
+
+		                    $("input#findPwdAuthCode").focus();
+
+		                }
+		                
+
+		                	else {
+
+
+		                	    alert("인증번호 발송에 실패했습니다. 잠시 후 다시 시도하세요.");
+
+		                	}
+
+		                	},
+
+		                	error: function() {
+
+		                	    if(version !== pwdRequestVersion) return;
+
+		                	    $("button#btnSendPwdCode").prop("disabled", false);
+
+		                	    alert("인증번호 발송 중 오류가 발생했습니다.");
+
+		                	}
+
+		        });
+
+		    });
+		 
+		 // 인증번호 확인
+		    $("button#btnVerifyPwdCode").on("click", function() {
+
+		        const userid = $("input#findPwdUserid").val().trim();
+		        const email = $("input#findPwdEmail").val().trim();
+		        const code = $("input#findPwdAuthCode").val().trim();
+
+		        // 인증번호 유효성 검사
+		        if(!/^[0-9]{6}$/.test(code)) {
+
+		            alert("인증번호 6자리를 입력하세요.");
+		            $("input#findPwdAuthCode").focus();
+		            return;
+
+		        }
+
+		        const token = $("meta[name='_csrf']").attr("content");
+		        const header = $("meta[name='_csrf_header']").attr("content");
+
+		        const version = pwdRequestVersion;
+
+		        $("button#btnVerifyPwdCode").prop("disabled", true);
+		        $("button#btnSendPwdCode").prop("disabled", true);
+
+		        $.ajax({
+
+		            url: contextPath + "member/verifyPwdCode",
+		            type: "post",
+
+		            data: {
+		                "userid": userid,
+		                "email": email,
+		                "code": code
+		            },
+
+		            dataType: "json",
+
+		            beforeSend: function(xhr) {
+
+		                if(token && header) {
+		                    xhr.setRequestHeader(header, token);
+		                }
+
+		            },
+
+		            success: function(json) {
+
+		                if(version !== pwdRequestVersion) return;
+
+		                if(json.success) {
+
+		                    clearInterval(pwdTimer);
+
+		                    $("span#findPwdTimer").text("");
+
+		                    $("p#findPwdMessage")
+		                        .removeClass("error")
+		                        .addClass("success")
+		                        .text("이메일 인증이 완료되었습니다.");
+
+		                    $("input#findPwdAuthCode").prop("readonly", true);
+
+		                    $("div#findPwdReset").show();
+		                    $("input#newPasswd").focus();
+
+		                }
+		                else {
+
+		                    $("p#findPwdMessage")
+		                        .removeClass("success")
+		                        .addClass("error")
+		                        .text("인증번호가 일치하지 않거나 만료되었습니다.");
+
+		                    $("button#btnVerifyPwdCode").prop("disabled", false);
+		                    $("button#btnSendPwdCode").prop("disabled", false);
+
+		                }
+
+		            },
+
+		            error: function() {
+
+		                if(version !== pwdRequestVersion) return;
+
+		                alert("인증 처리 중 오류가 발생했습니다.");
+
+		                $("button#btnVerifyPwdCode").prop("disabled", false);
+		                $("button#btnSendPwdCode").prop("disabled", false);
+
+		            }
+
+		        });
+
+		    });
+		 
+		 
+		 
+		 // 새 비밀번호 변경 버튼 클릭
+		    $("button#btnResetPwd").on("click", function() {
+
+		        const passwd = $("input#newPasswd").val();
+		        const passwdCheck = $("input#newPasswdCheck").val();
+
+		        // 비밀번호 입력 검사
+		        if(passwd.trim() == "") {
+
+		            alert("새 비밀번호를 입력하세요!!");
+		            $("input#newPasswd").focus();
+		            return;
+
+		        }
+
+		        // 영문, 숫자, 특수문자 포함 8~20자리
+		        const regExp =
+		            /^(?=.*[A-Za-z])(?=.*[0-9])(?=.*[!@#$%^&*()_+=-])[A-Za-z0-9!@#$%^&*()_+=-]{8,20}$/;
+
+		        if(!regExp.test(passwd)) {
+
+		            alert("비밀번호는 영문, 숫자, 특수문자를 포함한 8~20자리로 입력하세요.");
+		            $("input#newPasswd").focus();
+		            return;
+
+		        }
+
+		        // 비밀번호 일치 여부 검사
+		        if(passwd != passwdCheck) {
+
+		            alert("비밀번호가 일치하지 않습니다.");
+		            $("input#newPasswdCheck").focus();
+		            return;
+
+		        }
+
+		        const token = $("meta[name='_csrf']").attr("content");
+		        const header = $("meta[name='_csrf_header']").attr("content");
+
+		        const version = pwdRequestVersion;
+
+		        $("button#btnResetPwd").prop("disabled", true);
+
+		        $.ajax({
+
+		            url: contextPath + "member/resetPwd",
+		            type: "post",
+
+		            data: {
+		                "passwd": passwd,
+		                "passwdCheck": passwdCheck
+		            },
+
+		            dataType: "json",
+
+		            beforeSend: function(xhr) {
+
+		                if(token && header) {
+		                    xhr.setRequestHeader(header, token);
+		                }
+
+		            },
+
+		            success: function(json) {
+
+		                if(version !== pwdRequestVersion) return;
+
+		                if(json.success) {
+
+		                    alert("비밀번호가 변경되었습니다. 다시 로그인해 주세요.");
+
+		                    $("button#closeFindPwd").click();
+
+		                    localStorage.removeItem("JWT");
+
+		                    $("input#memberid").focus();
+
+		                }
+		                else {
+
+		                    alert("비밀번호 변경에 실패했습니다. 이메일 인증부터 다시 진행해 주세요.");
+
+		                    func_resetPwdModal();
+
+		                }
+
+		            },
+
+		            error: function() {
+
+		                if(version === pwdRequestVersion) {
+		                    alert("비밀번호 변경 중 오류가 발생했습니다.");
+		                }
+
+		            },
+
+		            complete: function() {
+
+		                if(version === pwdRequestVersion) {
+		                    $("button#btnResetPwd").prop("disabled", false);
+		                }
+
+		            }
+
+		        });
+
+		    });
 
 	    });
+	    
+	    
+	 // 비밀번호 찾기 모달 초기화
+	    function func_resetPwdModal() {
 
+	        pwdRequestVersion++;
+
+	        clearInterval(pwdTimer);
+
+	        $("input#findPwdUserid").val("").prop("readonly", false);
+	        $("input#findPwdEmail").val("").prop("readonly", false);
+	        $("input#findPwdAuthCode").val("").prop("readonly", false);
+
+	        $("input#newPasswd").val("");
+	        $("input#newPasswdCheck").val("");
+
+	        $("div#findPwdAuth").hide();
+	        $("div#findPwdReset").hide();
+
+	        $("span#findPwdTimer").text("05:00");
+
+	        $("p#findPwdMessage")
+	            .text("")
+	            .removeClass("success error");
+
+	        $("button#btnSendPwdCode").prop("disabled", false);
+
+	        $("button#btnVerifyPwdCode").prop("disabled", false);
+	        $("button#btnResetPwd").prop("disabled", false);
+
+	    }
+	    
+
+	 // 비밀번호 찾기 인증번호 타이머
+	    function func_startPwdTimer(expiresAt) {
+
+	        clearInterval(pwdTimer);
+
+	        function updateTimer() {
+
+	            const remaining = Math.max(
+	                0,
+	                Math.ceil((expiresAt - Date.now()) / 1000)
+	            );
+
+	            const minute = Math.floor(remaining / 60);
+	            const second = remaining % 60;
+
+	            const time =
+	                String(minute).padStart(2, "0") + ":" +
+	                String(second).padStart(2, "0");
+
+	            $("span#findPwdTimer").text(time);
+
+	            if(remaining <= 0) {
+
+	                clearInterval(pwdTimer);
+
+	                $("p#findPwdMessage")
+	                    .removeClass("success")
+	                    .addClass("error")
+	                    .text("인증시간이 만료되었습니다.");
+
+	                $("button#btnVerifyPwdCode")
+	                    .prop("disabled", true);
+
+	            }
+
+	        }
+
+	        updateTimer();
+
+	        pwdTimer = setInterval(updateTimer, 1000);
+
+	    }
+	 
+	 
+	 
 
 	    // 일반 로그인 (JWT)
 	    function func_Login() {
@@ -93,13 +636,14 @@
 
 	                    // JWT 토큰 저장하기
 	                   // Access Token 정보 저장하기
-						const jwt = {
-						    "grantType": json.grantType,
-						    "accessToken": json.accessToken,
-						    "accessTokenExpiresIn": json.accessTokenExpiresIn
-						};
-						
-						localStorage.setItem("JWT", JSON.stringify(jwt));
+					   const jwt = {
+					       "grantType": json.grantType,
+					       "accessToken": json.accessToken,
+					       "accessTokenExpiresIn": json.accessTokenExpiresIn,
+					       "userseq": json.userseq
+					   };
+
+					   localStorage.setItem("JWT", JSON.stringify(jwt));
 
 	                    // 로그인 이전 페이지로 이동하기
 	                    if(json.prevURLPage) {
@@ -175,10 +719,9 @@
             <form name="loginFrm" onsubmit="return false;">
 
                 <!-- CSRF 토큰 -->
-                <input type="hidden"
-                       th:if="${_csrf != null}"
-                       th:name="${_csrf.parameterName}"
-                       th:value="${_csrf.token}"/>
+                  <input type="hidden"
+		           th:name="${_csrf.parameterName}"
+		           th:value="${_csrf.token}" />
 
                 <!-- 아이디 -->
                 <div class="login-input-wrap">
@@ -227,11 +770,11 @@
             <!-- 계정 관련 링크 -->
             <div class="login-links">
 
-                <a href="#" onclick="return false;">아이디 찾기</a>
+                <a href="#" id="findId">아이디 찾기</a>
 
                 <span>|</span>
 
-                <a href="#" onclick="return false;">비밀번호 찾기</a>
+                <a href="#" id="findPwd">비밀번호 찾기</a>
 
                 <span>|</span>
 
@@ -258,6 +801,185 @@
         </div>
 
     </div>
+    
+          <!-- 아이디 찾기 모달 -->
+    <div class="find-modal" id="findIdModal">
+
+    <div class="find-modal-content">
+
+        <!-- 닫기 버튼 -->
+        <button type="button" class="find-modal-close" id="closeFindId">
+            &times;
+        </button>
+
+        <!-- 모달 제목 -->
+        <h2 class="find-modal-title">아이디 찾기</h2>
+
+        <!-- 이름 -->
+        <div class="login-input-wrap">
+
+            <i class="fa-regular fa-user"></i>
+
+            <input type="text"
+                   class="login-input"
+                   id="findIdName"
+                   placeholder="이름을 입력해 주세요."/>
+
+        </div>
+
+        <!-- 이메일 -->
+        <div class="login-input-wrap">
+
+            <i class="fa-regular fa-envelope"></i>
+
+            <input type="email"
+                   class="login-input"
+                   id="findIdEmail"
+                   placeholder="이메일을 입력해 주세요."/>
+
+        </div>
+
+        <!-- 아이디 찾기 버튼 -->
+        <button type="button" class="find-modal-btn" id="btnFindId">
+            아이디 찾기
+        </button>
+
+        <!-- 아이디 찾기 결과 -->
+        <div class="find-id-result" id="findIdResult">
+
+            <p>회원님의 아이디는</p>
+
+            <strong id="foundUserid"></strong>
+
+            <p>입니다.</p>
+
+        </div>
+
+    </div>
+
+</div>  
+
+		<!-- 비밀번호 찾기 모달 -->
+		<div class="find-modal" id="findPwdModal">
+		  <div class="find-modal-content">
+		
+		    <!-- 닫기 버튼 -->
+		    <button type="button"
+		            class="find-modal-close"
+		            id="closeFindPwd">
+		        &times;
+		    </button>
+		
+		    <!-- 모달 제목 -->
+		    <h2 class="find-modal-title">비밀번호 찾기</h2>
+		
+		  
+		
+		    <!-- 아이디 -->
+		    <div class="login-input-wrap">
+		
+		        <i class="fa-regular fa-id-card"></i>
+		
+		        <input type="text"
+		               class="login-input"
+		               id="findPwdUserid"
+		               placeholder="아이디를 입력해 주세요."/>
+		
+		    </div>
+		
+		    <!-- 이메일 -->
+		    <div class="login-input-wrap">
+		
+		        <i class="fa-regular fa-envelope"></i>
+		
+		        <input type="email"
+		               class="login-input"
+		               id="findPwdEmail"
+		               placeholder="이메일을 입력해 주세요."/>
+		
+		    </div>
+		
+		    <!-- 인증번호 발송 버튼 -->
+		    <button type="button"
+		            class="find-modal-btn"
+		            id="btnSendPwdCode">
+		        이메일 인증
+		    </button>
+		
+		    <!-- 인증번호 입력 영역 -->
+		    <div class="find-pwd-auth" id="findPwdAuth">
+		
+		        <div class="find-pwd-auth-row">
+		
+		            <div class="login-input-wrap">
+		
+		                <i class="fa-solid fa-lock"></i>
+		
+		                <input type="text"
+		                       class="login-input"
+		                       id="findPwdAuthCode"
+		                       maxlength="6"
+		                       inputmode="numeric"
+		                       autocomplete="one-time-code"
+		                       placeholder="인증번호"/>
+		
+		                <span class="find-pwd-timer"
+		                      id="findPwdTimer">
+		                    05:00
+		                </span>
+		
+		            </div>
+		
+		            <button type="button"
+		                    class="find-pwd-auth-btn"
+		                    id="btnVerifyPwdCode">
+		                인증 확인
+		            </button>
+		
+		        </div>
+		
+		        <p class="find-pwd-message"
+		           id="findPwdMessage"></p>
+		
+		    </div>
+		
+		    <!-- 새 비밀번호 설정 영역 -->
+		    <div class="find-pwd-reset" id="findPwdReset">
+		
+		        <div class="login-input-wrap">
+		
+		            <i class="fa-solid fa-lock"></i>
+		
+		            <input type="password"
+		                   class="login-input"
+		                   id="newPasswd"
+		                   autocomplete="new-password"
+		                   placeholder="새 비밀번호"/>
+		
+		        </div>
+		
+		        <div class="login-input-wrap">
+		
+		            <i class="fa-solid fa-lock"></i>
+		
+		            <input type="password"
+		                   class="login-input"
+		                   id="newPasswdCheck"
+		                   autocomplete="new-password"
+		                   placeholder="새 비밀번호 확인"/>
+		
+		        </div>
+		
+		        <button type="button"
+		                class="find-modal-btn"
+		                id="btnResetPwd">
+		            비밀번호 변경
+		        </button>
+		
+		    </div>
+		
+	</div>
+	</div>
 
 </div>
 
