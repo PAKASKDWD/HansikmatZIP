@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -14,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.spring.app.security.yukmg.domain.UserDTO;
 import com.spring.app.security.yukmg.service.UserService;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 
 @Controller
@@ -81,8 +85,20 @@ public class UserController {
         model.addAttribute("totalPage", totalPage);
         model.addAttribute("startPage", startPage);
         model.addAttribute("endPage", endPage);
+        model.addAttribute("mainTab", "chef");
         
         return "chef/yukmg/chef_list";
     }
+    
+    // 로그인 후 '팔로잉 쉐프' 탭으로 바로 돌아오기 위한 전용 매핑
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping(value="chef/following_list")
+    public String followingChefList(Model model) {
+    	
+    	model.addAttribute("mainTab", "following");
+    	
+        return "chef/yukmg/chef_list";
+    }   
+    
     
 }

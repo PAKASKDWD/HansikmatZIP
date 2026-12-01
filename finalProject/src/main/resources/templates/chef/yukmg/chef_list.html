@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div})}" 
       lang="ko" 
-      xmlns:th="http://www.thymeleaf.org"> 
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"> 
 <!-- ::title 은   현재 페이지의 title   태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 첫번째 파라미터로 전달한다. -->
 <!-- ::link  는   현재 페이지의 link    태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 두번째 파라미터로 전달한다. -->
 <!-- ::style 은   현재 페이지의 style   태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 세번째 파라미터로 전달한다. -->
@@ -22,7 +23,9 @@
 	      JavaScript 안에서 Thymeleaf 값을 넣을 때는 th:inline="javascript" 와 /*[[뭐뭐뭐]]*/ 구문을 사용해야 한다. 
 	*/-->
 	<script th:inline="javascript">
-	 /*<![CDATA[*/
+	 /*<![CDATA[*/ 
+		
+	 	
 		 $(document).on("click", ".sub-tab-btn", function() {
 		    const tab = $(this).data("tab"); // 'ranking' 또는 'new'
 		    const baseUrl = /*[[@{/chef/chef_list}]]*/ '/chef/chef_list';
@@ -51,10 +54,15 @@
   		<div class="nav-wrap col-12 col-lg-9">  			
   			<ul class="nav nav-tabs fw-bold" id="chefTop" role="tablist">
 			  <li class="nav-item" role="presentation">
-			    <button class="nav-link active" id="chef" data-bs-toggle="tab" data-bs-target="#chef-pane" type="button" role="tab" aria-controls="chef-pane" aria-selected="true">쉐프</button>
+			    <a class="nav-link" 
+               		th:href="@{/chef/chef_list}"
+               		th:classappend="${mainTab == 'chef' or mainTab == null} ? ' active'">쉐프</a>
 			  </li>
 			  <li class="nav-item" role="presentation">
-			    <button class="nav-link" id="following-chef" data-bs-toggle="tab" data-bs-target="#following-chef-pane" type="button" role="tab" aria-controls="following-chef-pane" aria-selected="false">팔로잉 쉐프</button>
+			    <a class="nav-link" 
+	               id="following-chef-link"
+	               th:href="@{/chef/following_list}"
+	               th:classappend="${mainTab == 'following'} ? ' active'">팔로잉 쉐프</a>
 			  </li>
 			</ul>
   		</div>
@@ -90,7 +98,7 @@
 	<div class="tab-content" id="chefTopContent">
 	
 		<!--/* 쉐프 영역 */-->
-		<div class="tab-pane fade show active p-3" id="chef-pane" role="tabpanel" aria-labelledby="chef-tab" tabindex="0">
+		<div th:if="${mainTab == 'chef' or mainTab == null}" class="p-3" id="chef-pane" role="tabpanel" aria-labelledby="chef-tab" tabindex="0">
 		
 			<div class="btn-group w-100 chef-tab-second"id="chefSubTab" role="group" aria-label="쉐프 탭메뉴">
 			  <button type="button" class="btn fs-5 fw-bold sub-tab-btn"
@@ -105,7 +113,7 @@
 			
 			<div class="tab-content" id="chefSubTabContent">
 				<!-- /* 랭킹 리스트 */ -->
-				<div class="tab-pane fade ranking-wrap p-3" id="ranking-pane" role="tabpanel"
+				<div class="tab-pane fade list-wrap p-3" id="ranking-pane" role="tabpanel"
          			th:classappend="${tab == 'ranking' or tab == null} ? ' show active'">
 					
 					<div class="btn-group float-end" role="group" aria-label="정렬 버튼">
@@ -212,7 +220,7 @@
 				<!-- /* 랭킹 리스트 끝 */ -->
 				
 				<!-- /* 새로운 쉐프 리스트 */ -->
-				<div class="tab-pane fade new-chef-wrap p-3" id="new-chef-pane" role="tabpanel"
+				<div class="tab-pane fade list-wrap p-3" id="new-chef-pane" role="tabpanel"
 			         th:classappend="${tab == 'new'} ? ' show active'">
 					
 					<ul class="pt-5 chef-list">
@@ -312,7 +320,7 @@
 		</div>
 	  
 		<!--/* 팔로윙 쉐프 영역 */-->
-		<div class="tab-pane fade p-3" id="following-chef-pane" role="tabpanel" aria-labelledby="following-chef-tab" tabindex="0">
+		<div th:if="${mainTab == 'following'}" class="p-3" id="following-chef-pane" role="tabpanel" aria-labelledby="following-chef-tab" tabindex="0">
 			팔로윙 쉐프 목록입니다.
 		</div>
 		
