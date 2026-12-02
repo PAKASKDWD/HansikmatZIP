@@ -1,9 +1,11 @@
 package com.spring.app.chef.yukmg.service;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.spring.app.chef.yukmg.domain.ChefDTO;
 import com.spring.app.chef.yukmg.model.ChefDAO;
@@ -31,6 +33,36 @@ public class ChefService_imple implements ChefService {
 	public List<ChefDTO> getChefRanking(Map<String, String> paraMap) {
 		List<ChefDTO> userDTOList = chefDAO.getChefRanking(paraMap);
 		return userDTOList;
+	}
+	
+	// 1. userid로 userseq 조회
+	@Override
+	public Long getUserseqByUserid(String userid) {
+	    return chefDAO.getUserseqByUserid(userid);
+	}
+
+	// 2. 팔로우 토글 (있으면 삭제, 없으면 등록)
+	@Override
+	@Transactional
+	public boolean toggleFollow(Long followerUserseq, Long followingUserseq) {
+	    Map<String, Long> paraMap = new HashMap<>();
+	    paraMap.put("followerUserseq", followerUserseq);
+	    paraMap.put("followingUserseq", followingUserseq);
+
+	    int count = chefDAO.checkFollow(paraMap);
+	    if (count > 0) {
+	    	chefDAO.deleteFollow(paraMap);
+	        return false; // 언팔로우됨
+	    } else {
+	    	chefDAO.insertFollow(paraMap);
+	        return true;  // 팔로우됨
+	    }
+	}
+
+	// 3. 특정 쉐프의 최신 팔로워 수 조회
+	@Override
+	public int getFollowerCount(Long followingUserseq) {
+	    return chefDAO.getFollowerCount(followingUserseq);
 	}
 
 }

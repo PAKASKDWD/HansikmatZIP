@@ -38,7 +38,8 @@ public class ChefDTO {
     private int recipe_count;	// 레시피 수
     private int total_scrap_count;	// 스크랩 수
     private int follower_count;	// 팔로워 수
-    private int total_views;	// 총 조회수
+    private int total_views;	// 총 조회수    
+    private int is_followed;        // 현재 로그인한 사용자의 팔로우 여부 (1: 팔로잉, 0: 미팔로우)
     
     private List<String> authorities;  // 권한
 	

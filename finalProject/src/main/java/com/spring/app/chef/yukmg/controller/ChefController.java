@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
@@ -19,6 +20,9 @@ import com.spring.app.chef.yukmg.service.ChefService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 @Controller
 @RequiredArgsConstructor
@@ -41,6 +45,7 @@ public class ChefController {
                               @RequestParam(name="sortType", defaultValue="follower") String sortType,
                               @RequestParam(name="chefNicknameSearch", defaultValue="") String chefNicknameSearch,
                               @RequestParam(name="currentShowPageNo", defaultValue="1") int currentShowPageNo,
+                              Authentication authentication, // ★ 로그인 정보 추가
                               Model model) {
         
         chefNicknameSearch = chefNicknameSearch.trim(); // 앞뒤 공백 제거
@@ -49,6 +54,17 @@ public class ChefController {
         paraMap.put("tab", tab);
         paraMap.put("sortType", sortType);
         paraMap.put("chefNicknameSearch", chefNicknameSearch);
+        
+     // ★ 로그인 상태라면 로그인한 회원의 userseq를 paraMap에 추가 (비로그인 시 "0")
+        Long loginUserseq = 0L;
+        if (authentication != null && authentication.isAuthenticated() 
+            && !(authentication instanceof AnonymousAuthenticationToken)) {
+            Long seq = chefservice.getUserseqByUserid(authentication.getName());
+            if (seq != null) {
+                loginUserseq = seq;
+            }
+        }
+        paraMap.put("loginUserseq", String.valueOf(loginUserseq));
         
         int sizePerPage = 20;
         // ★ 검색어가 있을 경우 검색된 셰프 수만 카운트하도록 paraMap 전달
@@ -77,6 +93,7 @@ public class ChefController {
         }
         
         model.addAttribute("chefDTOList", chefDTOList);
+        model.addAttribute("loginUserseq", loginUserseq); // ★ 본인 카드 팔로우 버튼 숨김 처리용
         model.addAttribute("tab", tab);
         model.addAttribute("sortType", sortType);
         model.addAttribute("chefNicknameSearch", chefNicknameSearch); // ★ 뷰로 다시 전달
@@ -89,6 +106,45 @@ public class ChefController {
         
         return "chef/yukmg/chef_list";
     }
+    
+    // ★ 팔로우 / 언팔로우 토글 (Ajax 요청 처리)
+    @PostMapping(value="chef/toggleFollow")
+    @ResponseBody
+    public Map<String, Object> toggleFollow(@RequestParam("followingUserseq") Long followingUserseq,
+                                            Authentication authentication) {
+        Map<String, Object> resultMap = new HashMap<>();
+        
+        // 1. 비로그인 체크
+        if (authentication == null || !authentication.isAuthenticated()
+    		|| (authentication instanceof AnonymousAuthenticationToken)) {
+            resultMap.put("status", "NOT_LOGIN");
+            return resultMap;
+        }
+        
+        // 2. 로그인한 회원번호 조회
+        Long loginUserseq = chefservice.getUserseqByUserid(authentication.getName());        
+        if (loginUserseq == null) {
+            resultMap.put("status", "NOT_LOGIN");
+            return resultMap;
+        }
+        
+        // 3. 자기 자신 팔로우 방지
+        if (loginUserseq.equals(followingUserseq)) {
+            resultMap.put("status", "SELF_FOLLOW");
+            return resultMap;
+        }
+        
+        // 4. 팔로우 토글 실행 및 갱신된 팔로워 수 반환
+        boolean isFollowed = chefservice.toggleFollow(loginUserseq, followingUserseq);
+        int followerCount = chefservice.getFollowerCount(followingUserseq);
+        
+        resultMap.put("status", "SUCCESS");
+        resultMap.put("isFollowed", isFollowed);
+        resultMap.put("followerCount", followerCount);
+        
+        return resultMap;
+    }
+    
     
     // 로그인 후 '팔로잉 쉐프' 탭으로 바로 돌아오기 위한 전용 매핑	
 	@PreAuthorize("isAuthenticated()")

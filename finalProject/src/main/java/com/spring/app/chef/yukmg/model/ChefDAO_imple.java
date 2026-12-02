@@ -36,5 +36,35 @@ public class ChefDAO_imple implements ChefDAO {
 	public List<ChefDTO> getChefRanking(Map<String, String> paraMap) {
 	    return sqlsession.selectList("chef.getChefRanking", paraMap);
 	}
+	
+	// 1. userid로 userseq 조회
+	@Override
+	public Long getUserseqByUserid(String userid) {
+	    return sqlsession.selectOne("chef.getUserseqByUserid", userid);
+	}
+
+	// 2. 팔로우 여부 확인
+	@Override
+	public int checkFollow(Map<String, Long> paraMap) {
+	    return sqlsession.selectOne("chef.checkFollow", paraMap);
+	}
+
+	// 3. 팔로우 등록
+	@Override
+	public int insertFollow(Map<String, Long> paraMap) {
+	    return sqlsession.insert("chef.insertFollow", paraMap);
+	}
+
+	// 4. 팔로우 취소 (언팔로우)
+	@Override
+	public int deleteFollow(Map<String, Long> paraMap) {
+	    return sqlsession.delete("chef.deleteFollow", paraMap);
+	}
+
+	// 5. 특정 쉐프의 최신 팔로워 수 조회
+	@Override
+	public int getFollowerCount(Long followingUserseq) {
+	    return sqlsession.selectOne("chef.getFollowerCount", followingUserseq);
+	}
 
 }

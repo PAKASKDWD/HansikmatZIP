@@ -46,8 +46,53 @@
 		 		 
 		 /* 팔로우 버튼 클릭 이벤트 */
 		 $(document).on("click", ".followBtn", function() {
-			 const nickname = $(this).data("nickname");
-		     alert(nickname + " 님을 팔로우합니다.");
+			const $btn = $(this);
+		    const followingUserseq = $btn.data("userseq");
+		    const nickname = $btn.data("nickname");
+		    const url = /*[[@{/chef/toggleFollow}]]*/ '/chef/toggleFollow';
+
+		    // Spring Security CSRF 토큰 (레이아웃에 meta 태그가 있을 경우)
+		    const csrfToken = $("meta[name='_csrf']").attr("content");
+		    const csrfHeader = $("meta[name='_csrf_header']").attr("content");
+
+		    $.ajax({
+		        url: url,
+		        type: "POST",
+		        data: { followingUserseq: followingUserseq },
+		        beforeSend: function(xhr) {
+		            if (csrfToken && csrfHeader) {
+		                xhr.setRequestHeader(csrfHeader, csrfToken);
+		            }
+		        },
+		        success: function(res) {
+		            if (res.status === "NOT_LOGIN") {
+		                if (confirm("로그인이 필요한 서비스입니다. 로그인 페이지로 이동하시겠습니까?")) {
+		                    location.href = /*[[@{/login}]]*/ '/login';
+		                }
+		                return;
+		            }
+		            if (res.status === "SELF_FOLLOW") {
+		                alert("본인은 팔로우할 수 없습니다.");
+		                return;
+		            }
+		            if (res.status === "SUCCESS") {
+		                // 1. 버튼 텍스트 및 색상 변경
+		                if (res.isFollowed) {
+		                	alert("'" + nickname + "' 님을 팔로우 합니다!");
+		                    $btn.removeClass("btn-primary").addClass("btn-outline-primary").text("팔로잉 ✔");
+		                } else {
+		                	alert("'" + nickname + "' 님을 팔로우 취소했습니다. ㅠㅠ");
+		                    $btn.removeClass("btn-outline-primary").addClass("btn-primary").text("팔로우 +");
+		                }
+		                // 2. 해당 카드의 팔로워 숫자 즉시 업데이트
+		                $btn.closest(".desc-zone").find(".follower-count").text(res.followerCount);
+		                location.reload();
+		            }
+		        },
+		        error: function() {
+		            alert("팔로우 처리 중 오류가 발생했습니다.");
+		        }
+		    });
 		});		 
 		 
 	 /*]]>*/	
@@ -152,8 +197,12 @@
 										<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
 									</a>
 									<button type="button" 
-											class="followBtn btn btn-sm btn-primary rounded-pill"
-											th:data-nickname="${dto.nickname}">팔로우 +</button>
+										        th:if="${loginUserseq != dto.userseq}"
+										        class="followBtn btn btn-sm rounded-pill"
+										        th:classappend="${dto.is_followed == 1} ? 'btn-outline-primary' : 'btn-primary'"
+										        th:data-userseq="${dto.userseq}"
+										        th:data-nickname="${dto.nickname}"
+										        th:text="${dto.is_followed == 1} ? '팔로잉 ✔' : '팔로우 +'">팔로우 +</button>
 								</div>
 								<div class="intro-zone">
 									<p th:text="${dto.summary}" class="p-0 m-0 my-2"></p>								
@@ -170,7 +219,7 @@
 										</li>
 										<li>
 											<i class="fa-solid fa-user-plus"></i>
-											<span th:text="${dto.follower_count}"></span>
+											<span class="follower-count" th:text="${dto.follower_count}"></span>
 										</li>
 										<li>
 											<i class="fa-solid fa-eye"></i>
@@ -250,9 +299,13 @@
 									<a href="#" class="chef-name">
 										<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
 									</a>
-									<button type="button"
-											class="followBtn btn btn-sm btn-primary rounded-pill"
-											th:data-nickname="${dto.nickname}">팔로우 +</button>
+									<button type="button" 
+										        th:if="${loginUserseq != dto.userseq}"
+										        class="followBtn btn btn-sm rounded-pill"
+										        th:classappend="${dto.is_followed == 1} ? 'btn-outline-primary' : 'btn-primary'"
+										        th:data-userseq="${dto.userseq}"
+										        th:data-nickname="${dto.nickname}"
+										        th:text="${dto.is_followed == 1} ? '팔로잉 ✔' : '팔로우 +'">팔로우 +</button>
 								</div>
 								<div class="intro-zone">
 									<p th:text="${dto.summary}" class="p-0 m-0 my-2"></p>								
@@ -269,7 +322,7 @@
 										</li>
 										<li>
 											<i class="fa-solid fa-user-plus"></i>
-											<span th:text="${dto.follower_count}"></span>
+											<span class="follower-count" th:text="${dto.follower_count}"></span>
 										</li>
 										<li>
 											<i class="fa-solid fa-eye"></i>

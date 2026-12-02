@@ -49,6 +49,12 @@
 	                         , (SELECT NVL(SUM(R.r_views), 0)
 	                              FROM tbl_recipe R
 	                             WHERE R.fk_userseq = U.userseq) AS total_views
+                             , CASE WHEN #{loginUserseq} IS NOT NULL AND EXISTS (
+	                               SELECT 1
+	                                 FROM tbl_follow F
+	                                WHERE F.follower_userseq = #{loginUserseq}
+	                                  AND F.following_userseq = U.userseq
+	                           ) THEN 1 ELSE 0 END AS is_followed
 	                      FROM tbl_user U
 	                      JOIN tbl_authorities A
 	                        ON U.userseq = A.fk_userseq
@@ -78,6 +84,47 @@
 	     WHERE rnum BETWEEN #{startRno} AND #{endRno}
 		 
     </select>
+    
+    <select id="getUserseqByUserid" parameterType="String" resultType="Long">
+	    SELECT userseq
+	      FROM tbl_user
+	     WHERE userid = #{userid}
+	</select>
+    
+    <!-- 3. 팔로우 여부 확인 (1: 팔로우 중, 0: 미팔로우) -->
+	<select id="checkFollow" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		  FROM tbl_follow
+		 WHERE follower_userseq = #{followerUserseq}
+		   AND following_userseq = #{followingUserseq}
+	</select>
+
+	<!-- 4. 팔로우 등록 -->
+	<insert id="insertFollow" parameterType="HashMap">
+		INSERT INTO tbl_follow (
+			follower_userseq,
+			following_userseq,
+			follow_date
+		) VALUES (
+			#{followerUserseq},
+			#{followingUserseq},
+			SYSDATE
+		)
+	</insert>
+
+	<!-- 5. 팔로우 취소 (언팔로우) -->
+	<delete id="deleteFollow" parameterType="HashMap">
+		DELETE FROM tbl_follow
+		 WHERE follower_userseq = #{followerUserseq}
+		   AND following_userseq = #{followingUserseq}
+	</delete>
+
+	<!-- 6. 대상 쉐프의 최신 팔로워 수 조회 -->
+	<select id="getFollowerCount" parameterType="Long" resultType="int">
+		SELECT COUNT(*)
+		  FROM tbl_follow
+		 WHERE following_userseq = #{followingUserseq}
+	</select>
 
 </mapper>
 
