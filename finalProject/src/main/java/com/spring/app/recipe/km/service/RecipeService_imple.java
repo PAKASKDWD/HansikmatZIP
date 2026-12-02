@@ -61,9 +61,9 @@ public class RecipeService_imple implements RecipeService {
 		
 
 		// INSERT가 실패한 경우(0행 입력) RuntimeException을 던져야 롤백됨
-//		if (n1 == 0 || n2 == 0 || n3 == 0 || n4 == 0 || n5 == 0) {
-//			throw new RuntimeException("레시피 등록 중 오류 발생");
-//		}
+		if (n1 == 0 || n2 == 0 || n3 == 0 || n4 == 0 || n5 == 0) {
+			throw new RuntimeException("레시피 등록 중 오류 발생");
+		}
 
 		return 1;
 	}

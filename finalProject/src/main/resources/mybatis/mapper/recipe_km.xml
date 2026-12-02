@@ -10,8 +10,14 @@
 	               order="BEFORE">
 	        SELECT seq_recipeseq.NEXTVAL FROM dual
 	    </selectKey>
-		insert into tbl_recipe (recipeseq, fk_userseq, r_subject, r_orgimgname, r_imgname, r_intro, r_url, r_time, r_level, people, paid_check, tip_caution, situation_ca, type_ca, main_ca, recipe_ca, view_check)
-		values (#{recipeseq},1,#{r_subject},#{r_orgimgname},#{r_imgname}, #{r_intro}, #{r_url}, #{r_time}, #{r_level}, #{people}, #{paid_check}, #{tip_caution}, #{situation_ca}, #{type_ca}, #{main_ca}, #{recipe_ca}, #{view_check})
+	    <if test="r_orgimgname != null">
+			insert into tbl_recipe (recipeseq, fk_userseq, r_subject, r_orgimgname, r_imgname, r_intro, r_url, r_time, r_level, people, paid_check, tip_caution, situation_ca, type_ca, main_ca, recipe_ca, view_check)
+			values (#{recipeseq},1,#{r_subject},#{r_orgimgname, jdbcType=VARCHAR},#{r_imgname, jdbcType=VARCHAR}, #{r_intro}, #{r_url}, #{r_time}, #{r_level}, #{people}, #{paid_check}, #{tip_caution}, #{situation_ca}, #{type_ca}, #{main_ca}, #{recipe_ca}, #{view_check})
+		</if>
+		<if test="r_orgimgname == null">
+			insert into tbl_recipe (recipeseq, fk_userseq, r_subject, r_orgimgname, r_imgname, r_intro, r_url, r_time, r_level, people, paid_check, tip_caution, situation_ca, type_ca, main_ca, recipe_ca, view_check)
+			values (#{recipeseq},1,#{r_subject},'사진안들어감','사진안들어감', #{r_intro}, #{r_url}, #{r_time}, #{r_level}, #{people}, #{paid_check}, #{tip_caution}, #{situation_ca}, #{type_ca}, #{main_ca}, #{recipe_ca}, #{view_check})
+		</if>
 	</insert>
 	
 	
@@ -46,8 +52,8 @@
 	            #{recipeseq},
 	            #{cook.cook_order_step},
 	            #{cook.cook_description},
-	            #{cook.cook_original_filename},
-	            #{cook.cook_stored_filename},
+	            #{cook.cook_original_filename, jdbcType=VARCHAR},
+	            #{cook.cook_stored_filename, jdbcType=VARCHAR},
 	            #{cook.order_tip},
 	            #{cook.timer}
 	        )
@@ -110,17 +116,17 @@
 	
 	    <foreach collection="finishedImageList" item="fimg">
 	
-	        INTO tbl_cook_order (
+	        INTO tbl_finished_image (
 				finished_image_seq,
 				fk_recipe_seq,
 				rcp_original_file_name,
 				rcp_stored_file_name
 	        )
 	        VALUES (
-	            seq_finished_imageseq.nextval
+	            seq_finished_imageseq.nextval,
 	            #{recipeseq},
-	            #{fimg.rcp_original_file_name},
-	            #{rcp_stored_file_name}
+	            #{fimg.rcp_original_file_name, jdbcType=VARCHAR},
+	            #{rcp_stored_file_name, jdbcType=VARCHAR}
 	        )
 	
 	    </foreach>

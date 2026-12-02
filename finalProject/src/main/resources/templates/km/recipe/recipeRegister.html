@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html 
+<html th:replace="~{layout/layout_main :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div.container})}"
       lang="ko"
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
@@ -25,13 +25,15 @@
 	// ================= 로그인한 경우 로그인 되어진 회원명 출력해주기 =================== //
 	// const JWT = JSON.parse(localStorage.getItem("JWT")) || {};// JWT 토큰이 저장된 곳 
 	// const name = JWT.name??'';
+	
+	// ▣ CSRF AJAX 사용시 설정 및 실행하기 
+	// templates/layout/layout_main.html 파일의 meta 태그 안에있는 content를 가져와서 AJAX  beforeSend(데이터를 전송하기전) 에 HTTP Header 를 SET 해야 한다.
+	const token = $("meta[name='_csrf']").attr("content");
+	const header = $("meta[name='_csrf_header']").attr("content");
 		
 	$(function(){
 		
-		// ▣ CSRF AJAX 사용시 설정 및 실행하기 
-	    // templates/layout/layout_main.html 파일의 meta 태그 안에있는 content를 가져와서 AJAX  beforeSend(데이터를 전송하기전) 에 HTTP Header 를 SET 해야 한다.
-	    // const token = $("meta[name='_csrf']").attr("content");
-	    // const header = $("meta[name='_csrf_header']").attr("content");
+		
 	    
 		// const JWT = JSON.parse(localStorage.getItem("JWT")) || {}; // JWT 토큰이 저장된 곳
 	    // const jwttoken = JWT.accessToken;
@@ -89,19 +91,22 @@
 		// 초기 재료 목록 sortable 적용
 		initIngredientRowSortable();
 
-		// 요리사진 박스 클릭 시 해당 카드의 파일 input 열기
-		$(document).on('click', '.step-photo-box', function(e){
+		// 사진 등록 칸 클릭 시 파일 선택창 열기
+		$(document).on('click', '.complete-photo-box', function(e) {
 
-		    // input 자체에서 발생한 클릭이면 무시
-		    if ($(e.target).is('input[type="file"]')) {
+		    if ($(e.target).hasClass('photo-remove')) {
 		        return;
 		    }
-		
-		    $(this).find('input[type="file"]')[0].click();
+
+		    const input = $(this).find('input[type="file"]')[0];
+
+		    if (input) {
+		        input.click();
+		    }
 		});
-		
-		// 파일 input 클릭 이벤트가 부모로 전파되지 않도록 처리
-		$(document).on('click', '.step-photo-input', function(e){
+
+		// 파일 input 클릭 이벤트 전파 방지
+		$(document).on('click', 'input[type="file"]', function(e) {
 		    e.stopPropagation();
 		});
 
@@ -200,10 +205,27 @@
 		            <textarea rows="4" name="cook_description" placeholder="요리설명을 입력하세요." class="cookex"></textarea>
 		          </div>
 
-		          <div class="step-photo-box">
-		          	요리사진
-		            <input type="file" name="cook_original_filename" class="step-photo-input" accept="image/*" hidden>
-		          </div>
+		          <div class="complete-photo-box step-photo-box">
+
+		          <span class="photo-placeholder">
+		              +<br>요리사진
+		          </span>
+
+		          <img class="complete-preview"
+		               alt="요리 순서 사진 미리보기"
+		               hidden>
+
+		          <input type="file"
+		                 name="cook_original_filename"
+		                 class="step-photo-input"
+		                 accept="image/*"
+		                 hidden>
+
+		          <button type="button"
+		                  class="photo-remove"
+		                  hidden>✕</button>
+
+		      </div>
 
 		          <div class="step-sub-inputs">
 		            <input type="text" name="order_tip" class="step-tip-input" placeholder="요리팁">
@@ -222,23 +244,10 @@
 		
 		// ================= 요리 완성 사진 ================= //
 
-		// 사진 등록 칸 클릭
-		$(document).on('click', '.complete-photo-box', function(e) {
-
-		    if ($(e.target).hasClass('photo-remove')) {
-		        return;
-		    }
-
-		    $(this).find('input[type="file"]')[0].click();
-		});
-
-
 		// 사진 선택 및 미리보기
 		$(document).on('change', '.complete-photo-box input[type="file"]', function() {
 
 		    const input = this;
-		    const $item = $(this).closest('.complete-photo-item');
-		    const index = Number($item.data('index'));
 
 		    if (!input.files || input.files.length === 0) {
 		        return;
@@ -252,11 +261,11 @@
 		        return;
 		    }
 
+		    const $box = $(input).closest('.complete-photo-box');
+
 		    const reader = new FileReader();
 
 		    reader.onload = function(e) {
-
-		        const $box = $item.find('.complete-photo-box');
 
 		        $box.find('.photo-placeholder').hide();
 
@@ -266,10 +275,16 @@
 
 		        $box.find('.photo-remove').prop('hidden', false);
 
-		        // 다음 사진 등록 칸 표시
-		        if (index < 3) {
-		            $('.complete-photo-item[data-index="' + (index + 1) + '"]')
-		                .show();
+		        // 요리 완성 사진인 경우 다음 사진 등록 칸 표시
+		        const $item = $box.closest('.complete-photo-item');
+
+		        if ($item.length > 0) {
+
+		            const index = Number($item.data('index'));
+
+		            if (index < 3) {
+		                $('.complete-photo-item[data-index="' + (index + 1) + '"]').show();
+		            }
 		        }
 		    };
 
@@ -282,381 +297,521 @@
 
 		    e.stopPropagation();
 
-		    const $item = $(this).closest('.complete-photo-item');
-		    const index = Number($item.data('index'));
+		    const $box = $(this).closest('.complete-photo-box');
+		    const $item = $box.closest('.complete-photo-item');
 
-		    // 현재 사진 삭제
-		    $item.find('input[type="file"]').val('');
+		    $box.find('input[type="file"]').val('');
 
-		    $item.find('.complete-preview')
+		    $box.find('.complete-preview')
 		        .attr('src', '')
 		        .prop('hidden', true);
 
-		    $item.find('.photo-placeholder').show();
+		    $box.find('.photo-placeholder').show();
 
-		    $item.find('.photo-remove').prop('hidden', true);
+		    $box.find('.photo-remove').prop('hidden', true);
 
-		    // 이후 사진도 초기화
-		    for (let i = index + 1; i <= 3; i++) {
+		    // 요리 완성 사진인 경우 이후 사진도 초기화
+		    if ($item.length > 0) {
 
-		        const $next = $('.complete-photo-item[data-index="' + i + '"]');
+		        const index = Number($item.data('index'));
 
-		        $next.find('input[type="file"]').val('');
+		        for (let i = index + 1; i <= 3; i++) {
 
-		        $next.find('.complete-preview')
-		            .attr('src', '')
-		            .prop('hidden', true);
+		            const $next = $('.complete-photo-item[data-index="' + i + '"]');
 
-		        $next.find('.photo-placeholder').show();
+		            $next.find('input[type="file"]').val('');
 
-		        $next.find('.photo-remove').prop('hidden', true);
+		            $next.find('.complete-preview')
+		                .attr('src', '')
+		                .prop('hidden', true);
 
-		        $next.hide();
+		            $next.find('.photo-placeholder').show();
+
+		            $next.find('.photo-remove').prop('hidden', true);
+
+		            $next.hide();
+		        }
 		    }
 		});
+		
 	
 	}); // end of $(function(){})
 
 	function validatePublicRecipe() {
-		if ($('input[id="recipe-title"]').val().trim() == "") {
-			alert('레시피 제목을 입력해주세요!');
-			$('input[id="recipe-title"]').val("").focus();
-			return false;
-		}
 
-		let r_intro = $('textarea[id="recipe-intro"]').val().trim();
-		if (r_intro === "") {
-			alert('레시피 소개를 입력해주세요!');
-			$('textarea[id="recipe-intro"]').val("").focus();
-			return false;
-		}
+	    // 1. 레시피 제목
+	    const $title = $('#recipe-title');
 
-		const thumbInput = document.getElementById('thumb-file');
-		if (!thumbInput || !thumbInput.files || thumbInput.files.length === 0) {
-			alert('썸네일을 등록해주세요!');
-			return false;
-		}
+	    if (!$title.val().trim()) {
+	        alert('레시피 제목을 입력해주세요!');
+	        $title.val('').focus();
+	        return false;
+	    }
 
-		const catIds = [
-			'종류',
-			'상황',
-			'주재료',
-			'방법',
-			'인원',
-			'요리시간',
-			'난이도'
-		];
+	    // 2. 레시피 소개
+	    const $intro = $('#recipe-intro');
 
-		for (const id of catIds) {
-			const $select = $('select#' + id);
-			if ($select.val() === "") {
-				alert('레시피 ' + id + '를 선택해주세요!');
-				$select.focus();
-				return false;
-			}
-		}
+	    if (!$intro.val().trim()) {
+	        alert('레시피 소개를 입력해주세요!');
+	        $intro.val('').focus();
+	        return false;
+	    }
 
-		// 재료꾸러미 유효성 검사
-		const $rows = $('.ingredient-row');
-		for (let i = 0; i < $rows.length; i++) {
-			const $row = $rows.eq(i);
-			const $a = $row.find('.ingredient-a');
-			const $b = $row.find('.ingredient-b');
-			const $c = $row.find('.ingredient-c');
+	    // 3. 썸네일
+	    const thumbInput = document.getElementById('thumb-file');
 
-			if ($a.val().trim() === "") {
-				alert('음식명을 입력해주세요!');
-				$a.val("").focus();
-				return false;
-			}
-			if ($b.val().trim() === "") {
-				alert('수량을 입력해주세요!');
-				$b.val("").focus();
-				return false;
-			}
-			if ($c.val().trim() === "") {
-				alert('단위를 입력해주세요!');
-				$c.val("").focus();
-				return false;
-			}
-		}
+	    if (!thumbInput || !thumbInput.files.length) {
+	        alert('썸네일을 등록해주세요!');
+	        return false;
+	    }
 
-		const $cookrows = $('.step-card');
-		for (let i = 0; i < $cookrows.length; i++) {
-			const $row = $cookrows.eq(i);
-			const $cookex = $row.find('.cookex');
-			const cookphotoEl = $row.find('.step-photo-input')[0];
+	    // 4. 카테고리 7종
+	    const catIds = [
+	        '종류', '상황', '주재료', '방법',
+	        '인원', '요리시간', '난이도'
+	    ];
 
-			if ($cookex.val().trim() === "") {
-				alert('음식설명을 입력해주세요!');
-				$cookex.val("").focus();
-				return false;
-			}
-			if (!cookphotoEl || !cookphotoEl.files || cookphotoEl.files.length === 0) {
-				alert('요리순서 사진을 입력해주세요!');
-				return false;
-			}
-		}
+	    for (const id of catIds) {
 
-		// 요리 완성 사진 최소 1장 검사
-		const uploadedCount = $('.complete-photo-item input[type="file"]')
-		    .filter(function() {
-		        return this.files && this.files.length > 0;
-		    }).length;
+	        const $select = $('#' + id);
 
-		if (uploadedCount === 0) {
-		    alert('요리 완성 사진을 최소 1장 이상 등록해주세요!');
-		    return false;
-		}
+	        if (!$select.val() || !$select.val().trim()) {
+	            alert('레시피 ' + id + '를 선택해주세요!');
+	            $select.focus();
+	            return false;
+	        }
+	    }
 
-		return true;
+	    // 5. 재료 꾸러미 검사
+	    const $bundles = $('.bundle-box');
+
+	    if ($bundles.length === 0) {
+	        alert('재료 꾸러미를 하나 이상 등록해주세요!');
+	        return false;
+	    }
+
+	    for (let i = 0; i < $bundles.length; i++) {
+
+	        const $bundle = $bundles.eq(i);
+	        const $bundleName = $bundle.find('.ingredientname');
+
+	        if (!$bundleName.val().trim()) {
+	            alert('재료 꾸러미명을 입력해주세요!');
+	            $bundleName.val('').focus();
+	            return false;
+	        }
+
+	        const $rows = $bundle.find('.ingredient-row');
+
+	        if ($rows.length === 0) {
+	            alert('재료를 하나 이상 등록해주세요!');
+	            return false;
+	        }
+
+	        for (let j = 0; j < $rows.length; j++) {
+
+	            const $row = $rows.eq(j);
+
+	            const $name = $row.find('[name="ingredient_name"]');
+	            const $quantity = $row.find('[name="quantity"]');
+	            const $unit = $row.find('[name="unit"]');
+
+	            if (!$name.val().trim()) {
+	                alert('음식명을 입력해주세요!');
+	                $name.val('').focus();
+	                return false;
+	            }
+
+	            if (!$quantity.val().trim()) {
+	                alert('수량을 입력해주세요!');
+	                $quantity.val('').focus();
+	                return false;
+	            }
+
+	            if (!$unit.val().trim()) {
+	                alert('단위를 입력해주세요!');
+	                $unit.val('').focus();
+	                return false;
+	            }
+	        }
+	    }
+
+	    // 6. 요리 순서 검사
+	    const $steps = $('.step-card');
+
+	    if ($steps.length === 0) {
+	        alert('요리 순서를 하나 이상 등록해주세요!');
+	        return false;
+	    }
+
+	    for (let i = 0; i < $steps.length; i++) {
+
+	        const $step = $steps.eq(i);
+
+	        const $desc = $step.find('[name="cook_description"]');
+	        const photoInput = $step.find('.step-photo-input')[0];
+
+	        if (!$desc.val().trim()) {
+	            alert('요리 설명을 입력해주세요!');
+	            $desc.val('').focus();
+	            return false;
+	        }
+
+	        if (!photoInput || !photoInput.files.length) {
+	            alert('요리 순서 사진을 등록해주세요!');
+	            return false;
+	        }
+	    }
+
+	    // 7. 완성 사진 최소 1장
+	    const uploadedCount = $('.complete-photo-item input[type="file"]')
+	        .filter(function() {
+	            return this.files && this.files.length > 0;
+	        }).length;
+
+	    if (uploadedCount === 0) {
+	        alert('요리 완성 사진을 최소 1장 이상 등록해주세요!');
+	        return false;
+	    }
+
+	    return true;
 	}
 	
-	function recipeRegister(num){
-		const paidCheck = (num == 3 || num == "3") ? "유료" : "무료";
-		$('#paid_check').val(paidCheck);
+	function rebuildRecipeFormData(frm) {
 
-		if(num == "1"){
-			if($('input[id="recipe-title"]').val().trim() == "") {
-				alert('레시피 제목을 입력해주세요!');
-				$('input[id="recipe-title"]').val("").focus();
-				return;
-			}
-			
-			const frm = new FormData(document.addFrm);
-			frm.set('paid_check', paidCheck);
-			
-			appendCompletePhotos(frm);
+	    // 1. 기본 문자열 필드 공백 보정
+	    const textFields = [
+	        'r_intro',
+	        'r_url',
+	        'tag_name',
+	        'tip_caution'
+	    ];
 
-			// 1. 기본 텍스트/요리팁/주의사항 공백 보정
-			const textFields = [
-				{ name: 'r_intro', val: $('textarea[id="recipe-intro"]').val() },
-				{ name: 'r_url', val: $('input[id="recipe-url"]').val() },
-				{ name: 'tag_name', val: $('input[id="recipe-tags"]').val() },
-				{ name: 'tip_caution', val: $('textarea[name="tip_caution"]').val() }
-			];
-			textFields.forEach(function(item) {
-				const trimmed = (item.val || "").trim();
-				frm.set(item.name, trimmed === "" ? " " : trimmed);
-			});
+	    textFields.forEach(function(name) {
 
-			// 2. 카테고리 7종 공백 보정
-			const catIds = ['종류', '상황', '주재료', '방법', '인원', '요리시간', '난이도'];
-			catIds.forEach(function(id) {
-				const val = $('select#' + id).val();
-				frm.set(id, (!val || val.trim() === "") ? " " : val);
-			});
+	        const value = (frm.get(name) || '').trim();
 
-			// 3. 재료 꾸러미 순서(ingredient_bundle_order) & 재료 행 배열 공백 보정
-			const bundleOrders = [];
-			const bundleNames = [];
-			$('.bundle-box').each(function(idx) {
-				bundleOrders.push(String(idx + 1));
-				const bName = ($(this).find('.ingredientname').val() || "").trim();
-				bundleNames.push(bName === "" ? " " : bName);
-			});
+	        frm.set(name, value === '' ? ' ' : value);
+	    });
 
-			const ingNames = [];
-			const quantities = [];
-			const units = [];
-			const ingNotes = [];
+	    // 2. 카테고리 공백 보정
+	    const categoryNames = [
+		    'type_ca',
+		    'situation_ca',
+		    'main_ca',
+		    'recipe_ca',
+		    'people',
+		    'r_time',
+		    'r_level'
+		];
+		
+		categoryNames.forEach(function(name) {
+		
+		    const $select = $('[name="' + name + '"]');
+		
+		    let value = (frm.get(name) || '').trim();
+		
+		    // 선택하지 않았다면 첫 번째 실제 옵션 선택
+		    if (value === '') {
+		
+		        value = $select.find('option').eq(1).val();
+		
+		    }
+		
+		    frm.set(name, value);
+		});
 
-			$('.ingredient-row').each(function() {
-				const $row = $(this);
-				const nameVal = ($row.find('input[name="ingredient_name"]').val() || "").trim();
-				const qtyVal = ($row.find('input[name="quantity"]').val() || "").trim();
-				const unitVal = ($row.find('input[name="unit"]').val() || "").trim();
-				const noteVal = ($row.find('input[name="ing_note"]').val() || "").trim();
+	    // 3. 재료 꾸러미 및 재료 배열
+	    const bundleOrders = [];
+	    const bundleNames = [];
 
-				ingNames.push(nameVal === "" ? " " : nameVal);
-				quantities.push(qtyVal === "" ? " " : qtyVal);
-				units.push(unitVal === "" ? " " : unitVal);
-				ingNotes.push(noteVal === "" ? " " : noteVal);
-			});
+	    const ingNames = [];
+	    const quantities = [];
+	    const units = [];
+	    const ingNotes = [];
+	    const bundleIndexes = [];
 
-			frm.delete('ingredient_bundle_order');
-			bundleOrders.forEach(v => frm.append('ingredient_bundle_order', v));
+	    $('.bundle-box').each(function(bundleIdx) {
 
-			frm.delete('ingredient_bundle_name');
-			bundleNames.forEach(v => frm.append('ingredient_bundle_name', v));
+	        const $bundle = $(this);
 
-			frm.delete('ingredient_name');
-			ingNames.forEach(v => frm.append('ingredient_name', v));
+	        bundleOrders.push(String(bundleIdx + 1));
 
-			frm.delete('quantity');
-			quantities.forEach(v => frm.append('quantity', v));
+	        const bundleName = (
+	            $bundle.find('.ingredientname').val() || ''
+	        ).trim();
 
-			frm.delete('unit');
-			units.forEach(v => frm.append('unit', v));
+	        bundleNames.push(bundleName || ' ');
 
-			frm.delete('ing_note');
-			ingNotes.forEach(v => frm.append('ing_note', v));
+	        $bundle.find('.ingredient-row').each(function() {
 
-			// 4. 요리 순서(cook_order_step) 및 항목 공백 보정
-			const cookOrderSteps = [];
-			const cookDescs = [];
-			const orderTips = [];
-			const timerH = [];
-			const timerM = [];
-			const timerS = [];
-			const cookPhotos = [];
+	            const $row = $(this);
 
-			$('.step-card').each(function(idx) {
-				cookOrderSteps.push(String(idx + 1));
+	            const name = (
+	                $row.find('[name="ingredient_name"]').val() || ''
+	            ).trim();
 
-				const $card = $(this);
-				const desc = ($card.find('textarea[name="cook_description"]').val() || "").trim();
-				const tip = ($card.find('input[name="order_tip"]').val() || "").trim();
-				const h = ($card.find('input[name="timerh"]').val() || "").trim();
-				const m = ($card.find('input[name="timerm"]').val() || "").trim();
-				const s = ($card.find('input[name="timers"]').val() || "").trim();
-				const photoInput = $card.find('input[type="file"]')[0];
+	            const quantity = (
+	                $row.find('[name="quantity"]').val() || ''
+	            ).trim();
 
-				cookDescs.push(desc === "" ? " " : desc);
-				orderTips.push(tip === "" ? " " : tip);
-				timerH.push(h === "" ? " " : h);
-				timerM.push(m === "" ? " " : m);
-				timerS.push(s === "" ? " " : s);
+	            const unit = (
+	                $row.find('[name="unit"]').val() || ''
+	            ).trim();
 
-				if (photoInput && photoInput.files && photoInput.files.length > 0) {
-					cookPhotos.push(photoInput.files[0]);
-				} else {
-					cookPhotos.push(" ");
-				}
-			});
+	            const note = (
+	                $row.find('[name="ing_note"]').val() || ''
+	            ).trim();
 
-			frm.delete('cook_order_step');
-			cookOrderSteps.forEach(v => frm.append('cook_order_step', v));
+	            ingNames.push(name || ' ');
+	            quantities.push(quantity || ' ');
+	            units.push(unit || ' ');
+	            ingNotes.push(note || ' ');
 
-			frm.delete('cook_description');
-			cookDescs.forEach(v => frm.append('cook_description', v));
+	            bundleIndexes.push(String(bundleIdx));
+	        });
+	    });
 
-			frm.delete('order_tip');
-			orderTips.forEach(v => frm.append('order_tip', v));
+	    const ingredientFields = [
+	        ['ingredient_bundle_order', bundleOrders],
+	        ['ingredient_bundle_name', bundleNames],
+	        ['ingredient_name', ingNames],
+	        ['quantity', quantities],
+	        ['unit', units],
+	        ['ing_note', ingNotes],
+	        ['bundle_index', bundleIndexes]
+	    ];
 
-			frm.delete('timerh');
-			timerH.forEach(v => frm.append('timerh', v));
+	    ingredientFields.forEach(function(item) {
 
-			frm.delete('timerm');
-			timerM.forEach(v => frm.append('timerm', v));
+	        frm.delete(item[0]);
 
-			frm.delete('timers');
-			timerS.forEach(v => frm.append('timers', v));
+	        item[1].forEach(function(value) {
+	            frm.append(item[0], value);
+	        });
+	    });
 
-			frm.delete('cook_original_filename');
-			cookPhotos.forEach(v => frm.append('cook_original_filename', v));
+	    // 4. 요리 순서 배열
+	    const cookOrderSteps = [];
+	    const cookDescs = [];
+	    const orderTips = [];
 
-			// 5. 썸네일 공백 보정
-			const thumbInput = document.getElementById('thumb-file');
-			if (thumbInput && thumbInput.files && thumbInput.files.length > 0) {
-				frm.set('r_orgimgname', thumbInput.files[0]);
-			} else {
-				frm.set('r_orgimgname', ' ');
-			}
+	    const timerH = [];
+	    const timerM = [];
+	    const timerS = [];
 
-			// 6. 요리 완성 사진 3장 공백 보정
-			frm.delete('rcp_original_file_name');
-			['cookend-img1', 'cookend-img2', 'cookend-img3'].forEach(function(id) {
-				const el = document.getElementById(id);
-				if (el && el.files && el.files.length > 0) {
-					frm.append('rcp_original_file_name', el.files[0]);
-				} else {
-					frm.append('rcp_original_file_name', ' ');
-				}
-			});
-			
-			frm.append('view_check','임시저장');
+	    $('.step-card').each(function(idx) {
 
-			// 이후 $.ajax 또는 fetch로 frm 전송
-			$.ajax({
-				url: /*[[@{/km/recipe/recipeRegister}]]*/ "", 
-				type: 'POST',
-				data: frm,
-				processData: false, // FormData를 쿼리스트링으로 변환하지 않음
-				contentType: false, // multipart/form-data 경계(boundary) 자동 설정
-				dataType:"json",
-				beforeSend: function(xhr) {
-					// if (csrfToken) {
-					// 	xhr.setRequestHeader(csrfHeader, csrfToken);
-					// }
-				},
-				success: function(json) {
-					if (json.num == 1 || json.num == "1") {
-						alert('임시저장되었습니다.');
-					} else {
-						alert('임시저장에 실패했습니다.');
-					}
-					
-					location.href = '/km/recipe/recipeList';
-				},
-				error: function(xhr, status, err) {
-					console.error('전송 실패:', xhr.status, err);
-					alert('전송 중 오류가 발생했습니다.');
-				}
-			});
-		}// if (num == 1) {
-		else if (num == 2 || num == 3) {
-			if (!validatePublicRecipe()) {
-				return;
-			}
+	        const $card = $(this);
 
-			const frm = new FormData(document.addFrm);
-			frm.set('paid_check', paidCheck);
+	        cookOrderSteps.push(String(idx + 1));
 
-			frm.set('view_check', '검수대기')
-			const bundleOrders = [];
-			$('.bundle-box').each(function(idx) {
-				bundleOrders.push(String(idx + 1));
-			});
-			frm.delete('ingredient_bundle_order');
-			bundleOrders.forEach(v => frm.append('ingredient_bundle_order', v));
+	        const desc = (
+	            $card.find('[name="cook_description"]').val() || ''
+	        ).trim();
 
-			const cookOrderSteps = [];
-			$('.step-card').each(function(idx) {
-				cookOrderSteps.push(String(idx + 1));
-			});
-			frm.delete('cook_order_step');
-			cookOrderSteps.forEach(v => frm.append('cook_order_step', v));
+	        const tip = (
+	            $card.find('[name="order_tip"]').val() || ''
+	        ).trim();
 
-			// 이후 $.ajax 또는 fetch로 frm 전송
-			
-			$.ajax({
-				url: /*[[@{/km/recipe/recipeRegister}]]*/ "",
-				type: 'post',
-				data: frm,
-				processData: false, // FormData를 쿼리스트링으로 변환하지 않음
-				contentType: false, // multipart/form-data 경계(boundary) 자동 설정
-				dataType:"json",
-				// ▣ CSRF AJAX 사용시 설정 및 실행하기
-				beforeSend: function(xhr) {
-					// if (csrfToken) {
-					// 	xhr.setRequestHeader(csrfHeader, csrfToken);
-					// }
-				},
-				success: function(json) {
-					if (json.num == 1 || json.num == "1") {
-						alert('레시피가 등록되었습니다.');
-					} else {
-						alert('레시피 등록에 실패했습니다');
-					}
-					
-					location.href = '/km/recipe/recipeList';
-				},
-				error: function(xhr, status, err) {
-					console.error('전송 실패:', xhr.status, err);
-					alert('전송 중 오류가 발생했습니다.');
-				}
-			});
-		}
+	        const h = (
+	            $card.find('[name="timerh"]').val() || ''
+	        ).trim();
+
+	        const m = (
+	            $card.find('[name="timerm"]').val() || ''
+	        ).trim();
+
+	        const s = (
+	            $card.find('[name="timers"]').val() || ''
+	        ).trim();
+
+	        cookDescs.push(desc || ' ');
+	        orderTips.push(tip || ' ');
+	        timerH.push(h || ' ');
+	        timerM.push(m || ' ');
+	        timerS.push(s || ' ');
+	    });
+
+	    const cookFields = [
+	        ['cook_order_step', cookOrderSteps],
+	        ['cook_description', cookDescs],
+	        ['order_tip', orderTips],
+	        ['timerh', timerH],
+	        ['timerm', timerM],
+	        ['timers', timerS]
+	    ];
+
+	    cookFields.forEach(function(item) {
+
+	        frm.delete(item[0]);
+
+	        item[1].forEach(function(value) {
+	            frm.append(item[0], value);
+	        });
+	    });
+
+	    // 5. 요리 순서 사진
+	    // FormData에 원래 포함된 파일을 유지하고 재구성
+	    $('.step-card').each(function() {
+
+		    const photoInput = $(this).find('.step-photo-input')[0];
+		
+		    if (photoInput && photoInput.files.length > 0) {
+		
+		        frm.append(
+		            'cook_original_filename',
+		            photoInput.files[0]
+		        );
+		
+		    } else {
+		
+		        // 사진이 없는 단계도 빈 파일을 추가하여 순서 유지
+		        frm.append(
+		            'cook_original_filename',
+		            new File([], '')
+		        );
+		    }
+		});
+
+	    // 6. 썸네일
+	    const thumbInput = document.getElementById('thumb-file');
+
+	    frm.delete('r_orgimgname');
+
+	    if (thumbInput && thumbInput.files.length > 0) {
+	        frm.append('r_orgimgname', thumbInput.files[0]);
+	    }
+
+	    // 7. 완성 사진
+	    appendCompletePhotos(frm);
+
+	    return frm;
+	}
+	
+	function recipeRegister(num) {
+
+	    const paidCheck = (num == 3) ? '유료' : '무료';
+
+	    $('#paid_check').val(paidCheck);
+
+	    // =========================================
+	    // 1. 임시저장 (num == 1)
+	    // =========================================
+	    if (num == 1) {
+
+	        const $title = $('#recipe-title');
+
+	        if (!$title.val().trim()) {
+	            alert('레시피 제목을 입력해주세요!');
+	            $title.val('').focus();
+	            return;
+	        }
+
+	        const frm = new FormData(document.addFrm);
+
+	        frm.set('paid_check', paidCheck);
+	        frm.set('view_check', '임시저장');
+
+	        // 필수값 검사 없이 빈 값 공백 보정
+	        rebuildRecipeFormData(frm);
+
+	        // AJAX 전송
+	        sendRecipeData(frm, 1);
+
+	    }
+
+	    // =========================================
+	    // 2. 무료 공개 / 유료 공개
+	    // =========================================
+	    else if (num == 2 || num == 3) {
+
+	        // 필수 항목 유효성 검사
+	        if (!validatePublicRecipe()) {
+	            return;
+	        }
+
+	        const frm = new FormData(document.addFrm);
+
+	        frm.set('paid_check', paidCheck);
+	        frm.set('view_check', '검수대기');
+
+	        // 모든 데이터 배열 재구성 및 NOT NULL 공백 보정
+	        rebuildRecipeFormData(frm);
+
+	        // AJAX 전송
+	        sendRecipeData(frm, num);
+	    }
+	}
+
+
+	// =========================================
+	// AJAX 공통 전송 함수
+	// =========================================
+	function sendRecipeData(frm, num) {
+
+	    $.ajax({
+
+	        url: /*[[@{/km/recipe/recipeRegister}]]*/ "",
+
+	        type: 'POST',
+
+	        data: frm,
+
+	        processData: false,
+
+	        contentType: false,
+
+	        dataType: 'json',
+
+	        beforeSend: function(xhr) {
+	            xhr.setRequestHeader(header, token);
+	        },
+
+	        success: function(json) {
+
+	            if (json.num == 1 || json.num == '1') {
+
+	                if (num == 1) {
+	                    alert('임시저장되었습니다.');
+	                }
+	                else {
+	                    alert('레시피가 등록되었습니다.');
+	                }
+
+	                location.href = '/km/recipe/recipeList';
+
+	            }
+	            else {
+
+	                if (num == 1) {
+	                    alert('임시저장에 실패했습니다.');
+	                }
+	                else {
+	                    alert('레시피 등록에 실패했습니다.');
+	                }
+	            }
+	        },
+
+	        error: function(xhr, status, err) {
+
+	            console.error('전송 실패:', xhr.status, err);
+
+	            alert('전송 중 오류가 발생했습니다.');
+	        }
+	    });
 	}
 	
 	function refreshIngredientSortables() {
-		if ($ingredientSection.hasClass('ui-sortable')) {
-			$ingredientSection.sortable('refresh');
-		}
-		$('.ingredient-list.ui-sortable').each(function () {
-			$(this).sortable('refresh');
-		});
+		const $ingredientSection = $('.ingredient-section');
+
+	    if ($ingredientSection.hasClass('ui-sortable')) {
+	        $ingredientSection.sortable('refresh');
+	    }
+
+	    $('.ingredient-list.ui-sortable').each(function () {
+	        $(this).sortable('refresh');
+	    });
 	}
 	
 	function initIngredientRowSortable($target) {
@@ -730,14 +885,36 @@
           </div>
 
           <div class="top-right" style="flex: 1;">
-            <div class="upload-box" onclick="document.getElementById('thumb-file').click()">
-              썸네일
-              <input type="file" name="r_orgimgname" id="thumb-file" accept=".png, .jpg" hidden>
-            </div>
-            <div class="upload-box">
-              동영상 썸네일
-            </div>
-          </div>
+
+		    <div class="complete-photo-box thumb-photo-box">
+		
+		        <span class="photo-placeholder">
+		            +<br>썸네일
+		        </span>
+		
+		        <img class="complete-preview"
+		             id="thumb-preview"
+		             alt="썸네일 미리보기"
+		             hidden>
+		
+		        <input type="file"
+		               name="r_orgimgname"
+		               id="thumb-file"
+		               accept="image/*"
+		               hidden>
+		
+		        <button type="button"
+		                class="photo-remove"
+		                hidden>✕</button>
+		
+		    </div>
+		
+		    <div class="upload-box">
+		        동영상 썸네일
+		    </div>
+		
+		</div>
+
         </div>
       </section>
 
@@ -747,7 +924,7 @@
         <div class="category-section" style="margin-bottom: 0;">
           <div>
             <label for="종류">종류</label>
-            <select id="종류">
+            <select id="종류" name="type_ca">
            	<option value="">선택</option>
             	<option value="밥/죽/면">밥/죽/면</option>
             	<option value="국/탕/찌개">국/탕/찌개</option>
@@ -759,7 +936,7 @@
           </div>
           <div>
             <label for="상황">상황</label>
-            <select id="상황">
+            <select id="상황" name="situation_ca">
             	<option value="">선택</option>
             	<option value="혼밥/자취요리">혼밥/자취요리</option>
             	<option value="손님초대/생일상">손님초대/생일상</option>
@@ -770,7 +947,7 @@
           </div>
           <div>
             <label for="주재료">주재료</label>
-            <select id="주재료">
+            <select id="주재료" name="main_ca">
            	<option value="">선택</option>
             	<option value="육류">육류</option>
             	<option value="해산물/건어물">해산물/건어물</option>
@@ -781,7 +958,7 @@
           </div>
           <div>
             <label for="방법">방법</label>
-            <select id="방법">
+            <select id="방법" name="recipe_ca">
               <option value="">선택</option>
             	<option value="볶음/조림/찜">볶음/조림/찜</option>
             	<option value="끓이기">끓이기</option>
@@ -792,7 +969,7 @@
           </div>
           <div>
             <label for="인원">인원</label>
-            <select id="인원">
+            <select id="인원" name="people">
               <option value="">선택</option>
             	<option value="1인분">1인분</option>
             	<option value="2인분">2인분</option>
@@ -802,7 +979,7 @@
           </div>
           <div>
             <label for="요리시간">요리시간</label>
-            <select id="요리시간">
+            <select id="요리시간" name="r_time">
               <option value="">선택</option>
             	<option value="5분이내">5분이내</option>
             	<option value="10분이내">10분이내</option>
@@ -815,7 +992,7 @@
           </div>
           <div>
             <label for="난이도">난이도</label>
-            <select id="난이도">
+            <select id="난이도" name="r_level">
               <option value="">선택</option>
             	<option value="요린이">요린이</option>
             	<option value="중급">중급</option>
@@ -881,10 +1058,28 @@
             <textarea rows="4" name="cook_description" placeholder="요리설명을 입력하세요." class="cookex"></textarea>
           </div>
 
-          <div class="step-photo-box">
-          	요리사진
-            <input type="file" name="cook_original_filename" id="cook-img" class="step-photo-input" accept="image/*" hidden>
-          </div>
+          <div class="complete-photo-box step-photo-box">
+
+		    <span class="photo-placeholder">
+		        +<br>요리사진
+		    </span>
+		
+		    <img class="complete-preview"
+		         alt="요리 순서 사진 미리보기"
+		         hidden>
+		
+		    <input type="file"
+		           name="cook_original_filename"
+		           id="cook-img"
+		           class="step-photo-input"
+		           accept="image/*"
+		           hidden>
+		
+		    <button type="button"
+		            class="photo-remove"
+		            hidden>✕</button>
+		
+		</div>
 
           <div class="step-sub-inputs">
             <input type="text" name="order_tip" class="step-tip-input" placeholder="요리팁">
