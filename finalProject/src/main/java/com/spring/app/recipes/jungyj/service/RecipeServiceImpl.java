@@ -41,6 +41,8 @@ public class RecipeServiceImpl implements RecipeService {
 	   EmbeddingModel 객체는 Spring AI의 Auto Configuration(자동 구성) 기능에 의해 Spring Bean으로 자동 등록되므로 DI(의존성 주입)를 통해 사용할 수 있습니다. 
 	*/
 	
+	// EmbeddingModel 은 사용자가 선택한 재료 및 질문에 대한 원본 데이터를 벡터로 변환하는 임베딩을 위한 임베딩 모델
+	
 	@Override
 	public RecipeDto findById(String rcp_seq) {
 		RecipeDto dto = null;
@@ -56,14 +58,16 @@ public class RecipeServiceImpl implements RecipeService {
 
 	
 	@Override
-	public List<Map<String, Object>> recommendRecipes(List<String> ingredients) {
+	public List<Map<String, Object>> recommendRecipes(List<String> ingredients, String question) {
 		
 		// 사용자가 선택한 재료들을 사용하여 만들 수 있는 레시피 검색
 		try {
 			String textIngredients = convertIngredients(ingredients);
-			if(textIngredients.isBlank()) {
-				 return Collections.emptyList(); // Collections.emptyList()는 데이터가 하나도 없는 빈 List를 반환하는 정적(static) 메서드
-			}
+			
+//			System.out.println("~~~ 확인용 textIngredients: " + textIngredients);
+			// ~~~ 확인용 textIngredients: 소고기 테스트 목이버섯 문어 미역 버터 치즈 다시마 조개 굴 달걀 우유 콩 콩나물 양파 당근 고추 대파 마늘 가지 애호박 오이 배추 상추 시금치 양배추 무
+			
+			String textQuestion = cleanQuestionForEmbedding(question);
 			
 			// 레시피에 들어갈 재료(textIngredients)를 Embedding으로 변환
 			float[] vector = embeddingModel.embed(textIngredients); // embed() : 문자열을 임베딩 벡터로 변환하는 메서드
@@ -147,52 +151,45 @@ public class RecipeServiceImpl implements RecipeService {
 	}
 	
 	
-	// List를 "달걀 돼지고기 양파" 처럼 문자열로 변환 
-	// 여러 개의 재료 문자열을 전달받아, | 기호로 구분된 재료를 분리하고, 불필요한 공백을 제거한 후, 하나의 문자열로 합치는 메서드
+	/**
+	 * 리스트에 있는 여러 개의 재료를 공백을 기준으로 나눔, 데이터 정제과정
+	 * 하나의 문자열로 합치는 메서드
+	 * 
+	 * @param ingredients
+	 * @return 소고기 돼지고기 양파 감자 대파
+	 */
 	private String convertIngredients(List<String> ingredients) {
-		if (ingredients == null || ingredients.isEmpty()) {
-			return "";
-		}
-		
 		// Arrays.stream() : 배열을 Stream으로 변환
 		// flatMap() : 여러 Stream을 하나의 Stream 으로 만든다.
 		// map(String::trim) : 각 재료의 앞뒤 공백 제거
 		return ingredients.stream()  // List<String>을 Stream으로 변환합니다. Stream은 컬렉션의 데이터를 순차적으로 가공하거나 필터링할 때 사용하는 Java API입니다. 
-				.filter(s -> s != null && !s.trim().isEmpty()) // null이 아니어야 하고, 앞뒤 공백을 제거했을 때 빈 문자열이 아닌것만 골라낸다.
 				.flatMap(s -> Arrays.stream(s.split("\\|")))   // 문자열을 | 기호를 기준으로 분리하여 배열로 만들고, 만들어진 문자열 배열을 Stream으로 변환한 후, 여러 Stream을 하나의 Stream 으로 만든다.  
 				.map(s -> s.trim())  // 앞뒤 공백을 제거한다. 예를 들어 " 소고기 "는 "소고기"로 변환됩니다.
 				.filter(s -> !s.isEmpty()) // |로 분리하고 trim()을 적용한 후 빈 문자열이 된 요소를 제거합니다. 예를 들어 "소고기|   |양파"를 분리하면 가운데 공백만 있는 항목이 생깁니다. trim() 이후 빈 문자열이 되므로 이 단계에서 제외됩니다.
 				.map(s -> s.replaceAll("\\s+", "")) // 문자열 내부에 존재하는 공백 문자까지 제거합니다. \\s+는 정규표현식으로, 하나 이상의 공백 문자를 의미합니다 
 				.collect(Collectors.joining(" "));  // Collectors.joining(" ") 은 Stream에 남아 있는 모든 문자열을 공백 한 칸으로 연결하는 것이고, .collect(Collectors.joining(" ")) 은 이것을 하나의 String으로 반환해주는 것이다.
 		                                            // 예를 들어 "소고기", "돼지고기", "양파", "감자", "대파" 와 같은 요소들이 있다면, 소고기 돼지고기 양파 감자 대파 으로 만들어주는 것이다. 
-	}
-	/*
-	    다음과 같은 재료 목록이 전달되었다고 가정하겠습니다.
-	    
-		List<String> ingredients = Arrays.asList(
-		    " 소고기 | 돼지고기 ",
-		    " 양파 | 감자 ",
-		    " 대 파 ",
-		    null,
-		    "   "
-		);
-		
-		① 원본 List
-	      [" 소고기 | 돼지고기 ", " 양파 | 감자 ", " 대 파 ", null, "   "]
-	      
-	    ② null과 빈 문자열 제거
-	      [" 소고기 | 돼지고기 ", " 양파 | 감자 ", " 대 파 "] 
-	      
-	    ③ | 기준 분리 및 하나의 Stream으로 합치기
-	      [" 소고기 ", " 돼지고기 ", " 양파 ", " 감자 ", " 대 파 "]
-	      
-	    ④ 앞뒤 공백 및 내부 공백 제거
-	      ["소고기", "돼지고기", "양파", "감자", "대파"]  
-	      
-	    ⑤ 최종 결과
-	      소고기 돼지고기 양파 감자 대파     
-	 */
+	}	
 	
+	/**
+	 * 질문 String 을 임베딩용 데이터로 바꾸기 위한 메서드
+	 * 
+	 * @param question
+	 * @return 임베딩용으로 정제된 데이터
+	 */
+	private String cleanQuestionForEmbedding(String question) {
+	    if (question == null || question.isBlank()) {
+	        return "";
+	    }
+
+	    String cleaned = question
+	            .replaceAll("[ㄱ-ㅎㅏ-ㅣ]+", "")          // ㅋㅋㅋ, ㅠㅠ 같은 단독 자음/모음 제거
+	            .replaceAll("[^가-힣a-zA-Z0-9\\s]", " ")  // 특수문자는 공백으로 치환 (문맥 유지)
+	            .replaceAll("\\s+", " ")                 // 여러 칸 공백/줄바꿈 → 공백 1칸으로 통일
+	            .trim();
+
+	    return cleaned;
+	}
 	
 	// float[] -> pgvector 문자열로 변환
 	// pgVector에서는 다음 형태를 사용 : [0.1,0.2,0.3,...]
