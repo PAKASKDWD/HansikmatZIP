@@ -169,5 +169,195 @@
             height: 20px;
             object-fit: contain;
         }
-
         
+        
+        
+        /* 아이디 찾기, 비밀번호 찾기 모달 배경 */
+		.find-modal {
+		    display: none;
+		    position: fixed;
+		    top: 0;
+		    left: 0;
+		    width: 100%;
+		    height: 100%;
+		    background-color: rgba(0, 0, 0, 0.45);
+		    justify-content: center;
+		    align-items: center;
+		    z-index: 9999;
+		}
+		
+		/* 모달창 */
+		.find-modal-content {
+		    position: relative;
+		    width: 90%;
+		    max-width: 450px;
+		    padding: 35px 30px 30px;
+		    background-color: white;
+		    border-radius: 15px;
+		    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+		    box-sizing: border-box;
+		}
+		
+		/* 모달 제목 */
+		.find-modal-title {
+		    font-size: 23px;
+		    font-weight: bold;
+		    color: #222;
+		    text-align: center;
+		    margin-bottom: 30px;
+		}
+		
+		/* 모달 닫기 버튼 */
+		.find-modal-close {
+		    position: absolute;
+		    top: 10px;
+		    right: 15px;
+		    border: none;
+		    background: none;
+		    color: #888;
+		    font-size: 28px;
+		    cursor: pointer;
+		}
+		
+		.find-modal-close:hover {
+		    color: #222;
+		}
+		
+		/* 모달 입력창 */
+		.find-modal .login-input-wrap {
+		    margin-bottom: 12px;
+		}
+		
+		.find-modal .login-input {
+		    box-sizing: border-box;
+		}
+		
+		/* 아이디 찾기 버튼 */
+		.find-modal-btn {
+		    width: 100%;
+		    height: 43px;
+		    margin-top: 8px;
+		    background-color: #1e3a8a;
+		    color: white;
+		    border: none;
+		    border-radius: 8px;
+		    font-size: 14px;
+		    font-weight: bold;
+		    cursor: pointer;
+		}
+		
+		.find-modal-btn:hover {
+		    background-color: #000080;
+		}
+		
+		/* 아이디 찾기 결과 */
+		.find-id-result {
+		    display: none;
+		    margin-top: 20px;
+		    padding: 18px;
+		    background-color: #f5f6fa;
+		    border-radius: 8px;
+		    text-align: center;
+		}
+		
+		.find-id-result p {
+		    margin: 5px 0;
+		    font-size: 13px;
+		    color: #555;
+		}
+		
+		#foundUserid {
+		    font-size: 20px;
+		    font-weight: bold;
+		    color: #1e3a8a;
+		    overflow-wrap: anywhere;
+		}
+
+
+
+		/* 비밀번호 찾기 안내 문구 */
+		.find-pwd-desc {
+		font-size: 13px;
+		color: #777;
+		text-align: center;
+		margin: -10px 0 25px;
+		line-height: 1.6;
+		}
+		
+		/* 이메일 인증 영역 */
+		.find-pwd-auth {
+		display: none;
+		margin-top: 20px;
+		padding-top: 20px;
+		border-top: 1px solid #eee;
+		}
+		
+		/* 인증번호 입력창과 확인 버튼 */
+		.find-pwd-auth-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		}
+		
+		.find-pwd-auth-row .login-input-wrap {
+		flex: 1;
+		min-width: 0;
+		margin-bottom: 0;
+		}
+		
+		/* 인증번호 입력창 */
+		#findPwdAuthCode {
+		padding-right: 60px;
+		}
+		
+		/* 인증번호 확인 버튼 */
+		.find-pwd-auth-btn {
+		height: 43px;
+		padding: 0 15px;
+		background-color: #1e3a8a;
+		color: white;
+		border: none;
+		border-radius: 7px;
+		font-size: 12px;
+		font-weight: bold;
+		white-space: nowrap;
+		cursor: pointer;
+		}
+		
+		.find-pwd-auth-btn:hover {
+		background-color: #000080;
+		}
+		
+		/* 인증번호 유효시간 */
+		.find-pwd-timer {
+		position: absolute;
+		top: 50%;
+		right: 12px;
+		transform: translateY(-50%);
+		color: #dc3545;
+		font-size: 12px;
+		font-weight: bold;
+		}
+		
+		/* 인증 안내 메시지 */
+		.find-pwd-message {
+		margin-top: 10px;
+		font-size: 12px;
+		color: #777;
+		text-align: center;
+		}
+		
+		/* 새 비밀번호 설정 영역 */
+		.find-pwd-reset {
+		display: none;
+		margin-top: 20px;
+		padding-top: 20px;
+		border-top: 1px solid #eee;
+		}
+		
+		/* 비활성화 버튼 */
+		#findPwdModal button:disabled {
+		background-color: #ccc;
+		cursor: not-allowed;
+		}
+		        

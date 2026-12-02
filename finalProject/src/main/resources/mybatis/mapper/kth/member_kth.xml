@@ -144,4 +144,43 @@
 
 </delete>
 
+<!-- 아이디 찾기 -->
+<select id="findUserid"
+        parameterType="map"
+        resultType="String">
+
+    SELECT userid
+    FROM tbl_user
+    WHERE name = #{name}
+    AND email = #{email}
+    AND email_checked = 1
+
+</select>
+
+<!-- 비밀번호 찾기 회원정보 확인 -->
+<select id="checkPwdMember"
+        parameterType="map"
+        resultType="int">
+
+    SELECT COUNT(*)
+    FROM tbl_user
+    WHERE userid = #{userid}
+    AND email = #{email}
+    AND email_checked = 1
+
+</select>
+
+<!-- 비밀번호 변경 -->
+<update id="resetPwd" parameterType="map">
+
+    UPDATE tbl_user
+    SET passwd = #{passwd}
+    WHERE userid = #{userid}
+    AND email = #{email}
+    AND email_checked = 1
+
+</update>
+
+
+
 </mapper>

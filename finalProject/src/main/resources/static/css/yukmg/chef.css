@@ -50,7 +50,7 @@ a {
 
 
 /* 랭킹 리스트 */
-.ranking-wrap {
+.list-wrap {
 	border-top:1px solid var(--bs-gray-300);
 }
 

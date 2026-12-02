@@ -10,14 +10,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
 
-
-<meta name="_csrf"
-      th:if="${_csrf != null}"
-      th:content="${_csrf.token}"/>
-
-<meta name="_csrf_header"
-      th:if="${_csrf != null}"
-      th:content="${_csrf.headerName}"/>
+      
+  <meta name="_csrf" th:content="${_csrf.token}"/>
+  <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
 
 <!--/* 1. 맨 위의 layout fragment 의 title 내용으로 교체 되어짐 */-->
 <title th:replace="${title}">한식맛ZIP</title>
@@ -168,7 +163,8 @@
                     const jwt = {
                         "grantType": json.grantType,
                         "accessToken": json.accessToken,
-                        "accessTokenExpiresIn": json.accessTokenExpiresIn
+                        "accessTokenExpiresIn": json.accessTokenExpiresIn,
+                        "userseq": json.userseq
                     };
 
                     // 재발급된 JWT 저장하기
