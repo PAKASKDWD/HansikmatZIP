@@ -1,40 +1,82 @@
+
 <!DOCTYPE html>
 <html lang="ko"
-      xmlns:th="http://www.thymeleaf.org">   
-      
+      xmlns:th="http://www.thymeleaf.org">
+
 <head>
 <meta charset="UTF-8">
-<title>Insert title here</title>
+<title>관리자 헤더</title>
 </head>
-<body>
-	
-	<div th:fragment="adminheader">
-		<header class="admin-header">
-		    <div class="admin-title">
-		        관리자 대시보드
-		    </div>
-		
-		    <nav class="admin-nav">
-		        <div class="nav-left">
-		            <a th:href="@{/km/admin/admin_index}" class="admin-menu">홈</a>
-		            <a th:href="@{/admin/event/list}" class="admin-menu">이벤트 관리</a>
-		            <a th:href="@{/admin/qna}" class="admin-menu">문의사항 관리</a>
-		            <a th:href="@{/km/admin/reveal}" class="admin-menu">레시피 검수</a>
-		            <a href="#" class="admin-menu">회원 관리</a>
-		            <a href="#" class="admin-menu">쉐프 신청 관리</a>
-		        </div>
-		
-		        <div class="nav-right">
-		            <span>관리자 로그인중..</span>
-		            <a href="#">로그아웃</a>
-		            <button type="button" class="logout-btn">로고</button>
-		        </div>
-		    </nav>
-		</header>
-	</div>
-		<!-- 상단 네비게이션 끝 -->
-	
 
-		
+<body>
+
+<div th:fragment="adminheader">
+
+    <aside class="admin-sidebar">
+
+        <!-- 관리자 타이틀 -->
+        <div class="admin-title">
+            <i class="fa-solid fa-user-shield"></i>
+            관리자 페이지
+        </div>
+
+        <!-- 관리자 메뉴 -->
+        <nav class="admin-nav">
+
+            <div class="nav-left">
+
+                <a th:href="@{/km/admin/admin_index}" class="admin-menu">
+                    <i class="fa-solid fa-house"></i>
+                    <span>홈</span>
+                </a>
+
+                <a th:href="@{/admin/event/list}" class="admin-menu">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <span>이벤트 관리</span>
+                </a>
+
+                <a th:href="@{/admin/qna}" class="admin-menu">
+                    <i class="fa-solid fa-comments"></i>
+                    <span>문의사항 관리</span>
+                </a>
+
+                <a th:href="@{/km/admin/reveal}" class="admin-menu">
+                    <i class="fa-solid fa-utensils"></i>
+                    <span>레시피 검수</span>
+                </a>
+
+                <a href="#" class="admin-menu">
+                    <i class="fa-solid fa-users"></i>
+                    <span>회원 관리</span>
+                </a>
+
+                <a href="#" class="admin-menu">
+                    <i class="fa-solid fa-user-check"></i>
+                    <span>쉐프 신청 관리</span>
+                </a>
+
+            </div>
+
+        </nav>
+
+        <!-- 하단 로그인 정보 -->
+        <div class="nav-right">
+
+            <div class="admin-login-info">
+                <i class="fa-solid fa-circle-user"></i>
+                <span>관리자 로그인중..</span>
+            </div>
+
+            <a href="#" class="logout-link">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                로그아웃
+            </a>
+
+        </div>
+
+    </aside>
+
+</div>
+
 </body>
 </html>
