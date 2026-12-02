@@ -5,7 +5,9 @@ import java.util.List;
 import com.spring.app.recipe.kimkc.domain.CookOrderDTO;
 import com.spring.app.recipe.kimkc.domain.FinishedImageDTO;
 import com.spring.app.recipe.kimkc.domain.IngredientBundleDTO;
+import com.spring.app.recipe.kimkc.domain.RecipeCommentDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeDTO;
+import com.spring.app.recipe.kimkc.domain.RecipeReviewDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeTagDTO;
 
 public interface RecipesService {
@@ -24,5 +26,14 @@ public interface RecipesService {
 
 	// 레시피 태그 갖고오기
 	List<RecipeTagDTO> getTagList(String recipeseq);
+
+	// 레시피 댓글 목록 갖고오기
+	List<RecipeCommentDTO> getCommentList(String recipeseq);
+
+	// 레시피 리뷰 목록 갖고오기
+	List<RecipeReviewDTO> getReviewList(String recipeseq);
+
+	// 레시피 스크랩 수 갖고오기
+	Long getScrapCount(String recipeseq);
 
 }

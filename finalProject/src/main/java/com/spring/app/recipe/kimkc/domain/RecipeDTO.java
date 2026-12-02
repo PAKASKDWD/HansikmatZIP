@@ -27,6 +27,7 @@ public class RecipeDTO {
     private String tip_caution;         // 팁 및 주의사항
     private Integer r_views;            // 조회수
     private String ai_review;           // AI 리뷰요약
+    private String ai_review_rate;           // AI 리뷰요약
     private Integer ai_totalcalorie;    // AI 총 칼로리 계산
     private LocalDateTime r_writedate;  // 작성일시
     private String situation_ca;        // 상황 카테고리명

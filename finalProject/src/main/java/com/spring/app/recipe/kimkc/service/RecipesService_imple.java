@@ -5,6 +5,7 @@ import static com.spring.app.kimkc.entity.QRecipe.recipe;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
@@ -13,7 +14,9 @@ import com.spring.app.kimkc.entity.Recipe;
 import com.spring.app.recipe.kimkc.domain.CookOrderDTO;
 import com.spring.app.recipe.kimkc.domain.FinishedImageDTO;
 import com.spring.app.recipe.kimkc.domain.IngredientBundleDTO;
+import com.spring.app.recipe.kimkc.domain.RecipeCommentDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeDTO;
+import com.spring.app.recipe.kimkc.domain.RecipeReviewDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeTagDTO;
 import com.spring.app.recipe.kimkc.model.RecipesDAO;
 
@@ -27,6 +30,7 @@ public class RecipesService_imple implements RecipesService{
 	private final RecipesDAO recipesDao;
 	
 	@Override
+	@Transactional(readOnly = true)
 	// 이벤트 정보 가져오기
 	public RecipeDTO getRecipeDetail(String recipeseq) {
 		// TODO Auto-generated method stub
@@ -38,6 +42,9 @@ public class RecipesService_imple implements RecipesService{
 				.selectFrom(recipe)
 				.where(condition)
 				.fetchOne();
+		
+		// 리뷰 평점 구하기
+		Double avg_rating = recipesDao.getAvgRating(recipeseq);
 		
 		return RecipeDTO.builder()
 				.recipeseq(rcp.getRecipeSeq())
@@ -63,6 +70,7 @@ public class RecipesService_imple implements RecipesService{
 				.nickname(rcp.getUser().getNickname())
 				.profile_sysfilename(rcp.getUser().getProfileSysfilename())
 				.summary(rcp.getUser().getSummary())
+				.avg_rating(avg_rating)
 				.build();
 			
 	}
@@ -103,6 +111,33 @@ public class RecipesService_imple implements RecipesService{
 	public List<RecipeTagDTO> getTagList(String recipeseq) {
 		List<RecipeTagDTO> tagList = recipesDao.getTagList(recipeseq);
 		return tagList;
+	}
+
+	// ========================================================================================================================
+	
+	// 레시피 댓글 목록 갖고오기
+	@Override
+	public List<RecipeCommentDTO> getCommentList(String recipeseq) {
+		List<RecipeCommentDTO> commentList = recipesDao.getCommentList(recipeseq);
+		return commentList;
+	}
+
+	// ========================================================================================================================
+
+	// 레시피 리뷰 목록 갖고오기
+	@Override
+	public List<RecipeReviewDTO> getReviewList(String recipeseq) {
+		List<RecipeReviewDTO> reviewList = recipesDao.getReviewList(recipeseq);
+		return reviewList;
+	}
+
+	// ========================================================================================================================
+	
+	// 레시피 스크랩 수 갖고오기
+	@Override
+	public Long getScrapCount(String recipeseq) {
+		Long scrapCount = recipesDao.getScrapCount(recipeseq);
+		return scrapCount;
 	}
 
 }

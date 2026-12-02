@@ -6,12 +6,21 @@
 <mapper namespace="com.spring.app.recipe.kimkc.model.RecipesDAO">
 
 
+	<!-- 리뷰 평점 구하기 -->
+	<select id="getAvgRating" parameterType="String" resultType="Double">
+		SELECT 
+			ROUND( AVG(review_rating), 1 )
+		FROM tbl_recipe_review
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+
 	<!-- 레시피 완성사진 갖고오기 -->
 	<select id="getFinishedImgList" parameterType="String" resultType="kkc_FinishedImageDTO">
 		SELECT
 			finished_imageseq, fk_recipeseq, rcp_original_file_name, rcp_stored_file_name
 		FROM tbl_finished_image
-		WHERE fk_recipeseq = TO_NUMBER(#{eventseq})
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		ORDER BY finished_imageseq ASC
 	</select>
 	
 	
@@ -21,7 +30,8 @@
 			cook_orderseq, fk_recipeseq, cook_order_step, cook_description
 			, cook_original_filename, cook_stored_filename, order_tip, timer
 		FROM tbl_cook_order
-		WHERE fk_recipeseq = TO_NUMBER(#{eventseq})
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		ORDER BY cook_order_step ASC
 	</select>
 
 
@@ -47,7 +57,7 @@
 	    </collection>
 	</resultMap>
 
-	<select id="selectIngredientBundleList" parameterType="String" resultMap="kkc_IngredientBundleMap">
+	<select id="getIngredientBundleList" parameterType="String" resultMap="kkc_IngredientBundleMap">
 	    SELECT 
 	        b.ingredient_bundleseq,
 	        b.fk_recipeseq,
@@ -64,7 +74,7 @@
 	    FROM tbl_ingredient_bundle b
 	    LEFT JOIN tbl_ingredient i 
 	        ON b.ingredient_bundleseq = i.fk_ingredient_bundleseq
-	    WHERE b.fk_recipeseq = TO_NUMBER(#{eventseq})
+	    WHERE b.fk_recipeseq = TO_NUMBER(#{recipeseq})
 	    ORDER BY b.ingredient_bundle_order ASC, i.ingredient_order ASC
 	</select>
 
@@ -75,7 +85,52 @@
 		SELECT
 			tag_name, fk_recipeseq
 		FROM tbl_recipe_tag
-		fk_recipeseq = TO_NUMBER(#{eventseq})
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
 	</select>
+	
+	
+	<!-- 레시피 댓글 목록 갖고오기 -->
+	<select id="getCommentList" parameterType="String" resultType="kkc_RecipeCommentDTO">
+		SELECT 
+		    LEVEL AS depth, 
+		    A.commentseq,
+		    A.fk_recipeseq,
+		    A.fk_userseq,
+		    A.parent_commentseq,
+		    A.comment_content,
+		    A.comment_created_at,
+		    B.nickname,
+		    B.profile_sysfilename
+		FROM tbl_recipe_comment A join tbl_user B
+		ON A.fk_userseq = B.userseq
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		START WITH parent_commentseq IS NULL 
+		CONNECT BY PRIOR commentseq = parent_commentseq 
+		ORDER SIBLINGS BY comment_created_at ASC
+	</select>
+	
+	
+	<!-- 레시피 리뷰 목록 갖고오기 -->
+	<select id="getReviewList" parameterType="String" resultType="kkc_RecipeReviewDTO">
+		SELECT
+			A.reviewseq, A.fk_recipeseq, A.fk_userseq, A.review_rating,
+			A.review_content, A.review_origin_file_name, A.review_file_name, 
+			A.review_reply_content, A.review_reply_created_at, A.review_created_at,
+			B.nickname, B.profile_sysfilename
+		FROM tbl_recipe_review A JOIN tbl_user B
+		ON A.fk_userseq = B.userseq
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		ORDER BY reviewseq DESC
+	</select>
+	
+	
+	<!-- 레시피 스크랩 수 갖고오기 -->
+	<select id="getScrapCount" parameterType="String" resultType="Long">
+		SELECT COUNT(*)
+		FROM tbl_scrap_recipe
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	
+	
 </mapper>
 

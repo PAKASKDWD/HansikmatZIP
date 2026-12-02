@@ -17,6 +17,9 @@
 
 <script th:inline="javascript">
 /*<![CDATA[*/
+	
+	const ctxPath = /*[[@{/}]]*/ '/';
+	
     $(function(){
         // 1. 조리 순서 타이머 기능 (재생/일시정지/초기화/종료 모달)
         $('.timer-box').each(function() {
@@ -66,6 +69,9 @@
                 $box.find('.btn-timer-toggle i').removeClass('bi-pause-fill').addClass('bi-play-fill');
             });
         });
+        
+        
+        // =====================================================================================================
 
         // 2. 이미지 클릭 시 확대 모달
         $(document).on('click', '.zoomable-img', function() {
@@ -76,6 +82,8 @@
             }
         });
 
+     	// =====================================================================================================
+        
         // 3. 상단 작성자 팔로우(+ / -) 토글
         $('#btnTopFollow').on('click', function() {
             const $btn = $(this);
@@ -90,6 +98,8 @@
             }
         });
 
+     	// =====================================================================================================
+     	
         // 4. 스크랩 버튼 토글 (더미)
         $('#btnScrap').on('click', function() {
             const $circle = $(this).find('.action-circle-btn');
@@ -108,6 +118,9 @@
             }
         });
 
+     	// =====================================================================================================
+     	
+     	
         // 5. 후기 작성 모달: 별점 클릭 선택
         $('#modalStarGroup i').on('click', function() {
             const score = $(this).data('score');
@@ -116,7 +129,11 @@
                 $(this).toggleClass('active', $(this).data('score') <= score);
             });
         });
-
+     	
+     	
+     	// =====================================================================================================
+     		
+     		
         // 6. 후기 작성 모달: 이미지 추가 미리보기
         $('#reviewImageFile').on('change', function(e) {
             const file = e.target.files[0];
@@ -129,7 +146,116 @@
                 reader.readAsDataURL(file);
             }
         });
+     	
+     	// =====================================================================================================
+     	
+        const recipeseq = /*[[${recipe.recipeseq}]]*/ '';
+        // 로그인 회원번호 (비로그인 시 null)
+        const loginUserSeq = /*[[${#authentication.principal != 'anonymousUser' ? #authentication.principal.userseq : null}]]*/ null;
+        let isCommentLoaded = false;
+        
+        
+        
+     	// 1. 댓글 탭 활성화 시 목록 조회
+        $('#comment-tab').on('shown.bs.tab', function() {
+            if (!isCommentLoaded) {
+                loadCommentList();
+            }
+        });
+     	
+     	
+     	// 2. 댓글 목록 Ajax 조회
+        function loadCommentList() {
+     		$.ajax({ 
+                url: ctxPath + 'kimkc/recipe/comments',
+                type: 'GET',
+                data: { recipeseq: recipeseq },
+                dataType: 'json',
+                success: function(list) {
+                    isCommentLoaded = true;
+                    renderCommentList(list);
+                    // 탭 카운트 및 상단 카운트 동시 갱신
+                    $('#comment-tab span').text(list.length);
+                    $('a[href="#reviewCommentSection"] .text-muted').text(list.length);
+                }
+            });
+        }
+     	
+     	
+     	// 3. 댓글 트리 렌더링
+        function renderCommentList(list) {
+            const $container = $('#commentListContainer');
+            $container.empty();
+
+            if (!list || list.length === 0) {
+                $container.html('<div class="text-center text-muted py-4">등록된 댓글이 없습니다.</div>');
+                return;
+            }
+
+            let html = '';
+            $.each(list, function(idx, cmt) {
+                // depth(LEVEL)에 따른 들여쓰기 (1레벨=0px, 2레벨=36px, 3레벨=72px...)
+                const indentPx = cmt.depth > 1 ? Math.min(cmt.depth - 1, 4) * 36 : 0;
+                const hasProfile = cmt.profile_sysfilename && cmt.profile_sysfilename !== 'null';
+
+                const profileHtml = hasProfile
+                    ? `<img src="/images/profile/${cmt.profile_sysfilename}"
+                            onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                            class="rounded-circle border flex-shrink-0"
+                            style="width: 48px; height: 48px; object-fit: cover;">
+                       <div class="avatar-fallback avatar-fallback-sm d-none"><i class="bi bi-person-fill"></i></div>`
+                    : `<div class="avatar-fallback avatar-fallback-sm"><i class="bi bi-person-fill"></i></div>`;
+
+                // 본인 댓글일 때만 삭제 버튼 표시
+                const deleteBtnHtml = (loginUserSeq && Number(loginUserSeq) === Number(cmt.fk_userseq))
+                    ? `<button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0 ms-2 btn-comment-delete"
+                               data-comment-seq="${cmt.commentseq}">삭제</button>`
+                    : '';
+
+                html += `
+                    <div class="d-flex gap-3 border-bottom pb-3" style="margin-left: ${indentPx}px;">
+                        ${cmt.depth > 1 ? '<i class="bi bi-arrow-return-right text-muted fs-5 mt-1"></i>' : ''}
+                        <a href="javascript:void(0);" class="text-decoration-none">
+                            ${profileHtml}
+                        </a>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fw-bold small">${cmt.nickname}</span>
+                                    <span class="text-muted" style="font-size: 0.75rem;">${cmt.comment_created_at}</span>
+                                </div>
+                                <div>
+                                    <button type="button" class="btn btn-link btn-sm text-muted text-decoration-none p-0 btn-reply-open"
+                                            data-parent-seq="${cmt.commentseq}" data-nickname="${cmt.nickname}">
+                                        답글
+                                    </button>
+                                    ${deleteBtnHtml}
+                                </div>
+                            </div>
+                            <p class="mb-0 small text-dark" style="white-space: pre-line;">${escapeHtml(cmt.comment_content)}</p>
+                            <div class="reply-form-slot mt-2"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            $container.html(html);
+        }
+     
+     
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;')
+                      .replace(/</g, '&lt;')
+                      .replace(/>/g, '&gt;')
+                      .replace(/"/g, '&quot;');
+        } 
+     	
     });
+    
+    
+    
+    
 /*]]>*/   
 </script>
 
@@ -142,65 +268,74 @@
                  [슬라이드 20] 상단 메인 이미지, 프로필 오버랩, 제목, 요약정보
                  ========================================================= -->
             <section class="recipe-section text-center">
-                <!-- 메인 이미지 (더미 회색 박스 + 대체 이미지) -->
-                <div class="position-relative mx-auto rounded overflow-hidden bg-secondary-subtle d-flex align-items-center justify-content-center" 
-                     style="max-width: 720px; height: 420px;">
-                    <!-- 유료 레시피 우상단 직각삼각형 배지 -->
-                    <div class="paid-badge-triangle" title="유료 프리미엄 레시피">
+                <div class="position-relative mx-auto rounded overflow-hidden bg-secondary-subtle" style="max-width: 720px; height: 420px;">
+                    <div th:if="${recipe.paid_check == '유료'}" class="paid-badge-triangle" title="유료 프리미엄 레시피">
                         <i class="bi bi-star-fill"></i>
                     </div>
-                    <img src="https://placehold.co/720x420/dee2e6/6c757d?text=Recipe+Main+Image"
+                    <img th:src="${recipe.r_imgname != null ? recipe.r_imgname : '/images/no-image.png'}"
                          alt="레시피 메인 이미지" class="w-100 h-100 object-fit-cover">
                 </div>
 
-                <!-- 작성자 프로필 이미지 & 팔로우(+/-) 토글 -->
                 <div class="author-profile-wrapper">
-                    <a href="javascript:void(0);" class="text-decoration-none">
-                        <img src="https://placehold.co/110x110/ced4da/495057?text=Profile"
-                             alt="작성자 프로필" class="rounded-circle author-avatar">
-                    </a>
-                    <button type="button" id="btnTopFollow"
-                            class="btn btn-dark rounded-circle btn-follow-badge"
-                            data-following="false" title="팔로우">
-                        <i class="bi bi-plus-lg"></i>
-                    </button>
+                    <a th:href="@{''}" class="text-decoration-none d-block">
+				        <!-- 1) 프로필 이미지가 있을 때 (파일 로드 실패 시 자동으로 아래 fallback div로 전환) -->
+				        <img th:if="${not #strings.isEmpty(recipe.profile_sysfilename)}"
+				             th:src="@{'/images/profile/' + ${recipe.profile_sysfilename}}"
+				             onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+				             alt="작성자 프로필"
+				             class="author-avatar">
+				
+				        <!-- 2) 프로필 이미지가 없거나 깨졌을 때 표시되는 동그란 기본 프로필 -->
+				        <div class="author-avatar-fallback"
+				             th:classappend="${not #strings.isEmpty(recipe.profile_sysfilename)} ? 'd-none' : ''">
+				            <i class="bi bi-person-fill"></i>
+				        </div>
+				    </a>
+				
+				    <!-- 미팔로우(+), 팔로우중(-) -->
+				    <button type="button" id="btnTopFollow"
+				            class="btn btn-dark rounded-circle btn-follow-badge"
+				            th:data-writer-id="${recipe.nickname}"
+				            th:data-following="${isFollowing}">
+				        <i class="bi" th:classappend="${isFollowing} ? 'bi-dash-lg' : 'bi-plus-lg'"></i>
+				    </button>
                 </div>
 
-                <!-- 제목 / 닉네임 / 등록일 -->
-                <h2 class="fw-bold mt-3 mb-1">매콤달콤 황금비율 기사식당 제육볶음</h2>
+                <h2 class="fw-bold mt-3 mb-1" th:text="${recipe.r_subject}">레시피 제목</h2>
                 <div class="text-muted small mb-3">
-                    <a href="javascript:void(0);" class="text-dark fw-semibold text-decoration-none">By 한식장인</a>
+                <!-- /member/activity/{userId}(userId=${recipe.writerId}) -->
+                    <a th:href="@{''}"
+                       class="text-dark fw-semibold text-decoration-none"
+                       th:text="'By ' + ${recipe.nickname}">By 닉네임</a>
                     <span class="mx-2">|</span>
-                    <span>2026.12.01</span>
+                    <span th:text="${#temporals.format(recipe.r_writedate, 'yyyy.MM.dd')}">0000.00.00</span>
                 </div>
 
-                <!-- 레시피 설명 -->
-                <p class="text-secondary mx-auto mb-3" style="max-width: 680px; line-height: 1.6;">
-                    집에서도 기사식당 특유의 불맛과 감칠맛을 그대로 낼 수 있는 황금비율 제육볶음 레시피입니다. 
-                    고기의 잡내를 완벽하게 잡고 양념이 겉돌지 않게 볶아내는 핵심 비법을 공개합니다.
+                <p class="text-secondary mx-auto mb-3" style="max-width: 680px; line-height: 1.6;"
+                   th:text="${recipe.r_intro}">
+                    레시피 설명이 표시됩니다.
                 </p>
 
-                <!-- #태그 -->
                 <div class="d-flex justify-content-center flex-wrap gap-2 mb-4">
-                    <a href="javascript:void(0);" class="badge bg-light text-dark border text-decoration-none px-3 py-2 fw-normal">#제육볶음</a>
-                    <a href="javascript:void(0);" class="badge bg-light text-dark border text-decoration-none px-3 py-2 fw-normal">#밥도둑</a>
-                    <a href="javascript:void(0);" class="badge bg-light text-dark border text-decoration-none px-3 py-2 fw-normal">#돼지고기요리</a>
-                    <a href="javascript:void(0);" class="badge bg-light text-dark border text-decoration-none px-3 py-2 fw-normal">#집밥레시피</a>
+                <!-- /recipe/list(keyword=${tag}) -->
+                    <a th:each="tag : ${tagList}"
+                       th:href="@{''}"
+                       class="badge bg-light text-dark border text-decoration-none px-3 py-2 fw-normal"
+                       th:text="'#' + ${tag}">#태그</a>
                 </div>
 
-                <!-- 인원 / 시간 / 난이도 아이콘 요약 -->
                 <div class="row justify-content-center border-top pt-4 mx-auto" style="max-width: 540px;">
                     <div class="col-4 text-center text-muted">
                         <i class="bi bi-people fs-3 d-block mb-1"></i>
-                        <span class="small fw-semibold">2인분</span>
+                        <span class="small fw-semibold" th:text="${recipe.people}">1인분</span>
                     </div>
                     <div class="col-4 text-center text-muted border-start border-end">
                         <i class="bi bi-alarm fs-3 d-block mb-1"></i>
-                        <span class="small fw-semibold">30분 이내</span>
+                        <span class="small fw-semibold" th:text="${recipe.r_time}">5분 이내</span>
                     </div>
                     <div class="col-4 text-center text-muted">
                         <i class="bi bi-stars fs-3 d-block mb-1"></i>
-                        <span class="small fw-semibold">아무나</span>
+                        <span class="small fw-semibold" th:text="${recipe.r_level}">아무나</span>
                     </div>
                 </div>
             </section>
@@ -210,102 +345,46 @@
                  ========================================================= -->
             <section class="recipe-section">
                 <div class="d-flex justify-content-center gap-5 pb-4 mb-4 border-bottom text-center">
-                    <div class="cursor-pointer" onclick="alert('노트 작성 모달 연결 예정');">
+                    <div class="cursor-pointer" data-bs-toggle="modal" data-bs-target="#noteModal">
                         <div class="action-circle-btn mb-2">
                             <i class="bi bi-journal-plus"></i>
                         </div>
                         <div class="small fw-semibold">노트 작성</div>
                     </div>
                     <div class="cursor-pointer" id="btnScrap">
-                        <div class="action-circle-btn mb-2">
-                            <i class="bi bi-bookmark"></i>
+                        <div class="action-circle-btn mb-2" th:classappend="${isScrapped} ? 'active' : ''">
+                            <i class="bi" th:classappend="${isScrapped} ? 'bi-bookmark-fill' : 'bi-bookmark'"></i>
                         </div>
                         <div class="small fw-semibold">스크랩</div>
-                        <div class="small text-muted" id="scrapCount">123</div>
+                        <div class="small text-muted" id="scrapCount" th:text="${scrapCount}">123</div>
                     </div>
                     <a href="#reviewCommentSection" class="text-decoration-none text-dark">
                         <div class="action-circle-btn mb-2">
                             <i class="bi bi-chat-dots"></i>
                         </div>
                         <div class="small fw-semibold">댓글</div>
-                        <div class="small text-muted">23</div>
+                        <div class="small text-muted" th:text="${commentCount}">23</div>
                     </a>
                 </div>
 
                 <h5 class="fw-bold mb-3">재료 <span class="text-muted fw-normal fs-6">Ingredients</span></h5>
 
-                <!-- [묶음1] -->
-                <div class="card bg-light-subtle border mb-3">
+                <div th:each="bundle : ${ingredientBundleList}" class="card bg-light-subtle border mb-3">
                     <div class="card-body">
-                        <h6 class="fw-bold text-dark mb-3">[주재료]</h6>
+                        <h6 class="fw-bold text-dark mb-3" th:text="'[' + ${bundle.ingredient_bundle_name} + ']'">[묶음1]</h6>
                         <div class="table-responsive">
                             <table class="table table-borderless table-sm align-middle mb-0">
                                 <tbody>
-                                <tr class="border-bottom">
-                                    <td class="py-2 fw-medium" style="width: 28%;">돼지고기 앞다리살</td>
-                                    <td class="py-2 text-muted small" style="width: 18%;">999kcal</td>
-                                    <td class="py-2 text-secondary" style="width: 18%;">600g</td>
-                                    <td class="py-2 text-muted small" style="width: 24%;">한입 크기 썰기</td>
+                                <tr th:each="item : ${bundle.ingredientList}" class="border-bottom">
+                                    <td class="py-2 fw-medium" style="width: 28%;" th:text="${item.ingredient_name}">재료1</td>
+                                    <td class="py-2 text-muted small" style="width: 18%;"
+                                        th:text="${item.calorie != null ? item.kcal + 'kcal' : ''}">999kcal</td>
+                                    <td class="py-2 text-secondary" style="width: 18%;" th:text="${item.quantity}">단위1</td>
+                                    <td class="py-2 text-muted small" style="width: 24%;" th:text="${item.ing_note}">비고1</td>
                                     <td class="py-2 text-end" style="width: 12%;">
-                                        <a href="https://shopping.naver.com/search/all?query=돼지고기+앞다리살" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2">구매</a>
-                                    </td>
-                                </tr>
-                                <tr class="border-bottom">
-                                    <td class="py-2 fw-medium">양파</td>
-                                    <td class="py-2 text-muted small">40kcal</td>
-                                    <td class="py-2 text-secondary">1/2개</td>
-                                    <td class="py-2 text-muted small">채썰기</td>
-                                    <td class="py-2 text-end">
-                                        <a href="https://shopping.naver.com/search/all?query=양파" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2">구매</a>
-                                    </td>
-                                </tr>
-                                <tr class="border-bottom">
-                                    <td class="py-2 fw-medium">대파</td>
-                                    <td class="py-2 text-muted small"></td>
-                                    <td class="py-2 text-secondary">1대</td>
-                                    <td class="py-2 text-muted small">어슷썰기</td>
-                                    <td class="py-2 text-end">
-                                        <a href="https://shopping.naver.com/search/all?query=대파" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2">구매</a>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="py-2 fw-medium">청양고추</td>
-                                    <td class="py-2 text-muted small">15kcal</td>
-                                    <td class="py-2 text-secondary">2개</td>
-                                    <td class="py-2 text-muted small">기호에 따라 조절</td>
-                                    <td class="py-2 text-end">
-                                        <a href="https://shopping.naver.com/search/all?query=청양고추" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2">구매</a>
-                                    </td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- [묶음2] -->
-                <div class="card bg-light-subtle border">
-                    <div class="card-body">
-                        <h6 class="fw-bold text-dark mb-3">[양념장]</h6>
-                        <div class="table-responsive">
-                            <table class="table table-borderless table-sm align-middle mb-0">
-                                <tbody>
-                                <tr class="border-bottom">
-                                    <td class="py-2 fw-medium" style="width: 28%;">고추장</td>
-                                    <td class="py-2 text-muted small" style="width: 18%;">90kcal</td>
-                                    <td class="py-2 text-secondary" style="width: 18%;">2큰술</td>
-                                    <td class="py-2 text-muted small" style="width: 24%;"></td>
-                                    <td class="py-2 text-end" style="width: 12%;">
-                                        <a href="https://shopping.naver.com/search/all?query=고추장" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2">구매</a>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="py-2 fw-medium">고춧가루</td>
-                                    <td class="py-2 text-muted small"></td>
-                                    <td class="py-2 text-secondary">3큰술</td>
-                                    <td class="py-2 text-muted small">고운 고춧가루 추천</td>
-                                    <td class="py-2 text-end">
-                                        <a href="https://shopping.naver.com/search/all?query=고춧가루" target="_blank" class="btn btn-outline-secondary btn-sm py-0 px-2">구매</a>
+                                        <a th:href="@{'https://shopping.naver.com/search/all?query=' + ${item.ingredient_name}}"
+                                           target="_blank"
+                                           class="btn btn-outline-secondary btn-sm py-0 px-2">구매</a>
                                     </td>
                                 </tr>
                                 </tbody>
@@ -318,139 +397,154 @@
             <!-- =========================================================
                  [슬라이드 22] 레시피 동영상
                  ========================================================= -->
-            <section class="recipe-section">
+            <section class="recipe-section" th:if="${recipe.r_url != null}">
                 <h5 class="fw-bold mb-3">레시피 동영상</h5>
-                <div class="ratio ratio-16x9 mx-auto rounded overflow-hidden bg-secondary-subtle border" style="max-width: 720px;">
-                    <div class="d-flex flex-column align-items-center justify-content-center text-secondary">
-                        <i class="bi bi-youtube text-danger" style="font-size: 3.5rem;"></i>
-                        <span class="fw-semibold mt-2">유튜브 영상 썸네일 / iframe 영역</span>
-                    </div>
+                <div class="ratio ratio-16x9 mx-auto rounded overflow-hidden bg-dark" style="max-width: 720px;">
+                    <iframe th:src="${recipe.r_url}" title="레시피 동영상" allowfullscreen></iframe>
                 </div>
             </section>
+
+            
+            <!-- =========================================================
+		     [슬라이드 23] 조리 순서 (타이머 & 이미지 확대 + 고정 크기 빈 영역 유지)
+		     ========================================================= -->
+			<section class="recipe-section">
+			    <h5 class="fw-bold mb-4">조리 순서 <span class="text-muted fw-normal fs-6">Steps</span></h5>
+			
+			    <div class="vstack gap-4">
+			        <div th:each="step, stat : ${cookOrderList}"
+			             class="row g-3 align-items-start pb-4 border-bottom"
+			             th:with="hasStepImg=${step.cook_stored_filename != null and !#strings.isEmpty(step.cook_stored_filename) and step.cook_stored_filename != 'null'}">
+			            
+			            <!-- 좌측 설명: 사진이 있으면 col-md-8, 없으면 col-12로 넓게 사용 -->
+			            <div th:class="${hasStepImg} ? 'col-md-8' : 'col-12'">
+			                <div class="d-flex gap-3">
+			                    <span class="step-number-badge" th:text="${step.cook_order_step}">1</span>
+			                    <div class="flex-grow-1">
+			                        <p class="mb-2 fs-6" style="line-height: 1.65;" th:text="${step.cook_description}">
+			                            조리 단계 설명
+			                        </p>
+			                        <div th:if="${step.order_tip != null and !#strings.isEmpty(step.order_tip)}" class="text-muted small mb-3">
+			                            <i class="bi bi-lightbulb text-warning me-1"></i>
+			                            <span th:text="${step.order_tip}">팁 내용입니다.</span>
+			                        </div>
+			
+			                        <div th:if="${step.timer != null and step.timer > 0}"
+			                             class="d-inline-flex align-items-center gap-2 bg-light border rounded px-3 py-2 timer-box"
+			                             th:data-default-sec="${step.timer}"
+			                             th:data-step-num="${step.cook_order_step}">
+			                            <span class="badge bg-secondary fs-6 font-monospace timer-display">05 : 00</span>
+			                            <button type="button" class="btn btn-sm btn-outline-dark btn-timer-toggle" title="재생/일시정지">
+			                                <i class="bi bi-play-fill"></i>
+			                            </button>
+			                            <button type="button" class="btn btn-sm btn-outline-secondary btn-timer-reset" title="초기화">
+			                                <i class="bi bi-stop-fill"></i>
+			                            </button>
+			                        </div>
+			                    </div>
+			                </div>
+			            </div>
+			
+			            <!-- 우측 사진 영역: DB에 파일명이 있을 때만 렌더링 -->
+			            <div class="col-md-4" th:if="${hasStepImg}">
+			                <img th:src="@{'/images/recipe/' + ${step.cook_stored_filename}}"
+			                     onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+			                     alt="조리 과정 사진"
+			                     class="rounded border step-img zoomable-img">
+			
+			                <!-- DB에 파일명은 있으나 실제 이미지 소스를 못 찾았을 때만 노출 -->
+			                <div class="rounded border step-img-fallback d-none">
+			                    <i class="bi bi-image fs-2 mb-1"></i>
+			                    <span>이미지 없음</span>
+			                </div>
+			            </div>
+			        </div>
+			    </div>
+			</section>
 
             <!-- =========================================================
-                 [슬라이드 23] 조리 순서 (타이머 & 이미지 확대)
-                 ========================================================= -->
-            <section class="recipe-section">
-                <h5 class="fw-bold mb-4">조리 순서 <span class="text-muted fw-normal fs-6">Steps</span></h5>
-
-                <div class="vstack gap-4">
-                    <!-- 단계 1 (타이머 포함 - 테스트용 10초 / 기본 5분 표기 예시) -->
-                    <div class="row g-3 align-items-start pb-4 border-bottom">
-                        <div class="col-md-8">
-                            <div class="d-flex gap-3">
-                                <span class="step-number-badge">1</span>
-                                <div class="flex-grow-1">
-                                    <p class="mb-2 fs-6" style="line-height: 1.65;">
-                                        돼지고기 앞다리살은 키친타월로 핏물을 가볍게 닦아낸 뒤 한입 크기로 썰어 볼에 담고, 설탕 2큰술과 맛술 2큰술을 먼저 넣고 조물조물 버무려 5분간 재워둡니다.
-                                    </p>
-                                    <div class="text-muted small mb-3">
-                                        <i class="bi bi-lightbulb text-warning me-1"></i>
-                                        <span>설탕을 먼저 넣어야 육질이 부드러워지고 양념이 속까지 잘 배어듭니다.</span>
-                                    </div>
-
-                                    <!-- 타이머 UI (300초 = 05:00) -->
-                                    <div class="d-inline-flex align-items-center gap-2 bg-light border rounded px-3 py-2 timer-box"
-                                         data-default-sec="300" data-step-num="1">
-                                        <span class="badge bg-secondary fs-6 font-monospace timer-display">05 : 00</span>
-                                        <button type="button" class="btn btn-sm btn-outline-dark btn-timer-toggle" title="재생/일시정지">
-                                            <i class="bi bi-play-fill"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary btn-timer-reset" title="초기화">
-                                            <i class="bi bi-stop-fill"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-md-4">
-                            <img src="https://placehold.co/320x180/e9ecef/6c757d?text=Step+1+Photo"
-                                 alt="조리 과정 사진 1" class="rounded border step-img zoomable-img">
-                        </div>
-                    </div>
-
-                    <!-- 단계 2 -->
-                    <div class="row g-3 align-items-start">
-                        <div class="col-md-8">
-                            <div class="d-flex gap-3">
-                                <span class="step-number-badge">2</span>
-                                <div class="flex-grow-1">
-                                    <p class="mb-2 fs-6" style="line-height: 1.65;">
-                                        달군 팬에 식용유를 살짝 두르고 센 불에서 고기를 먼저 볶다가 겉면이 익으면 준비한 양념장과 채썬 양파, 대파를 넣고 수분을 날리듯 빠르게 볶아 마무리합니다.
-                                    </p>
-                                    <div class="text-muted small">
-                                        <i class="bi bi-lightbulb text-warning me-1"></i>
-                                        <span>약불에서 오래 볶으면 채소에서 물이 나와 볶음이 아닌 찌개가 되니 센 불을 유지하세요.</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-md-4">
-                            <img src="https://placehold.co/320x180/e9ecef/6c757d?text=Step+2+Photo"
-                                 alt="조리 과정 사진 2" class="rounded border step-img zoomable-img">
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- =========================================================
-                 [슬라이드 24] 완성 사진 & 참고하면 좋아요
-                 ========================================================= -->
-            <section class="recipe-section">
-                <h5 class="fw-bold mb-3">완성 사진</h5>
-
-                <div id="completedCarousel" class="carousel slide mx-auto mb-4 bg-light rounded border overflow-hidden"
-                     data-bs-ride="false" style="max-width: 720px;">
-                    <div class="carousel-indicators">
-                        <button type="button" data-bs-target="#completedCarousel" data-bs-slide-to="0" class="active"></button>
-                        <button type="button" data-bs-target="#completedCarousel" data-bs-slide-to="1"></button>
-                        <button type="button" data-bs-target="#completedCarousel" data-bs-slide-to="2"></button>
-                    </div>
-                    <div class="carousel-inner">
-                        <div class="carousel-item active">
-                            <img src="https://placehold.co/720x400/dee2e6/495057?text=Completed+Dish+1"
-                                 class="d-block w-100 object-fit-cover zoomable-img" style="height: 400px;" alt="완성 사진 1">
-                        </div>
-                        <div class="carousel-item">
-                            <img src="https://placehold.co/720x400/ced4da/495057?text=Completed+Dish+2"
-                                 class="d-block w-100 object-fit-cover zoomable-img" style="height: 400px;" alt="완성 사진 2">
-                        </div>
-                        <div class="carousel-item">
-                            <img src="https://placehold.co/720x400/adb5bd/ffffff?text=Completed+Dish+3"
-                                 class="d-block w-100 object-fit-cover zoomable-img" style="height: 400px;" alt="완성 사진 3">
-                        </div>
-                    </div>
-                    <button class="carousel-control-prev" type="button" data-bs-target="#completedCarousel" data-bs-slide="prev">
-                        <span class="carousel-control-prev-icon bg-dark rounded-circle p-2" aria-hidden="true"></span>
-                    </button>
-                    <button class="carousel-control-next" type="button" data-bs-target="#completedCarousel" data-bs-slide="next">
-                        <span class="carousel-control-next-icon bg-dark rounded-circle p-2" aria-hidden="true"></span>
-                    </button>
-                </div>
-
-                <div class="bg-light rounded p-3 border-start border-4 border-success">
-                    <h6 class="fw-bold mb-1">참고하면 좋아요</h6>
-                    <p class="text-secondary small mb-0">
-                        남은 양념에 김가루와 참기름, 밥을 넣고 볶아 드시면 마지막까지 완벽한 한 끼 식사가 됩니다. 상추쌈과 구운 마늘을 곁들여 보세요!
-                    </p>
-                </div>
-            </section>
+     		[슬라이드 24] 완성 사진 & 참고하면 좋아요
+     		========================================================= -->
+			<section class="recipe-section">
+			    <h5 class="fw-bold mb-3">완성 사진</h5>
+			
+			    <!-- 완성 사진이 있을 때만 캐러셀 출력 -->
+			    <div id="completedCarousel" class="carousel slide mx-auto mb-4 bg-light rounded border overflow-hidden"
+			         data-bs-ride="false" style="max-width: 720px;"
+			         th:if="${not #lists.isEmpty(finishedImgList)}">
+			
+			        <!-- 하단 점(인디케이터): 2장 이상일 때만 표시 -->
+			        <div class="carousel-indicators" th:if="${#lists.size(finishedImgList) > 1}">
+			            <button th:each="img, iter : ${finishedImgList}"
+			                    type="button" data-bs-target="#completedCarousel"
+			                    th:data-bs-slide-to="${iter.index}"
+			                    th:classappend="${iter.first} ? 'active' : ''"></button>
+			        </div>
+			
+			        <!-- 이미지 슬라이드 -->
+			        <div class="carousel-inner">
+			            <div th:each="img, iter : ${finishedImgList}"
+			                 class="carousel-item" th:classappend="${iter.first} ? 'active' : ''">
+			                <!-- WebPathConfig에 설정한 레시피 이미지 경로 + 저장 파일명 -->
+			                <img th:src="@{'/images/recipe/' + ${img.rcp_stored_file_name}}"
+			                     onerror="this.src='/images/no-image.png';"
+			                     class="d-block w-100 object-fit-cover zoomable-img"
+			                     style="height: 400px;"
+			                     th:alt="${img.rcp_original_file_name}">
+			            </div>
+			        </div>
+			
+			        <!-- 좌우 화살표 버튼: 2장 이상일 때만 표시 -->
+			        <th:block th:if="${#lists.size(finishedImgList) > 1}">
+			            <button class="carousel-control-prev" type="button" data-bs-target="#completedCarousel" data-bs-slide="prev">
+			                <span class="carousel-control-prev-icon bg-dark rounded-circle p-2" aria-hidden="true"></span>
+			            </button>
+			            <button class="carousel-control-next" type="button" data-bs-target="#completedCarousel" data-bs-slide="next">
+			                <span class="carousel-control-next-icon bg-dark rounded-circle p-2" aria-hidden="true"></span>
+			            </button>
+			        </th:block>
+			    </div>
+			
+			    <!-- 완성 사진이 한 장도 없을 때 대체 회색 박스 (필요 시 사용) -->
+			    <div th:if="${#lists.isEmpty(finishedImgList)}"
+			         class="mx-auto mb-4 bg-secondary-subtle rounded border d-flex align-items-center justify-content-center text-muted"
+			         style="max-width: 720px; height: 240px;">
+			        등록된 완성 사진이 없습니다.
+			    </div>
+			
+			    <div th:if="${recipe.tip_caution != null}" class="bg-light rounded p-3 border-start border-4 border-success">
+			        <h6 class="fw-bold mb-1">참고하면 좋아요</h6>
+			        <p class="text-secondary small mb-0" th:text="${recipe.tip_caution}">
+			            팁 내용
+			        </p>
+			    </div>
+			</section>
 
             <!-- =========================================================
                  [슬라이드 25] 작성자 프로필
                  ========================================================= -->
             <section class="recipe-section">
                 <h5 class="fw-bold mb-3">작성자 프로필</h5>
-                <a href="javascript:void(0);" class="d-flex align-items-center gap-3 text-decoration-none text-dark p-2 rounded">
-                    <img src="https://placehold.co/72x72/ced4da/495057?text=User"
-                         alt="작성자 프로필" class="rounded-circle border flex-shrink-0"
+                <!-- /member/activity/{userId}(userId=${recipe.writerId}) -->
+                <a th:href="@{''}"
+                   class="d-flex align-items-center gap-3 text-decoration-none text-dark p-2 rounded">
+                    <!-- 1) 프로필 이미지가 있을 때 -->
+                    <img th:if="${hasWriterProfile}"
+                         th:src="@{'/images/profile/' + ${recipe.profile_sysfilename}}"
+                         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                         alt="작성자 프로필"
+                         class="rounded-circle border flex-shrink-0"
                          style="width: 72px; height: 72px; object-fit: cover;">
+                    <!-- 2) 기본 프로필 아이콘 -->
+                    <div class="avatar-fallback avatar-fallback-md"
+                         th:classappend="${hasWriterProfile} ? 'd-none' : ''">
+                        <i class="bi bi-person-fill"></i>
+                    </div>
+
                     <div>
-                        <h6 class="fw-bold mb-1">한식장인</h6>
-                        <p class="text-muted small mb-0">
-                            누구나 실패 없이 따라 할 수 있는 정통 한식과 집밥 레시피를 연구하고 공유합니다.
+                        <h6 class="fw-bold mb-1" th:text="${recipe.nickname}">닉네임</h6>
+                        <p class="text-muted small mb-0" th:text="${recipe.summary}">
+                            프로필 설명글
                         </p>
                     </div>
                 </a>
@@ -464,13 +558,13 @@
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active" id="review-tab" data-bs-toggle="tab"
                                 data-bs-target="#review-pane" type="button" role="tab">
-                            리뷰(123)
+                            리뷰(<span th:text="${reviewCount}">123</span>)
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="comment-tab" data-bs-toggle="tab"
                                 data-bs-target="#comment-pane" type="button" role="tab">
-                            댓글(99)
+                            댓글(<span th:text="${commentCount}">99</span>)
                         </button>
                     </li>
                 </ul>
@@ -478,114 +572,96 @@
                 <div class="tab-content">
                     <!-- [탭 1] 리뷰 -->
                     <div class="tab-pane fade show active" id="review-pane" role="tabpanel">
-                        <!-- AI 리뷰 요약 -->
-                        <div class="mb-4">
+                        <!-- AI 리뷰 요약 (데이터 존재 시에만 노출) -->
+                        <div th:if="${recipe.ai_review != null}" class="mb-4">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="fw-bold"><i class="bi bi-robot text-primary me-1"></i>리뷰 요약</span>
                             </div>
                             <div class="p-3 bg-light border rounded">
-                                <p class="mb-0 small text-dark" style="line-height: 1.6;">
-                                    대부분의 사용자들이 양념 비율이 정확해 초보자도 쉽게 맛을 낼 수 있다고 평가했습니다. 
-                                    특히 설탕 선재우기 팁 덕분에 고기가 부드럽다는 의견이 많으며, 매운맛 조절이 용이해 가족 식사로 만족도가 높습니다.
+                                <p class="mb-0 small text-dark" style="line-height: 1.6;" th:text="${recipe.ai_review}">
+                                    리뷰 요약 내용
                                 </p>
                             </div>
                             <div class="text-end mt-1">
                                 <span class="badge bg-success-subtle text-success border border-success-subtle">
-                                    긍정 리뷰 <strong>94%</strong>
+                                    긍정 리뷰 <strong th:text="${recipe.ai_review_rate} + '%'">00%</strong>
                                 </span>
                             </div>
                         </div>
 
-                        <!-- 평균 평점 -->
                         <div class="d-flex align-items-center gap-2 mb-4 pb-2 border-bottom">
                             <i class="bi bi-star-fill text-warning fs-4"></i>
-                            <span class="fs-4 fw-bold">4.5</span>
+                            <span class="fs-4 fw-bold" th:text="${recipe.avg_rating}">4.5</span>
                         </div>
 
-                        <!-- 더미 리뷰 리스트 -->
                         <div class="vstack gap-4 mb-4">
-                            <!-- 리뷰 1 + 작성자 답글 -->
-                            <div class="border-bottom pb-3">
+                            <div th:each="rev : ${reviewList}" class="border-bottom pb-3">
                                 <div class="d-flex justify-content-between gap-3">
                                     <div class="d-flex gap-3">
-                                        <a href="javascript:void(0);">
-                                            <img src="https://placehold.co/48x48/dee2e6/6c757d?text=U1"
-                                                 class="rounded-circle border" style="width: 48px; height: 48px; object-fit: cover;">
+                                    <!-- /member/activity/{id}(id=${rev.userId}) -->
+                                        <a th:href="@{''}" class="text-decoration-none">
+                                            <img th:if="${hasRevProfile}"
+                                                 th:src="@{'/images/profile/' + ${rev.profile_sysfilename}}"
+                                                 onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                                                 alt="리뷰 작성자 프로필"
+                                                 class="rounded-circle border"
+                                                 style="width: 48px; height: 48px; object-fit: cover;">
+                                            <div class="avatar-fallback avatar-fallback-sm"
+                                                 th:classappend="${hasRevProfile} ? 'd-none' : ''">
+                                                <i class="bi bi-person-fill"></i>
+                                            </div>
                                         </a>
                                         <div>
                                             <div class="d-flex align-items-center gap-2 mb-1">
-                                                <a href="javascript:void(0);" class="fw-bold text-dark text-decoration-none small">요리초보탈출</a>
-                                                <span class="text-muted" style="font-size: 0.75rem;">2026.12.01 12:30:15</span>
+                                                <a th:href="@{''}"
+                                                   class="fw-bold text-dark text-decoration-none small"
+                                                   th:text="${rev.nickname}">닉네임</a>
+                                                <span class="text-muted" style="font-size: 0.75rem;"
+                                                      th:text="${rev.review_created_at}">0000.00.00 00:00:00</span>
                                             </div>
-                                            <p class="mb-1 small">자취생인데 레시피대로 따라 했더니 진짜 밖에서 사 먹는 맛이 나네요! 밥 두 공기 뚝딱했습니다.</p>
+                                            <p class="mb-1 small" th:text="${rev.review_content}">댓글내용</p>
                                             <div class="text-warning small">
-                                                <i class="bi bi-star-fill"></i>
-                                                <i class="bi bi-star-fill"></i>
-                                                <i class="bi bi-star-fill"></i>
-                                                <i class="bi bi-star-fill"></i>
-                                                <i class="bi bi-star"></i>
+                                                <i th:each="i : ${#numbers.sequence(1, 5)}"
+                                                   class="bi" th:classappend="${i <= rev.review_rating} ? 'bi-star-fill' : 'bi-star'"></i>
                                             </div>
                                         </div>
                                     </div>
-                                    <img src="https://placehold.co/76x76/e9ecef/6c757d?text=Review"
+                                    <img th:if="${rev.review_file_name != null}" th:src="${rev.review_file_name}"
                                          class="rounded border zoomable-img flex-shrink-0"
                                          style="width: 76px; height: 76px; object-fit: cover;">
                                 </div>
 
                                 <!-- 작성자 답글 -->
-                                <div class="d-flex gap-2 mt-3 ms-5 p-3 bg-light rounded">
+                                <div th:if="${rev.review_reply_content != null}" class="d-flex gap-2 mt-3 ms-5 p-3 bg-light rounded">
                                     <i class="bi bi-arrow-return-right text-muted fs-5 me-1"></i>
-                                    <img src="https://placehold.co/40x40/ced4da/495057?text=Chef"
-                                         class="rounded-circle border" style="width: 40px; height: 40px; object-fit: cover;">
+                                    <img th:if="${hasWriterProfile}"
+                                         th:src="@{'/images/profile/' + ${recipe.profile_sysfilename}}"
+                                         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                                         alt="작성자 프로필"
+                                         class="rounded-circle border"
+                                         style="width: 40px; height: 40px; object-fit: cover;">
+                                    <div class="avatar-fallback avatar-fallback-xs"
+                                         th:classappend="${hasWriterProfile} ? 'd-none' : ''">
+                                        <i class="bi bi-person-fill"></i>
+                                    </div>
                                     <div>
                                         <div class="d-flex align-items-center gap-2 mb-1">
                                             <span class="badge bg-dark">작성자</span>
-                                            <span class="text-muted" style="font-size: 0.75rem;">2026.12.01 13:10:00</span>
+                                            <span class="text-muted" style="font-size: 0.75rem;"
+                                                  th:text="${rev.review_reply_created_at}">0000.00.00 00:00:00</span>
                                         </div>
-                                        <p class="mb-0 small text-secondary">맛있게 드셨다니 뿌듯하네요! 다음에도 좋은 레시피로 찾아뵙겠습니다 :)</p>
+                                        <p class="mb-0 small text-secondary" th:text="${rev.review_reply_content}">답글내용</p>
                                     </div>
-                                </div>
-                            </div>
-
-                            <!-- 리뷰 2 -->
-                            <div class="border-bottom pb-3">
-                                <div class="d-flex justify-content-between gap-3">
-                                    <div class="d-flex gap-3">
-                                        <a href="javascript:void(0);">
-                                            <img src="https://placehold.co/48x48/dee2e6/6c757d?text=U2"
-                                                 class="rounded-circle border" style="width: 48px; height: 48px; object-fit: cover;">
-                                        </a>
-                                        <div>
-                                            <div class="d-flex align-items-center gap-2 mb-1">
-                                                <a href="javascript:void(0);" class="fw-bold text-dark text-decoration-none small">집밥선생</a>
-                                                <span class="text-muted" style="font-size: 0.75rem;">2026.11.30 19:45:22</span>
-                                            </div>
-                                            <p class="mb-1 small">설탕으로 먼저 재우는 팁이 신의 한 수입니다. 고기가 퍽퍽하지 않고 야들야들해요.</p>
-                                            <div class="text-warning small">
-                                                <i class="bi bi-star-fill"></i>
-                                                <i class="bi bi-star-fill"></i>
-                                                <i class="bi bi-star-fill"></i>
-                                                <i class="bi bi-star-fill"></i>
-                                                <i class="bi bi-star-fill"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <img src="https://placehold.co/76x76/e9ecef/6c757d?text=Review2"
-                                         class="rounded border zoomable-img flex-shrink-0"
-                                         style="width: 76px; height: 76px; object-fit: cover;">
                                 </div>
                             </div>
                         </div>
 
-                        <!-- 페이지네이션 & 후기 작성 버튼 -->
                         <div class="position-relative d-flex justify-content-center align-items-center pt-2">
                             <nav aria-label="리뷰 페이지네이션">
                                 <ul class="pagination pagination-sm mb-0">
-                                    <li class="page-item"><a class="page-link text-dark" href="javascript:void(0);">&lt;</a></li>
-                                    <li class="page-item active"><a class="page-link bg-dark border-dark" href="javascript:void(0);">1</a></li>
-                                    <li class="page-item"><a class="page-link text-dark" href="javascript:void(0);">2</a></li>
-                                    <li class="page-item"><a class="page-link text-dark" href="javascript:void(0);">3</a></li>
-                                    <li class="page-item"><a class="page-link text-dark" href="javascript:void(0);">&gt;</a></li>
+                                    <li class="page-item"><a class="page-link text-dark" href="#">&lt;</a></li>
+                                    <li class="page-item active"><a class="page-link bg-dark border-dark" href="#">1</a></li>
+                                    <li class="page-item"><a class="page-link text-dark" href="#">&gt;</a></li>
                                 </ul>
                             </nav>
                             <button type="button" class="btn btn-outline-dark btn-sm position-absolute end-0 px-3"
@@ -598,21 +674,10 @@
                     <!-- [탭 2] 댓글 -->
                     <div class="tab-pane fade" id="comment-pane" role="tabpanel">
                         <div class="input-group mb-4">
-                            <input type="text" class="form-control" placeholder="레시피에 대한 궁금한 점을 남겨보세요.">
-                            <button class="btn btn-success px-4" type="button">등록</button>
+                            <input type="text" class="form-control" id="commentInput" placeholder="레시피에 대한 궁금한 점을 남겨보세요.">
+                            <button class="btn btn-success px-4" type="button" id="btnCommentSubmit">등록</button>
                         </div>
-                        <div class="vstack gap-3">
-                            <div class="d-flex gap-3 border-bottom pb-3">
-                                <img src="https://placehold.co/44x44/dee2e6/6c757d?text=C1"
-                                     class="rounded-circle border" style="width: 44px; height: 44px; object-fit: cover;">
-                                <div>
-                                    <div class="d-flex align-items-center gap-2 mb-1">
-                                        <span class="fw-bold small">맛있는하루</span>
-                                        <span class="text-muted" style="font-size: 0.75rem;">2026.12.01 10:12:00</span>
-                                    </div>
-                                    <p class="mb-0 small">혹시 앞다리살 대신 삼겹살로 만들어도 양념 비율은 동일하게 가면 될까요?</p>
-                                </div>
-                            </div>
+                        <div id="commentListContainer" class="vstack gap-3">
                         </div>
                     </div>
                 </div>
@@ -620,7 +685,7 @@
         </div>
 
         <!-- =========================================================
-             모달 영역 (th:replace="~{::div.container}" 내부 배치)
+             모달 영역 (th:replace="~{::div.container}" 내부에 포함되도록 배치)
              ========================================================= -->
         <!-- 1. 후기 작성 모달 (슬라이드 30) -->
         <div class="modal fade" id="reviewWriteModal" tabindex="-1" aria-hidden="true">
@@ -630,7 +695,7 @@
                         <h5 class="modal-title fw-bold">후기 작성</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <form id="reviewWriteForm" onsubmit="event.preventDefault(); alert('후기가 등록되었습니다(더미).'); bootstrap.Modal.getInstance('#reviewWriteModal').hide();">
+                    <form id="reviewWriteForm" enctype="multipart/form-data">
                         <div class="modal-body">
                             <div class="text-center my-3 star-rating-input" id="modalStarGroup">
                                 <i class="bi bi-star-fill active" data-score="1"></i>
@@ -643,7 +708,7 @@
 
                             <div class="mb-3">
                                 <textarea class="form-control bg-light" name="content" rows="4"
-                                          placeholder="내용 입력" required></textarea>
+                                          placeholder="요리 후기를 솔직하게 작성해주세요." required></textarea>
                             </div>
 
                             <div>
