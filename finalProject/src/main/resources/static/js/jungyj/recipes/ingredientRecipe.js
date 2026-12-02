@@ -82,16 +82,7 @@ const ingredients = [
     { name:'복숭아',   aliases:[],            icon:'🍑' },
     { name:'파인애플', aliases:[],            icon:'🍍' },
     { name:'블루베리', aliases:[],            icon:'🫐' },
-    { name:'키위',     aliases:[],            icon:'🥝' },
-    { name:'소금',     aliases:[],            icon:'🧂' },
-    { name:'간장',     aliases:[],            icon:'🫙' },
-    { name:'된장',     aliases:[],            icon:'🥣' },
-    { name:'고추장',   aliases:[],            icon:'🥣' },
-    { name:'설탕',     aliases:[],            icon:'🧂' },
-    { name:'참기름',   aliases:[],            icon:'🫙' },
-    { name:'들기름',   aliases:[],            icon:'🫙' },
-    { name:'식용유',   aliases:['기름'],      icon:'🫙' },
-    { name:'올리브유', aliases:['올리브오일'], icon:'🫒' }
+    { name:'키위',     aliases:[],            icon:'🥝' }
 ];
    
 
@@ -114,73 +105,17 @@ iconLookup.sort(function (a, b) { return b.word.length - a.word.length; });
        	return '/hansikmatzip/recipes/' + encodeURIComponent(id); 
        }   // 레시피 ID(recipe 테이블의 rcp_seq 컬럼의 값임)를 전달받아 상세 조회 요청 URL
    };
-  
-/*    
-   // 레시피 검색 URL 및 레시피 ID(recipe 테이블의 rcp_seq 컬럼의 값임)를 전달받아 상세 조회 요청 URL
-   const API = {
-       search: '/hansikmatzip/recipes/search', // 레시피 검색 URL
-       detail: function (id) {
-           return '/hansikmatzip/recipes/' + encodeURIComponent(id);
-       } // 레시피 ID(recipe 테이블의 rcp_seq 컬럼의 값임)를 전달받아 상세 조회 요청 URL
-   };
-*/
-   
-   
 /*
    encodeURIComponent()는 JavaScript에서 제공하는 URL 인코딩 함수입니다.
    정확히는 URL의 일부에 사용할 문자열을 안전하게 변환하는 함수입니다.
    여기서는 레시피 ID에 특수문자나 한글 등이 포함되어 있더라도 URL 경로에 안전하게 사용할 수 있도록 변환하는 역할을 합니다.
-   
-   이 함수는 문자열에서 URL에 특별한 의미를 가질 수 있는 문자를 %로 시작하는 인코딩 문자열로 변환합니다.
-   예를 들어 다음과 같습니다.
-console.log(encodeURIComponent("소고기"));
- // %EC%86%8C%EA%B3%A0%EA%B8%B0
-
-console.log(encodeURIComponent("A B"));
- // A%20B
-
-console.log(encodeURIComponent("A&B"));
- // A%26B
-
-console.log(encodeURIComponent("A/B"));
- // A%2FB
-
-특히 공백은 %20, &는 %26, /는 %2F로 변환됩니다.
-특히 /, ?, #, &처럼 URL 구조에 특별한 의미가 있는 문자는 URL 경로에 그대로 사용하면 안되므로 반드시 인코딩하는 것이 중요합니다.
-	
-예를 들어 레시피 ID가 "A&B"라고 가정하겠습니다.		
-const id = "A&B";
-
-// 인코딩하지 않은 경우
-const url1 = '/recipes/' + id;
-
-// 인코딩한 경우
-const url2 = '/recipes/' + encodeURIComponent(id);
-
-console.log(url1); // /recipes/A&B
-console.log(url2); // /recipes/A%26B		
-
 
 API 객체에는 두 가지 속성이 있습니다.
 -----------------------------------------------------
 속성			의미
 -----------------------------------------------------
 recommend	레시피 추천 요청 URL
-detail		레시피 ID를 전달받아 상세 조회 URL을 생성하는 함수
-
-예를 들어 다음과 같이 사용합니다.
-
-console.log(API.recommend);
-// /recipes/recommend
-
-console.log(API.detail("123"));
-// /recipes/123
-
-console.log(API.detail("소고기"));
-// /recipes/%EC%86%8C%EA%B3%A0%EA%B8%B0
-
-console.log(API.detail("A&B"));
-// /recipes/A%26B
+detail		레시피 ID를 전달받아 상세 조회 URL을 생성하는 함수   --> 나중에 상세 페이지로 이동시킬 때 사용
 */
 
 $(function () {
@@ -203,8 +138,7 @@ $(function () {
         
     	// jQuery의 .attr()은 HTML 요소의 속성을 설정하거나 가져오는 메서드입니다.
         // $(선택자).attr('속성이름', '속성값');
-    	// item[0] 은 '재료명'임   소고기  돼지고기  닭고기  베이컨  소시지
-        // item[1] 은 '이모지'임    🥩     🍖     🍗    🥓     🌭
+
         
         /*
 			<button type="button"
@@ -242,17 +176,6 @@ $(function () {
 			//      <span class="ingredient-emoji">🥩</span> 이 되어짐
 			// 3단계 <span class="ingredient-emoji">🥩</span>.appendTo($button)
 			//      생성한 <span> 요소를 $button 요소의 마지막 자식으로 추가합니다.
-			// 결과적으로 
-			/*
-				<button type="button" 
-				        class="ingredient-btn"
-				        data-ingredient-name="소고기"
-				        data-ingredient-emoji="🥩"
-				        aria-pressed="false">
-				    <span class="ingredient-emoji">🥩</span>
-				</button>
-				이 되어짐. 	
-			*/
 	        
 		  $('<span class="ingredient-name"></span>').text(item.name).appendTo($button);
 			// 결과적으로 
@@ -340,63 +263,23 @@ $(function () {
     // 또는   
     // 목록에 없는 재료 입력란에 값을 넣고 엔터하는 경우 addCustomIngredient 함수 실행하기    
     // [수정] HTML에서 "재료 검색 · 직접 추가"가 하나의 입력창(ingredientSearch)으로 통합되었으므로 대상 변경
-    // $('input[id="customIngredient"]').on('keydown', function (e) {   // ← 기존 (HTML에 없는 요소)
     $('input[id="ingredientSearch"]').on('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); addCustomIngredient(); }
         //  e.key === 'enter' 하면 오류발생. 대,소문자를 구분하므로 반드시 'Enter' 로 해야 함.
         // keydown에서 preventDefault()를 실행하면 Enter 키의 기본 동작을 미리 차단할 수 있습니다.
     });
     
-    
     // "전체 삭제" 버튼 클릭
     $('button[id="clearAllBtn"]').on('click', function () { 
     	selected.clear();  // 자바스크립트 Map 에 저장된 모든 데이터 전체 삭제 
     	renderSelected();  // 사용자가 선택한 재료 목록을 화면에 표시하고, 재료 개수와 버튼의 선택 상태를 갱신하는 함수 호출 
     });
-    
-    
-    /*
-        <button type="submit" id="recommendBtn" class="btn btn-brand w-100 py-2">
-				🔎 이 재료로 레시피 추천받기
-		</button>
-		을 클릭하면 처리해주는 이벤트 핸들러임.		
-		
-		[삭제] #recommendForm 은 HTML 에 없음. 폼 id 가 recipeSearchForm 으로 바뀌어서 아래의 recipeSearchForm submit 핸들러가 대신함.
-    */
-    
-    
-	// [삭제] #backBtn 은 HTML 에 없음
-	// $('button[id="backBtn"]').on('click', function () {
-	//     history.back();
-	// });
-
 
 	$('form[id="recipeSearchForm"]').on('submit', function (event) {
 	    event.preventDefault();
 		// [수정] searchRecipes() → recommendRecipes() (재료+질문을 함께 보내는 통합 함수)
 		recommendRecipes();
 	});
-
-
-    // 추천레시피 결과물에서 "조리 방법 보기" 버튼을 클릭시 이벤트 처리 하기
-    // 추천레시피 결과물은 동적으로 생성되므로 이벤트 위임 사용
-    // [복원] 이 핸들러가 빠져 있었음. 4단계(상세 모달 제거 → 레시피 URL 이동)에서 교체 예정이라 그때까지 유지. 중복 등록 금지(2번 실행됨)
-    $('div[id="recipeResults"]').on('click', 'button[data-detail-id]', function () {
-        const id = $(this).attr('data-detail-id');
-     // alert(id); // 490, 512, 619 이것은 recipe 테이블에 있는 rcp_seq 컬럼의 값임.
-     
-        if (id) { 
-        	loadRecipeDetail(id); 
-        	/* 모달창에 DB recipe 테이블에 있는 rcp_seq 컬럼의 값에 해당하는
-        	     메뉴명(요리명)
-        	     재료 정보 
-        	     저감 조리법 TIP 
-        	     조리 순서 
-        	   를 출력해주는 함수호출
-        	*/
-        }
-    });
-
 
 	// [수정] searchRecipes → recommendRecipes (아래에 있던 searchRecipes 핸들러는 중복이라 삭제)
 	$('div[id="recipeResults"]').on('click', '#retryRecommendBtn', recommendRecipes);
@@ -537,15 +420,11 @@ function guessEmoji(name) {
 
    /*
       renderSelected() 함수는 사용자가 선택한 재료 목록을 화면에 표시하고, 재료 개수와 버튼의 선택 상태를 갱신하는 함수입니다.
-      toggleIngredient() 함수가 selected라는 Map에 재료를 추가하거나 삭제하는 역할이라면, 
       renderSelected() 함수는 변경된 Map의 내용을 HTML 화면에 반영하는 역할을 합니다. 
    */
    function renderSelected() {
        const values = Array.from(selected.values());   // selected Map 에 저장된 재료들을 배열로 변환합니다.
-    // 또는    
-    // const values = [...selected.values()];  // selected Map 에 저장된 재료들을 배열로 변환합니다.
     /*
-       values에는 다음과 같은 배열이 저장됩니다.  
     [
       { key: '소고기',  name: '소고기',   emoji: '🥩' },
       { key: '돼지고기', name: '돼지고기', emoji: '🍖' },
@@ -733,8 +612,6 @@ function guessEmoji(name) {
        */
        // 이렇게 정규화된 문자열을 Map의 키로 사용하면 공백 차이 때문에 같은 재료가 중복 저장되는 것을 방지할 수 있습니다.
        
-       
-       // selected는 맨 위에서 설정한 사용자가 선택한 재료들을 저장하는 Map 객체입니다.
        /*
           Map의 has() 메서드는 지정한 키가 Map에 존재하는지 검사합니다.
           - 존재하면 true
@@ -762,8 +639,6 @@ function guessEmoji(name) {
    // addCustomIngredient() 함수는 사용자가 직접 입력한 재료명을 선택된 재료 목록에 추가하는 함수입니다. 
    // 입력한 재료가 이미 선택되어 있으면 중복 추가하지 않고, 새로운 재료라면 적절한 이모지와 함께 selected Map에 저장합니다.
    function addCustomIngredient() {
-       // [수정] customIngredient → ingredientSearch (통합 입력창)
-       // const $input = $('input[id="customIngredient"]');  // ← 기존
        const $input = $('input[id="ingredientSearch"]');  // 재료 입력창 가져오기. id가 ingredientSearch인 입력 요소를 선택.
        const name = String($input.val()).trim();  // 입력한 재료명 가져오기
        
@@ -867,7 +742,7 @@ function requestJson(url) {
 
        
        // 2. 화면 요소
-       const $button = $('button[id="recipeSearchButton"]');  //  "레시피 추천받기" 버튼임  [수정] 기존 recommendBtn → recipeSearchButton
+       const $button = $('button[id="recipeSearchButton"]');  //  "레시피 추천받기" 버튼임  
        const $results = $('div[id="recipeResults"]'); // "추천 레시피" 결과물이 보여지는 곳
        const $label = $('p[id="resultsLabel"]');  // 재료를 선택하고 질문한 뒤 추천 버튼을 눌러보세요. 가 들어가 있는 p 태그  
        const $count = $('div.result-count');  // 추천 결과 0개 가 들어가 있는 div 태그
@@ -879,16 +754,11 @@ function requestJson(url) {
 	       ingredients: Array.from(selected.values()).map(function (item) {
 	           return item.name;
 	       }),
-	       // [추가] 질문 (비어 있으면 빈 문자열)
+	       // 질문 (비어 있으면 빈 문자열)
 	       question: question
 	   };
        
        // 위의 것을 화살표 함수를 사용하면 원래 코드를 더 간결하게 작성할 수 있습니다.
-/*
-       const requestData = {
-	    ingredients: Array.from(selected.values()).map(item => item.name)
-	};
-   */
        
        // 사용자가 선택한 재료 목록(selected Map)에서 재료 이름(item.name)만 추출하여 새로운 배열을 만들고, 
        // 이를 requestData 객체의 ingredients 속성에 저장하는 코드입니다. 
@@ -989,41 +859,7 @@ function requestJson(url) {
             // Spring Boot: List<Map<String, Object>> -> JSON 배열
            	
            //	console.log(JSON.stringify(data));
-           /*	
-               [{"rcp_parts_dtls":"소고기(100g), 소금(0.5g), 후춧가루(0.02g), 인삼(20g), 올리브오일(5g), 파프리카(20g), 파인애플(30g), 표고버섯(20g), 대파(30g), 토마토(20g), 베이컨(30g), 마늘(20g), 꼬치(3개)\n[소스]\n유자청(50g), 저염간장(10g), 레몬(10g), 설탕(10g)",
-                 "info_car":"24.3",
-                 "distance":0.30450278741273884,
-                 "att_file_no_main":"http://www.foodsafetykorea.go.kr/uploadimg/cook/10_00490_2.png",
-                 "info_fat":"20.3",
-                 "info_eng":"412.3",
-                 "rcp_nm":"소고기꼬치구이",
-                 "info_na":"284.3",
-                 "rcp_seq":"490",
-                 "rcp_pat2":"반찬",
-                 "info_wgt":"",
-                 "similarity":0.6954972125872612,
-                 "haveIngredients":["소고기","베이컨"],
-                 "missingIngredients":["소금","후춧가루","인삼","올리브오일","파프리카","파인애플","표고버섯","대파","토마토","마늘","꼬치","유자청","저염간장","레몬","설탕"],
-                 "rcp_way2":"굽기",
-                 "info_pro":"33.2",
-                 "matchRate":12},
-                 {"rcp_parts_dtls":"소고기(100g), 돼지고기(100g), 토마토(50g), 양파(30g), 찹쌀가루(50g), 달걀(1개), 순두부(20g), 유자청(20g), 소금(0.2g), 후춧가루(0.01g)",
-                  "info_car":"18",
-                  "distance":0.3200298449713046,
-                  "att_file_no_main":"http://www.foodsafetykorea.go.kr/uploadimg/cook/10_00619_2.png",
-                  "info_fat":"13",
-                  "info_eng":"290.9",
-                  "rcp_nm":"동글동글도넛",
-                  "info_na":"58.9",
-                  "rcp_seq":"619",
-                  "rcp_pat2":"반찬",
-                  "info_wgt":"",
-                  "similarity":0.6799701550286954,
-                  "haveIngredients":["소고기","돼지고기"],
-                  "missingIngredients":["토마토","양파","찹쌀가루","달걀","순두부","유자청","소금","후춧가루"],
-                  "rcp_way2":"굽기",
-                  "info_pro":"25.4",
-                  "matchRate":20}]              
+           /*	          
            */
            
 			/*
@@ -1160,8 +996,8 @@ function requestJson(url) {
                    <div class="small">${have ? escapeHtml(have) : '보유 재료 정보가 없습니다.'}</div></div>
                <div class="mb-3"><div class="small fw-bold text-warning mb-1">＋ 부족한 재료</div>
                    <div class="small">${missing ? escapeHtml(missing) : '부족한 재료가 없습니다.'}</div></div>
-               <button type="button" class="btn btn-outline-success btn-sm"
-                   data-detail-id="${escapeHtml(id)}">조리 방법 보기</button>
+				   ${id ? `<a href="${escapeHtml(API.detail(id))}"
+				   class="btn btn-outline-success btn-sm">해당 레시피로 이동하기</a>` : ''}
                </div></div></div></article></div>`;
            $results.append(card);
        });
@@ -1171,212 +1007,4 @@ function requestJson(url) {
        hideBrokenImages($results);
        
    }// end of function renderRecipes(recipes) {}---------------------------------------
-   
-
-   // Bootstrap 5 모달은 jQuery 플러그인이 아니므로 Bootstrap API를 사용
-   let modalInstance = null;
-   
-   function showDetailModal() {
-       if (!modalInstance) {
-           modalInstance = bootstrap.Modal.getOrCreateInstance($('div[id="recipeDetailModal"]')[0]);
-       }
-       modalInstance.show();
-   }
-   
-   
-   // "조리 방법 보기" 버튼 클릭시 호출 되는 함수 
-   async function loadRecipeDetail(id) { // id 는 490, 512, 619 같은 값이 들어온다. 
-   	                                  // 이것은 recipe 테이블에 있는 rcp_seq 컬럼의 값임.  
-
-       showDetailModal();
-       
-       try {
-           const data = await requestJson(API.detail(id)); 
-           // API.detail(id) 은 return '/recipes/' + encodeURIComponent(id); 이다. 
-           // id 는 490, 512, 619 와 같은 값이 들어오는 데, 이것은 recipe 테이블에 있는 rcp_seq 컬럼의 값임. 
-           // 예를 들면 API.detail(490) 은 '/recipes/490'; 이다.
-        // const data = await requestJson('/recipes/490'); 이 되어진다. 
-        
-        /* JavaScript의 async 함수(비동기 함수)에서 사용하는 await는 비동기 작업의 결과가 나올 때까지 기다린다는 의미입니다.
-           정확하게는 비동기 작업을 동기 방식처럼 순서대로 처리할 수 있도록 해주는 키워드입니다.
-           -------------------------------------------------------------------------------------
-            키워드    의미                       역할
-           ------------------------------------------------------------------------------------- 
-            async   비동기 함수 선언              함수가 항상 Promise를 반환하도록 함
-            await   비동기 결과 나올때 까지 대기     Promise가 처리될 때까지 현재 async 함수의 실행을 일시 중단함
-           -------------------------------------------------------------------------------------- 
-           
-           일반적인 JavaScript 함수 내부에서 await를 사용하려면 반드시 async를 선언해야 합니다.
-           await는 일반 함수 내부에서 사용할 수 없기 때문입니다.
-           async 가 없는 JavaScript 함수 내부에서 await를 사용하면 오류가 발생합니다.
-        */
-           console.log(data);
-	 /*
-		{recipe: {…}}
-		
-		recipe: 
-			att_file_no_main: "http://www.foodsafetykorea.go.kr/uploadimg/cook/10_00490_2.png"
-		    att_file_no_mk: "http://www.foodsafetykorea.go.kr/uploadimg/cook/10_00490_1.png"
-		    embedding: null
-		    embedding_text: null
-		    hash_tag: ""
-		    info_car: "24.3"
-		    info_eng: "412.3"
-		    info_fat: "20.3"
-		    info_na: "284.3"
-		    info_pro: "33.2"
-		    info_wgt: ""
-		    manual01: "1. 소고기는 포를 두툼하게 떠서, 소금과\n후춧가루를 뿌려 숙성을 시킨다."
-		    manual02: "2. 인삼은 뇌두를 잘라 씻어 약 2cm\n두께로 썰고, 파인애플과 파프리카도\n두툼하게 썰고, 표고버섯과 대파,\n토마토를 썰어 준비하고, 베이컨도\n2cm 길이로 썰어 준비한다."
-		    manual03: "3. 팬에 기름 없이 파인애플과 파프리카를\n먼저 굽는다."
-		    manual04: "4. 잘라놓은 인삼은 올리브오일을 살짝\n넣고 굽는다."
-		    manual05: "5. 마늘은 썰어 굽고, 준비한 재료를\n꼬치에 차례로 꽂아 프라이팬 또는\n직화로 구워 담는다."
-		    manual06: "6. 유자청에 저염간장과 레몬, 설탕을\n넣고 골고루 섞어 구워 놓은 소고기\n꼬지에 올려 완성한다."
-		    manual07: ""
-		    manual08: ""
-		    manual09: ""
-		    manual10: ""
-		    manual11: ""
-		    manual12: ""
-		    manual13: ""
-		    manual14: ""
-		    manual15: ""
-		    manual16: ""
-		    manual17: ""
-		    manual18: ""
-		    manual19: ""
-		    manual20: ""
-		    manual_img01: "http://www.foodsafetykorea.go.kr/uploadimg/cook/20_00490_1.png"
-		    manual_img02: "http://www.foodsafetykorea.go.kr/uploadimg/cook/20_00490_2.png"
-		    manual_img03: "http://www.foodsafetykorea.go.kr/uploadimg/cook/20_00490_3.png"
-		    manual_img04: "http://www.foodsafetykorea.go.kr/uploadimg/cook/20_00490_4.png"
-		    manual_img05: "http://www.foodsafetykorea.go.kr/uploadimg/cook/20_00490_5.png"
-		    manual_img06: "http://www.foodsafetykorea.go.kr/uploadimg/cook/20_00490_6.png"
-		    manual_img07: ""
-		    manual_img08: ""
-		    manual_img09: ""
-		    manual_img10: ""
-		    manual_img11: ""
-		    manual_img12: ""
-		    manual_img13: ""
-		    manual_img14: ""
-		    manual_img15: ""
-		    manual_img16: ""
-		    manual_img17: ""
-		    manual_img18: ""
-		    manual_img19: ""
-		    manual_img20: ""
-		    rcp_na_tip: "간장이나 고추장 소스 대신 유자소스를 이용하여 나트륨 함량을 줄일 수 있어요"
-		    rcp_nm: "소고기꼬치구이"
-		    rcp_parts_dtls: "소고기(100g), 소금(0.5g), 후춧가루(0.02g), 인삼(20g), 올리브오일(5g), 파프리카(20g), 파인애플(30g), 표고버섯(20g), 대파(30g), 토마토(20g), 베이컨(30g), 마늘(20g), 꼬치(3개)\n[소스]\n유자청(50g), 저염간장(10g), 레몬(10g), 설탕(10g)"
-		    rcp_pat2: "반찬"
-		    rcp_seq: "490"
-		    rcp_way2: "굽기"                
-		*/
-           
-           renderRecipeDetail(data.recipe);
-		
-       } catch (error) {
-           console.error('조리 상세 조회 오류:', error);
-           $('div[id="recipeDetailModalBody"]').html(`<div class="alert alert-danger mb-0">
-                                                        조리 정보를 불러오지 못했습니다.
-                                                        <p class="small mb-0 mt-2">${escapeHtml(error.message)}</p>
-                                                      </div>`);
-           $('p[id="recipeDetailModalSubtitle"]').text('조회 실패');
-       }
-   } // end of async function loadRecipeDetail(id) {}----------------------------------
-   
-   
-   // "조리 방법 보기" 버튼 클릭시  
-   /* 모달창에 DB recipe 테이블에 있는 rcp_seq 컬럼의 값에 해당하는
-  	     메뉴명(요리명)
-        재료 정보 
-        저감 조리법 TIP 
-        조리 순서 
-      를 html 로 출력해주는 함수호출
-   */
-   function renderRecipeDetail(recipe) {
-       const name = recipe.rcp_nm ?? '레시피 상세';  // 메뉴명(요리명)
-       const category = recipe.rcp_pat2 ?? '';    // 요리종류
-       const method = recipe.rcp_way2 ?? '';      // 조리방법
-       const parts = recipe.rcp_parts_dtls ?? ''; // 재료정보
-       const tip = recipe.rcp_na_tip ?? '';       // 저감 조리법 TIP
-       
-       $('h2[id="recipeDetailModalTitle"]').text(name); // 메뉴명(요리명)
-       
-       $('p[id="recipeDetailModalSubtitle"]').text(`${category} · ${method}`); // 요리종류 · 조리방법 
-       
-       let v_html = '';
-       
-       if (parts) { 
-       	v_html += `<div class="mb-4">
-       	              <h5 class="fw-bold mb-2">🥕 재료 정보</h5>
-                         <div class="p-3 rounded bg-light" style="white-space:pre-line">${escapeHtml(String(parts).trim())}</div>
-                      </div>`; 
-       }
-       
-       if (tip) { 
-       	v_html += `<div class="mb-4">
-       	              <h5 class="fw-bold mb-2">💡 저감 조리법 TIP</h5>
-                         <div class="p-3 rounded border border-success-subtle" style="white-space:pre-line">${escapeHtml(tip)}</div>
-                      </div>`;
-       }
-       
-       let steps = '';
-       
-       for (let i = 1; i <= 20; i++) {
-           const no = String(i).padStart(2, '0');
-
-           const manual = recipe['manual' + no];
-           // recipe['manual' + no] 은 객체의 속성값을 출력시 속성명이 고정값이 아닌 변수이라서 .표기법이 아닌 대괄호 표기법을 사용한 것입니다.
-           /*
-              JavaScript에서 객체의 속성명(Property Name)이 고정되어 있으면 점 표기법(.) 을 사용하고, 
-              속성명을 변수나 표현식으로 동적으로 생성해야 한다면 대괄호 표기법([]) 을 사용합니다.
-           */
-           
-           const image = recipe['manual_img' + no];
-
-           // 조리 설명이 없으면 건너뛰기
-           if (!manual) continue;
-
-           steps += `
-               <div class="manual-step d-flex gap-3 mb-4 pb-3 border-bottom">
-                   <img src="${escapeHtml(image || '')}" alt="조리 순서 ${i}"
-                        class="img-fluid rounded manual-image"
-                        style="width:120px;height:100px;object-fit:cover" loading="lazy">
-
-                   <div class="flex-grow-1">
-                       <h6 class="fw-bold">STEP ${i}</h6>
-                       <p class="mb-0" style="white-space:pre-line">${escapeHtml(manual)}</p>
-                   </div>
-               </div>`;
-       }// end of for-------------------------------------------------------------------
-       
-       /*
-           <img> 태그
-           -------------------------------------------------
-		 속성					설명
-		-------------------------------------------------
-		loading="lazy"		화면에 가까워졌을 때 이미지 로딩
-		loading="eager"		화면 표시 여부와 관계없이 즉시 로딩
-		속성 생략	기본적으로 	eager와 같은 방식
-		
-		loading="lazy"는 이미지가 많은 페이지에서 성능을 개선하기 위한 선택적인 속성입니다. 
-		현재 레시피 프로그램에서는 유지하는 것을 추천하지만, 제거해도 이미지 출력 기능에는 문제가 없습니다. 
-       */
-       
-       v_html += `<div class="mt-4">
-                     <h5 class="fw-bold mb-3">👨‍🍳 조리 순서</h5>
-                     ${steps || '<p class="text-secondary">등록된 조리 순서가 없습니다.</p>'} 
-                  </div>`;
-                
-       const $body = $('div[id="recipeDetailModalBody"]').html(v_html);
-       
-       // 이미지 로딩에 실패한 경우 해당 이미지를 화면에서 숨기는 함수 호출
-       hideBrokenImages($body);
-       
-   }// end of function renderRecipeDetail(recipe)------------------------------
-
-
-   // [삭제] searchRecipes() 함수와 그 안의 showSearchError() 는 recommendRecipes() 로 통합되어 삭제함
-   //        (같은 역할의 showRecommendError() 가 이미 recommendRecipes() 안에 있음)
+     
