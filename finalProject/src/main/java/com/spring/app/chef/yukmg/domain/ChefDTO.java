@@ -1,4 +1,4 @@
-package com.spring.app.security.yukmg.domain;
+package com.spring.app.chef.yukmg.domain;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,7 +15,7 @@ import lombok.Data;
 // @AllArgsConstructor       // 모든 필드 값을 파라미터로 받는 생성자를 만들어주는 것
 // @NoArgsConstructor        // 파라미터가 없는 기본생성자를 만들어주는 것
 @Data                        // lombok 에서 사용하는 @Data 어노테이션은 @Getter, @Setter, @ToString, @EqualsAndHashCode, @RequiredArgsConstructor 를 모두 합쳐놓은 종합선물세트인 것이다.
-public class UserDTO {
+public class ChefDTO {
  /* 먼저 오라클에서
     회원 테이블(인증 테이블)인 tbl_member_security 테이블과
     어쏘러티(권한, 역할) 테이블인 tbl_authorities 테이블을 만들어야 한다. */

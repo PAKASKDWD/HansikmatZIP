@@ -18,7 +18,7 @@
 	</select>
 
 	<!-- 2. 셰프 목록 페이징 조회 -->
-	<select id="getChefRanking" parameterType="HashMap" resultType="UserDTO">
+	<select id="getChefRanking" parameterType="HashMap" resultType="ChefDTO">
 	
         SELECT *
 	      FROM (

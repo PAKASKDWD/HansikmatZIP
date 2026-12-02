@@ -1,4 +1,4 @@
-package com.spring.app.security.yukmg.model;
+package com.spring.app.chef.yukmg.model;
 
 import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
@@ -10,14 +10,14 @@ import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
 
+import com.spring.app.chef.yukmg.domain.ChefDTO;
 import com.spring.app.common.AES256;
-import com.spring.app.security.yukmg.domain.UserDTO;
 
 import lombok.RequiredArgsConstructor;
 
 @Repository
 @RequiredArgsConstructor
-public class UserDAO_imple implements UserDAO {
+public class ChefDAO_imple implements ChefDAO {
 
 	@Qualifier("sqlsession")
 	private final SqlSessionTemplate sqlsession;
@@ -33,7 +33,7 @@ public class UserDAO_imple implements UserDAO {
 
 	// 셰프 랭킹 페이징 목록 조회
 	@Override
-	public List<UserDTO> getChefRanking(Map<String, String> paraMap) {
+	public List<ChefDTO> getChefRanking(Map<String, String> paraMap) {
 	    return sqlsession.selectList("chef.getChefRanking", paraMap);
 	}
 

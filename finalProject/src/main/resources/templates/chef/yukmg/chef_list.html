@@ -138,7 +138,7 @@
 					<ul class="pt-5 chef-list">
 					
 						<!-- /* 쉐프 카드 */ -->
-						<li th:each="dto, status: ${userDTOList}" class="rounded-3 border p-3 d-flex justify-content-start align-items-center gap-4 mb-3">
+						<li th:each="dto, status: ${chefDTOList}" class="rounded-3 border p-3 d-flex justify-content-start align-items-center gap-4 mb-3">
 							<span class="ranking-num fs-3 fw-semibold" 
 								th:text="${(currentShowPageNo - 1) * sizePerPage + status.count}">1</span>
 							<div class="profile-zone">
@@ -182,7 +182,7 @@
 						</li>						
 					</ul>
 					
-					<div th:if="${#lists.isEmpty(userDTOList)}" class="text-center py-5 text-muted">
+					<div th:if="${#lists.isEmpty(chefDTOList)}" class="text-center py-5 text-muted">
 					    검색된 쉐프가 없습니다.
 					</div>
 					
@@ -237,7 +237,7 @@
 					<ul class="pt-5 chef-list">
 					
 						<!-- /* 쉐프 카드 */ -->
-						<li th:each="dto, status: ${userDTOList}" class="rounded-3 border p-3 d-flex justify-content-start align-items-center gap-4 mb-3">
+						<li th:each="dto, status: ${chefDTOList}" class="rounded-3 border p-3 d-flex justify-content-start align-items-center gap-4 mb-3">
 							<!-- <span class="ranking-num fs-3 fw-semibold" 
 								th:text="${(currentShowPageNo - 1) * sizePerPage + status.count}">1</span> -->
 							<div class="profile-zone">
@@ -281,7 +281,7 @@
 						</li>						
 					</ul>
 					
-					<div th:if="${#lists.isEmpty(userDTOList)}" class="text-center py-5 text-muted">
+					<div th:if="${#lists.isEmpty(chefDTOList)}" class="text-center py-5 text-muted">
 					    검색된 쉐프가 없습니다.
 					</div>
 					
