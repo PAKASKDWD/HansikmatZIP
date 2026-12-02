@@ -19,4 +19,9 @@ public interface ChefDAO {
 	int deleteFollow(Map<String, Long> paraMap);
 	int getFollowerCount(Long followingUserseq);
 	
+	// 팔로잉 쉐프 카운트
+	int getTotalFollowingChefCount(Map<String, String> paraMap);
+	
+	// 팔로잉 쉐프 리스트
+	List<ChefDTO> getFollowingChefList(Map<String, String> paraMap);
 }

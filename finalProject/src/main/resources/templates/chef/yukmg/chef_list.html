@@ -387,7 +387,88 @@
 	  
 		<!--/* 팔로윙 쉐프 영역 */-->
 		<div th:if="${mainTab == 'following'}" class="p-3" id="following-chef-pane" role="tabpanel" aria-labelledby="following-chef-tab" tabindex="0">
-			팔로윙 쉐프 목록입니다.
+			<div class="list-wrap p-3">
+				<ul class="pt-3 chef-list">
+					<!-- /* 쉐프 카드 */ -->
+					<li th:each="dto, status: ${chefDTOList}" class="rounded-3 border p-3 d-flex justify-content-start align-items-center gap-4 mb-3">
+						<div class="profile-zone">
+							<a href="#">
+								<img alt="프사" th:src="@{/profileimage/{filename}(filename=${dto.profile_sysfilename})}" class="profile-photo">
+							</a>								
+						</div>
+						<div class="desc-zone">
+							<div class="name-zone d-flex justify-content-start flex-row align-items-center gap-4">
+								<a href="#" class="chef-name">
+									<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
+								</a>
+								<button type="button" 
+								        th:if="${loginUserseq != dto.userseq}"
+								        class="followBtn btn btn-sm rounded-pill"
+								        th:classappend="${dto.is_followed == 1} ? 'btn-outline-primary' : 'btn-primary'"
+								        th:data-userseq="${dto.userseq}"
+								        th:data-nickname="${dto.nickname}"
+								        th:text="${dto.is_followed == 1} ? '팔로잉 ✔' : '팔로우 +'">팔로잉 ✔</button>
+							</div>
+							<div class="intro-zone">
+								<p th:text="${dto.summary}" class="p-0 m-0 my-2"></p>								
+							</div>
+							<div class="stat-zone">
+								<ul class="d-flex justify-content-start gap-3">
+									<li>
+										<i class="fa-solid fa-utensils"></i>
+										<span th:text="${dto.recipe_count}"></span>
+									</li>
+									<li>
+										<i class="fa-solid fa-scissors"></i>
+										<span th:text="${dto.total_scrap_count}"></span>
+									</li>
+									<li>
+										<i class="fa-solid fa-user-plus"></i>
+										<span class="follower-count" th:text="${dto.follower_count}"></span>
+									</li>
+									<li>
+										<i class="fa-solid fa-eye"></i>
+										<span th:text="${dto.total_views}"></span>
+									</li>
+								</ul>
+							</div>
+						</div>
+					</li>						
+				</ul>
+				
+				<div th:if="${#lists.isEmpty(chefDTOList)}" class="text-center py-5 text-muted">
+				    팔로잉 중인 쉐프가 없습니다.
+				</div>
+				
+				<!-- /* 페이지내이션 */ -->
+				<nav aria-label="페이지네이션" class="mt-4 pager-default" th:if="${totalPage > 0}">
+				    <ul class="pagination justify-content-center">
+				        <li class="page-item" th:classappend="${currentShowPageNo == 1} ? ' disabled'">
+				            <a class="page-link" 
+				               th:href="${currentShowPageNo > 1} ? @{/chef/following_list(chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=1)} : null">&laquo;</a>
+				        </li>
+				        <li class="page-item" th:classappend="${startPage == 1} ? ' disabled'">
+				            <a class="page-link" 
+				               th:href="${startPage > 1} ? @{/chef/following_list(chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=${startPage - 1})} : null">&lsaquo;</a>
+				        </li>
+				        <li class="page-item" 
+				            th:each="page : ${#numbers.sequence(startPage, endPage)}"
+				            th:classappend="${page == currentShowPageNo} ? ' active'">
+				            <a class="page-link" 
+				               th:text="${page}" 
+				               th:href="@{/chef/following_list(chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=${page})}">1</a>
+				        </li>
+				        <li class="page-item" th:classappend="${endPage == totalPage} ? ' disabled'">
+				            <a class="page-link" 
+				               th:href="${endPage < totalPage} ? @{/chef/following_list(chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=${endPage + 1})} : null">&rsaquo;</a>
+				        </li>
+				        <li class="page-item" th:classappend="${currentShowPageNo == totalPage} ? ' disabled'">
+				            <a class="page-link" 
+				               th:href="${currentShowPageNo < totalPage} ? @{/chef/following_list(chefNicknameSearch=${chefNicknameSearch}, currentShowPageNo=${totalPage})} : null">&raquo;</a>
+				        </li>
+				    </ul>
+				</nav>
+			</div>
 		</div>
 		
 	</div>

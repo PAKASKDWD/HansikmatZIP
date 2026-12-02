@@ -146,14 +146,65 @@ public class ChefController {
     }
     
     
-    // 로그인 후 '팔로잉 쉐프' 탭으로 바로 돌아오기 위한 전용 매핑	
-	@PreAuthorize("isAuthenticated()")
-	@GetMapping(value="chef/following_list")	
-	public String followingChefList(@RequestParam(name="chefNicknameSearch", defaultValue="") String chefNicknameSearch
-									, Model model) {	 
-		model.addAttribute("mainTab", "following");	 
-		model.addAttribute("chefNicknameSearch", chefNicknameSearch);
-		return "chef/yukmg/chef_list"; 
-	}
+    // 로그인 후 '팔로잉 쉐프' 탭
+ 	@PreAuthorize("isAuthenticated()")
+ 	@GetMapping(value="chef/following_list")	
+ 	public String followingChefList(@RequestParam(name="chefNicknameSearch", defaultValue="") String chefNicknameSearch,
+ 									@RequestParam(name="currentShowPageNo", defaultValue="1") int currentShowPageNo,
+ 									Authentication authentication,
+ 									Model model) {	 
+ 		
+ 		chefNicknameSearch = chefNicknameSearch.trim();
+ 		
+ 		Long loginUserseq = 0L;
+ 		if (authentication != null && authentication.isAuthenticated() 
+ 			&& !(authentication instanceof AnonymousAuthenticationToken)) {
+ 			Long seq = chefservice.getUserseqByUserid(authentication.getName());
+ 			if (seq != null) {
+ 				loginUserseq = seq;
+ 			}
+ 		}
+ 		
+ 		Map<String, String> paraMap = new HashMap<>();
+ 		paraMap.put("loginUserseq", String.valueOf(loginUserseq));
+ 		paraMap.put("chefNicknameSearch", chefNicknameSearch);
+ 		
+ 		int sizePerPage = 20;
+ 		int totalCount = chefservice.getTotalFollowingChefCount(paraMap);
+ 		int totalPage = (int) Math.ceil((double) totalCount / sizePerPage);
+ 		
+ 		if (currentShowPageNo < 1) {
+ 			currentShowPageNo = 1;
+ 		} else if (totalPage > 0 && currentShowPageNo > totalPage) {
+ 			currentShowPageNo = totalPage;
+ 		}
+ 		
+ 		int startRno = ((currentShowPageNo - 1) * sizePerPage) + 1;
+ 		int endRno = startRno + sizePerPage - 1;
+ 		
+ 		paraMap.put("startRno", String.valueOf(startRno));
+ 		paraMap.put("endRno", String.valueOf(endRno));
+ 		
+ 		List<ChefDTO> chefDTOList = chefservice.getFollowingChefList(paraMap);
+ 		
+ 		int blockSize = 5;
+ 		int startPage = ((currentShowPageNo - 1) / blockSize) * blockSize + 1;
+ 		int endPage = startPage + blockSize - 1;
+ 		if (endPage > totalPage) {
+ 			endPage = totalPage;
+ 		}
+ 		
+ 		model.addAttribute("chefDTOList", chefDTOList);
+ 		model.addAttribute("loginUserseq", loginUserseq);
+ 		model.addAttribute("chefNicknameSearch", chefNicknameSearch);
+ 		model.addAttribute("currentShowPageNo", currentShowPageNo);
+ 		model.addAttribute("sizePerPage", sizePerPage);
+ 		model.addAttribute("totalPage", totalPage);
+ 		model.addAttribute("startPage", startPage);
+ 		model.addAttribute("endPage", endPage);
+ 		model.addAttribute("mainTab", "following");
+ 		
+ 		return "chef/yukmg/chef_list"; 
+ 	}
 	
 }

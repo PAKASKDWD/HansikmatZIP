@@ -126,5 +126,72 @@
 		 WHERE following_userseq = #{followingUserseq}
 	</select>
 
+
+	<!-- 팔로잉 쉐프 탭 START -->
+	
+	<!-- 7. 팔로잉 쉐프 총 인원수 조회 (페이징 계산용) -->
+	<select id="getTotalFollowingChefCount" parameterType="HashMap" resultType="int">
+	    SELECT COUNT(*)
+	      FROM tbl_follow F
+	      JOIN tbl_user U
+	        ON F.following_userseq = U.userseq
+	      JOIN tbl_authorities A
+	        ON U.userseq = A.fk_userseq
+	     WHERE F.follower_userseq = #{loginUserseq}
+	       AND A.authority = 'ROLE_CHEF'
+	     <if test="chefNicknameSearch != null and chefNicknameSearch != ''">
+	       AND LOWER(U.nickname) LIKE '%' || LOWER(#{chefNicknameSearch}) || '%'
+	     </if>
+	</select>
+
+	<!-- 8. 팔로잉 쉐프 목록 페이징 조회 -->
+	<select id="getFollowingChefList" parameterType="HashMap" resultType="ChefDTO">
+        SELECT *
+	      FROM (
+	            SELECT ROWNUM AS rnum
+	                 , T.*
+	              FROM (
+	                    SELECT U.userseq
+	                         , U.userid
+	                         , U.name
+	                         , U.nickname
+	                         , U.summary
+	                         , U.profile_orgfilename
+	                         , NVL(U.profile_sysfilename, 'default.png') AS profile_sysfilename
+	                         , (SELECT COUNT(*) 
+	                              FROM tbl_recipe R 
+	                             WHERE R.fk_userseq = U.userseq) AS recipe_count
+	                         , (SELECT COUNT(DISTINCT SR.fk_recipeseq || '-' || SF.fk_userseq)
+	                              FROM tbl_recipe R
+	                              JOIN tbl_scrap_recipe SR
+	                                ON R.recipeseq = SR.fk_recipeseq
+	                              JOIN tbl_scrap_folder SF
+	                                ON SR.fk_folderseq = SF.folderseq
+	                             WHERE R.fk_userseq = U.userseq
+	                               AND SF.fk_userseq != U.userseq) AS total_scrap_count
+	                         , (SELECT COUNT(*)
+	                              FROM tbl_follow F2
+	                             WHERE F2.following_userseq = U.userseq) AS follower_count
+	                         , (SELECT NVL(SUM(R.r_views), 0)
+	                              FROM tbl_recipe R
+	                             WHERE R.fk_userseq = U.userseq) AS total_views
+	                         , 1 AS is_followed
+	                      FROM tbl_follow F
+	                      JOIN tbl_user U
+	                        ON F.following_userseq = U.userseq
+	                      JOIN tbl_authorities A
+	                        ON U.userseq = A.fk_userseq
+	                     WHERE F.follower_userseq = #{loginUserseq}
+	                       AND A.authority = 'ROLE_CHEF'
+	                     <if test="chefNicknameSearch != null and chefNicknameSearch != ''">
+					       AND LOWER(U.nickname) LIKE '%' || LOWER(#{chefNicknameSearch}) || '%'
+					     </if>
+	                     ORDER BY F.follow_date DESC, U.userseq DESC
+	                   ) T
+	           )
+	     WHERE rnum BETWEEN #{startRno} AND #{endRno}
+    </select>
+	<!-- 팔로잉 쉐프 탭 END -->
+	
 </mapper>
 

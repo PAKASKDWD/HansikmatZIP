@@ -64,5 +64,17 @@ public class ChefService_imple implements ChefService {
 	public int getFollowerCount(Long followingUserseq) {
 	    return chefDAO.getFollowerCount(followingUserseq);
 	}
+	
+	// 팔로잉 쉐프 카운트
+	@Override
+	public int getTotalFollowingChefCount(Map<String, String> paraMap) {
+	    return chefDAO.getTotalFollowingChefCount(paraMap);
+	}
+	
+	// 팔로잉 쉐프 리스트
+	@Override
+	public List<ChefDTO> getFollowingChefList(Map<String, String> paraMap) {
+	    return chefDAO.getFollowingChefList(paraMap);
+	}
 
 }

@@ -66,5 +66,16 @@ public class ChefDAO_imple implements ChefDAO {
 	public int getFollowerCount(Long followingUserseq) {
 	    return sqlsession.selectOne("chef.getFollowerCount", followingUserseq);
 	}
+	
+	// 팔로잉 쉐프 카운트
+	@Override
+	public int getTotalFollowingChefCount(Map<String, String> paraMap) {
+	    return sqlsession.selectOne("chef.getTotalFollowingChefCount", paraMap);
+	}
 
+	// 팔로잉 쉐프 리스트
+	@Override
+	public List<ChefDTO> getFollowingChefList(Map<String, String> paraMap) {
+	    return sqlsession.selectList("chef.getFollowingChefList", paraMap);
+	}
 }
