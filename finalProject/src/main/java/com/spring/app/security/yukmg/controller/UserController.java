@@ -90,15 +90,14 @@ public class UserController {
         return "chef/yukmg/chef_list";
     }
     
-    // 로그인 후 '팔로잉 쉐프' 탭으로 바로 돌아오기 위한 전용 매핑
-    @PreAuthorize("isAuthenticated()")
-    @GetMapping(value="chef/following_list")
-    public String followingChefList(Model model) {
-    	
-    	model.addAttribute("mainTab", "following");
-    	
-        return "chef/yukmg/chef_list";
-    }   
-    
-    
+    // 로그인 후 '팔로잉 쉐프' 탭으로 바로 돌아오기 위한 전용 매핑	
+	@PreAuthorize("isAuthenticated()")
+	@GetMapping(value="chef/following_list")	
+	public String followingChefList(@RequestParam(name="chefNicknameSearch", defaultValue="") String chefNicknameSearch
+									, Model model) {	 
+		model.addAttribute("mainTab", "following");	 
+		model.addAttribute("chefNicknameSearch", chefNicknameSearch);
+		return "chef/yukmg/chef_list"; 
+	}
+	
 }

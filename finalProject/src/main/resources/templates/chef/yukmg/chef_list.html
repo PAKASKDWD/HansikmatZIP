@@ -43,6 +43,13 @@
 		    }
 		    location.href = url;
 		});
+		 		 
+		 /* 팔로우 버튼 클릭 이벤트 */
+		 $(document).on("click", ".followBtn", function() {
+			 const nickname = $(this).data("nickname");
+		     alert(nickname + " 님을 팔로우합니다.");
+		});		 
+		 
 	 /*]]>*/	
 	</script>
 </head>
@@ -68,12 +75,14 @@
   		</div>
   		<!--/* 검색 바 */-->
   		<div class="search-wrap col-12 col-lg-3">
-  			<form th:action="@{/chef/chef_list}" method="get" id="searchForm">
+  			<form th:action="${mainTab == 'following'} ? @{/chef/following_list} : @{/chef/chef_list}"
+  				  method="get" id="searchForm">
   			
-  				<!-- 현재 탭과 정렬 상태 유지 -->
-        		<input type="hidden" name="tab" th:value="${tab != null ? tab : 'ranking'}">
-        		<input type="hidden" name="sortType" th:value="${sortType != null ? sortType : 'follower'}">
-        		
+  				<!-- 쉐프 탭일 때만 하위 탭(ranking/new)과 정렬 상태 유지 -->
+  				<th:block th:if="${mainTab != 'following'}">
+	        		<input type="hidden" name="tab" th:value="${tab != null ? tab : 'ranking'}">
+	        		<input type="hidden" name="sortType" th:value="${sortType != null ? sortType : 'follower'}">
+        		</th:block>
 	  			<div class="input-group">
 				  <input type="search" class="form-control"  id="chefNicknameSearch" name="chefNicknameSearch"
 				  		th:value="${chefNicknameSearch}"
@@ -142,7 +151,9 @@
 									<a href="#" class="chef-name">
 										<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
 									</a>
-									<button class="followBtn btn btn-sm btn-primary rounded-pill">팔로우 +</button>
+									<button type="button" 
+											class="followBtn btn btn-sm btn-primary rounded-pill"
+											th:data-nickname="${dto.nickname}">팔로우 +</button>
 								</div>
 								<div class="intro-zone">
 									<p th:text="${dto.summary}" class="p-0 m-0 my-2"></p>								
@@ -239,7 +250,9 @@
 									<a href="#" class="chef-name">
 										<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
 									</a>
-									<button class="followBtn btn btn-sm btn-primary rounded-pill">팔로우 +</button>
+									<button type="button"
+											class="followBtn btn btn-sm btn-primary rounded-pill"
+											th:data-nickname="${dto.nickname}">팔로우 +</button>
 								</div>
 								<div class="intro-zone">
 									<p th:text="${dto.summary}" class="p-0 m-0 my-2"></p>								
