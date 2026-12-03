@@ -122,7 +122,11 @@ public class RecipeController {
             List<Integer> bundleIndexes,
 
             @RequestParam(name="tag_name", required=false)
-            String StringTagName) {
+            String StringTagName,
+            
+            @RequestParam(name="fk_userseq") Integer fk_userseq
+            
+    		) {
 
 
         System.out.println("컨트롤러 진입 성공");
@@ -459,13 +463,12 @@ public class RecipeController {
         // ==========================================
         // 8. Service 호출
         // ==========================================
-
-        System.out.println("Service 호출 직전");
+        
+        recipeDto.setFk_userseq(fk_userseq);
+        
         
         int n = service.recipeRegister(recipeDto);
-        
-        System.out.println("Service 호출 완료");
-        System.out.println("등록 결과 : " + n);
+
 
         return Map.of("num", n);
     }

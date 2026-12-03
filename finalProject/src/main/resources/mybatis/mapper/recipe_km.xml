@@ -13,7 +13,7 @@
 			insert into tbl_recipe (recipeseq, fk_userseq, r_subject, r_orgimgname, r_imgname, r_intro, r_url, r_time, r_level, people, paid_check, tip_caution, situation_ca, type_ca, main_ca, recipe_ca, view_check)
 			VALUES (
 			        #{recipeseq},
-			        1,
+			        #{fk_userseq},
 			        #{r_subject},
 			        NVL(#{r_orgimgname, jdbcType=VARCHAR}, '사진안들어감'),
 			        NVL(#{r_imgname, jdbcType=VARCHAR}, '사진안들어감'),
