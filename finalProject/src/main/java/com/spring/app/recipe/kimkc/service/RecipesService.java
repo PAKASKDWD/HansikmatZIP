@@ -1,6 +1,7 @@
 package com.spring.app.recipe.kimkc.service;
 
 import java.util.List;
+import java.util.Map;
 
 import com.spring.app.recipe.kimkc.domain.CookOrderDTO;
 import com.spring.app.recipe.kimkc.domain.FinishedImageDTO;
@@ -35,5 +36,11 @@ public interface RecipesService {
 
 	// 레시피 스크랩 수 갖고오기
 	Long getScrapCount(String recipeseq);
+
+	// 레시피 노트 가져오기
+	String getNoteContent(Map<String, String> paraMap);
+
+	// 레시피 노트 수정/작성 하기
+	int writeNote(Map<String, String> paraMap);
 
 }

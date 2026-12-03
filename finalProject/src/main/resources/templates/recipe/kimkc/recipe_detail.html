@@ -19,8 +19,22 @@
 /*<![CDATA[*/
 	
 	const ctxPath = /*[[@{/}]]*/ '/';
+    const recipeseq = /*[[${recipe.recipeseq}]]*/ '';
+
+	// 로그인 회원번호 (비로그인 시 null)
+    const loginUserSeq = /*[[${#authentication.principal != 'anonymousUser' ? #authentication.principal.userseq : null}]]*/ null;
 	
     $(function(){
+    	
+    	// csrf
+   	    const csrftoken = $("meta[name='_csrf']").attr("content");
+        const header = $("meta[name='_csrf_header']").attr("content");
+        
+        
+        
+        
+        
+    	
         // 1. 조리 순서 타이머 기능 (재생/일시정지/초기화/종료 모달)
         $('.timer-box').each(function() {
             const $box = $(this);
@@ -100,7 +114,7 @@
 
      	// =====================================================================================================
      	
-        // 4. 스크랩 버튼 토글 (더미)
+        // 4. 스크랩 버튼 토글
         $('#btnScrap').on('click', function() {
             const $circle = $(this).find('.action-circle-btn');
             const $icon = $circle.find('i');
@@ -149,9 +163,7 @@
      	
      	// =====================================================================================================
      	
-        const recipeseq = /*[[${recipe.recipeseq}]]*/ '';
-        // 로그인 회원번호 (비로그인 시 null)
-        const loginUserSeq = /*[[${#authentication.principal != 'anonymousUser' ? #authentication.principal.userseq : null}]]*/ null;
+
         let isCommentLoaded = false;
         
         
@@ -243,6 +255,7 @@
         }
      
      
+     	// < , > 변경하는 메소드
         function escapeHtml(str) {
             if (!str) return '';
             return str.replace(/&/g, '&amp;')
@@ -251,10 +264,128 @@
                       .replace(/"/g, '&quot;');
         } 
      	
+     // =====================================================================================================
+		
+    	// 노트 작성하기
+        $('#noteModalFrm').on('submit', function(e) {
+            e.preventDefault(); // 폼 기본 제출(페이지 새로고침) 막기
+
+            const jwt = func_getJwt();
+            if (!jwt || !jwt.accessToken) {
+                alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+                location.href = ctxPath + "login";
+                return;
+            }
+
+            const content = $('textarea#noteContent').val().trim();
+            if (!content) {
+                alert("노트 내용을 입력해 주세요.");
+                $('textarea#noteContent').focus();
+                return;
+            }
+
+            $.ajax({
+            	beforeSend: function(xhr) {  
+ 				   	xhr.setRequestHeader(header, csrftoken);
+ 				   	// 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
+             	},
+                url: ctxPath + 'kimkc/recipe/writenote',
+                method: 'post',
+                headers: {
+                    "Authorization": jwt.grantType + " " + jwt.accessToken
+                },
+                data: {
+                    recipeseq: recipeseq, // 전역 변수로 선언된 현재 레시피 번호
+                    content: content
+                },
+                // ★ 서버가 String("success")을 반환하므로 dataType: 'json'은 쓰지 않음!
+                success: function(result) {
+                    if (result === "success") {
+                        alert("노트가 저장되었습니다.");
+                        
+                        // 저장 완료 후 모달 닫기
+                        const modalEl = document.getElementById('noteModal');
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                    } else {
+                        alert("노트 저장에 실패했습니다.");
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("상태코드:", xhr.status, "응답:", xhr.responseText);
+                    
+                    if (xhr.status === 401 || xhr.status === 403) {
+                        alert("권한이 없거나 로그인이 만료되었습니다.");
+                    } else {
+                        alert("서버 통신 중 오류가 발생했습니다. (" + xhr.status + ")");
+                    }
+                }
+            });
+        });
+     
+     
+     
+     
+     
     });
     
+// =====================================================================================================
     
-    
+ 	// 노트 작성 아이콘 클릭 시 - 노트 모달 띄우기
+	function openNoteModal() {
+    	 
+		const jwt = func_getJwt(); // layout_main_kth.html의 공통 함수
+
+   		// 로그인 여부 체크 (추가할 부분)
+   	    if (!jwt || !jwt.accessToken || !loginUserSeq) {
+   	        alert("로그인이 필요한 서비스입니다.");
+   	        location.href = ctxPath + "login"; // 프로젝트의 실제 로그인 URL로 맞추세요
+   	        return;
+   	    }
+   		
+		$.ajax({
+			url: ctxPath + 'kimkc/recipe/note',
+			method: 'get',
+			data: {
+				recipeseq: recipeseq 
+			},
+			headers: {
+                "Authorization": jwt.grantType + " " + jwt.accessToken
+            },
+			success: function(note) {
+				$('textarea#noteContent').val(note);
+				const noteModal = new bootstrap.Modal(document.getElementById('noteModal'));
+		     	noteModal.show();
+			},
+			error: function(xhr, status, error) {
+			    console.error("상태코드:", xhr.status);
+			    console.error("응답메시지:", xhr.responseText);
+			    alert("실패~ (" + xhr.status + ")");
+			}
+			
+		});
+		
+   		
+    }
+
+// =====================================================================================================
+
+	// 스크랩 아이콘 클릭 시 - 스크랩 모달 띄우기
+	function openScrapModal() {
+	
+		const jwt = func_getJwt(); // layout_main_kth.html의 공통 함수
+	
+		// 로그인 여부 체크 (추가할 부분)
+   	    if (!jwt || !jwt.accessToken) {
+   	        alert("로그인이 필요한 서비스입니다.");
+   	        location.href = ctxPath + "login"; // 프로젝트의 실제 로그인 URL로 맞추세요
+   	        return;
+   	    }
+   	    
+		// 유저별로 기본폴더 제공. 생성 시점은?
+		
+	}
+	
+
     
 /*]]>*/   
 </script>
@@ -268,7 +399,7 @@
                  [슬라이드 20] 상단 메인 이미지, 프로필 오버랩, 제목, 요약정보
                  ========================================================= -->
             <section class="recipe-section text-center">
-                <div class="position-relative mx-auto rounded overflow-hidden bg-secondary-subtle" style="max-width: 720px; height: 420px;">
+                <div class="position-relative mx-auto rounded overflow-hidden bg-secondary-subtle" style="max-width: 900px; height: 420px;">
                     <div th:if="${recipe.paid_check == '유료'}" class="paid-badge-triangle" title="유료 프리미엄 레시피">
                         <i class="bi bi-star-fill"></i>
                     </div>
@@ -345,7 +476,7 @@
                  ========================================================= -->
             <section class="recipe-section">
                 <div class="d-flex justify-content-center gap-5 pb-4 mb-4 border-bottom text-center">
-                    <div class="cursor-pointer" data-bs-toggle="modal" data-bs-target="#noteModal">
+                    <div class="cursor-pointer" onclick="openNoteModal()">
                         <div class="action-circle-btn mb-2">
                             <i class="bi bi-journal-plus"></i>
                         </div>
@@ -378,8 +509,11 @@
                                 <tr th:each="item : ${bundle.ingredientList}" class="border-bottom">
                                     <td class="py-2 fw-medium" style="width: 28%;" th:text="${item.ingredient_name}">재료1</td>
                                     <td class="py-2 text-muted small" style="width: 18%;"
-                                        th:text="${item.calorie != null ? item.kcal + 'kcal' : ''}">999kcal</td>
-                                    <td class="py-2 text-secondary" style="width: 18%;" th:text="${item.quantity}">단위1</td>
+                                        th:text="${item.calorie != null ? item.calorie + 'kcal' : ''}">999kcal</td>
+                                    <td class="py-2 text-muted small" style="width: 18%;" 
+									    th:text="${(item.quantity % 1 == 0 ? item.quantity.intValue() : item.quantity) + item.unit}">
+									    단위1
+									</td>
                                     <td class="py-2 text-muted small" style="width: 24%;" th:text="${item.ing_note}">비고1</td>
                                     <td class="py-2 text-end" style="width: 12%;">
                                         <a th:href="@{'https://shopping.naver.com/search/all?query=' + ${item.ingredient_name}}"
@@ -416,8 +550,8 @@
 			             class="row g-3 align-items-start pb-4 border-bottom"
 			             th:with="hasStepImg=${step.cook_stored_filename != null and !#strings.isEmpty(step.cook_stored_filename) and step.cook_stored_filename != 'null'}">
 			            
-			            <!-- 좌측 설명: 사진이 있으면 col-md-8, 없으면 col-12로 넓게 사용 -->
-			            <div th:class="${hasStepImg} ? 'col-md-8' : 'col-12'">
+			            <!-- 좌측 설명: 사진이 있으면 남는 공간 차지(col-md), 없으면 전체(col-12) -->
+			            <div th:class="${hasStepImg} ? 'col-12 col-md' : 'col-12'">
 			                <div class="d-flex gap-3">
 			                    <span class="step-number-badge" th:text="${step.cook_order_step}">1</span>
 			                    <div class="flex-grow-1">
@@ -445,17 +579,19 @@
 			                </div>
 			            </div>
 			
-			            <!-- 우측 사진 영역: DB에 파일명이 있을 때만 렌더링 -->
-			            <div class="col-md-4" th:if="${hasStepImg}">
-			                <img th:src="@{'/images/recipe/' + ${step.cook_stored_filename}}"
-			                     onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
-			                     alt="조리 과정 사진"
-			                     class="rounded border step-img zoomable-img">
-			
-			                <!-- DB에 파일명은 있으나 실제 이미지 소스를 못 찾았을 때만 노출 -->
-			                <div class="rounded border step-img-fallback d-none">
-			                    <i class="bi bi-image fs-2 mb-1"></i>
-			                    <span>이미지 없음</span>
+			            <!-- 우측 사진 영역: DB에 파일명이 있을 때만 렌더링, col-md-auto로 내용물 크기만큼만 차지하고 오른쪽 끝에 밀착 -->
+			            <div class="col-12 col-md-auto d-flex justify-content-end" th:if="${hasStepImg}">
+			                <div class="step-img-wrap">
+			                    <img th:src="@{'/images/recipe/' + ${step.cook_stored_filename}}"
+			                         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+			                         alt="조리 과정 사진"
+			                         class="rounded border step-img zoomable-img">
+
+			                    <!-- DB에 파일명은 있으나 실제 이미지 소스를 못 찾았을 때만 노출 -->
+			                    <div class="rounded border step-img-fallback d-none">
+			                        <i class="bi bi-image fs-2 mb-1"></i>
+			                        <span>이미지 없음</span>
+			                    </div>
 			                </div>
 			            </div>
 			        </div>
@@ -684,6 +820,10 @@
             </section>
         </div>
 
+
+
+
+
         <!-- =========================================================
              모달 영역 (th:replace="~{::div.container}" 내부에 포함되도록 배치)
              ========================================================= -->
@@ -756,6 +896,30 @@
                 </div>
             </div>
         </div>
+
+
+		<!-- 4. 레시피 노트 모달 -->
+		<div class="modal fade" id="noteModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content	">
+                	<div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold">노트 작성</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                	</div>
+                	<form id="noteModalFrm">
+	                    <div class="modal-body text-center position-relative">
+		                    <textarea class="form-control bg-light" name="content" id="noteContent" rows="4" required>
+		      				</textarea>
+	                    </div>
+	                    <div class="modal-footer border-0 justify-content-center pt-0">
+	                        <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">취소</button>
+	                        <button type="submit" class="btn btn-dark px-4">확인</button>
+	                    </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
 
     </div>
 </body>

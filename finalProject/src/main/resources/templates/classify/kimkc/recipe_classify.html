@@ -29,19 +29,7 @@
 /*<![CDATA[*/
 	$(function(){
 		
-		const JWT = JSON.parse(localStorage.getItem("JWT")) // JWT 토큰이 저장된 곳
-		console.log("JWT:" +JSON.stringify(JWT));
-		const id = JWT.userid??'';  // 비로그인 상태면 JWT가 undefined가 되기 때문에...
-		console.log("아이디:" +id);
-		// 로그인 여부 확인 (true / false)
-		const isLogin = /*[[${#authorization.expression('isAuthenticated()')}]]*/ false;
-		console.log("로그인중? : " + isLogin);
-		// 로그인한 경우에만 userseq 꺼내기 (비로그인이면 null)
-		const loginUserSeq = /*[[${#authorization.expression('isAuthenticated()') ? #authentication.principal.userseq : null}]]*/ null;
-		console.log("userseq: " + loginUserSeq);
-		
-		
-		
+
 		
 		// 검색조건 유지하기 
 	    const resultMap = /*[[${resultMap}]]*/ {};
@@ -319,24 +307,25 @@
     					<!--/* 카드 1개 샘플 */-->
 	    				<div class="col" th:each="recipe : ${recipeList}">
 	    					<div class="recipe-content">
-	    						<div class="recipe-thumb mb-2 position-relative">
-	    							<!--/* 이미지 없을 때 회색 배경으로 */-->
-								    <img th:if="${recipe.r_imgname != null}" 
-								         th:src="@{'/recipeimage/' + ${recipe.r_imgname}}"
-								         alt="레시피 썸네일" 
-								         onerror="this.style.display='none'"/>
-								
-								    <!--/* 유료 레시피 우상단 직각삼각형 별표 */-->
-								    <span th:if="${recipe.paid_check == '유료'}" 
-								          class="paid-corner-badge" 
-								          title="유료 멤버십 레시피">
-								        <i class="fa-solid fa-star"></i>
-								    </span>
-	    						</div>
-	    						
+	    						<a th:href="@{'/kimkc/recipe/test/' + ${recipe.recipeseq}}" class="d-block text-decoration-none">
+		    						<div class="recipe-thumb mb-2 position-relative">
+		    							<!--/* 이미지 없을 때 회색 배경으로 */-->
+									    <img th:if="${recipe.r_imgname != null}" 
+									         th:src="@{'/recipeimage/' + ${recipe.r_imgname}}"
+									         alt="레시피 썸네일" 
+									         onerror="this.style.display='none'"/>
+									
+									    <!--/* 유료 레시피 우상단 직각삼각형 별표 */-->
+									    <span th:if="${recipe.paid_check == '유료'}" 
+									          class="paid-corner-badge" 
+									          title="유료 멤버십 레시피">
+									        <i class="fa-solid fa-star"></i>
+									    </span>
+		    						</div>
+	    						</a>
 	    						<div class="recipe-caption px-1">
 	    							<div class="recipe-caption-title fw-bold mb-2 text-truncate">
-	    								<a href="#" class="text-decoration-none text-dark"
+	    								<a th:href="@{'/kimkc/recipe/test/' + ${recipe.recipeseq}}" class="text-decoration-none text-dark"
 	    											th:text="${recipe.r_subject}">요리 제목</a>
 	    							</div>
 	    							

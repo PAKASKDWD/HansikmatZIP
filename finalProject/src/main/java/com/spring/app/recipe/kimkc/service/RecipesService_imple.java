@@ -3,6 +3,7 @@ package com.spring.app.recipe.kimkc.service;
 import static com.spring.app.kimkc.entity.QRecipe.recipe;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -138,6 +139,30 @@ public class RecipesService_imple implements RecipesService{
 	public Long getScrapCount(String recipeseq) {
 		Long scrapCount = recipesDao.getScrapCount(recipeseq);
 		return scrapCount;
+	}
+
+	// ========================================================================================================================
+	
+	// 레시피 노트 갖고오기
+	@Override
+	public String getNoteContent(Map<String, String> paraMap) {
+		String noteContent = recipesDao.getNoteContent(paraMap);
+		return noteContent;
+	}
+
+	// ========================================================================================================================
+	
+	// 레시피 노트 수정/작성 하기
+	@Override
+	public int writeNote(Map<String, String> paraMap) {
+		// 기존에 작성된 노트가 있는지 검사
+		int n = recipesDao.isNoteWrited(paraMap);
+		
+		if(n > 0)
+			return recipesDao.updateNote(paraMap);
+		else
+			return recipesDao.writeNote(paraMap);
+			
 	}
 
 }

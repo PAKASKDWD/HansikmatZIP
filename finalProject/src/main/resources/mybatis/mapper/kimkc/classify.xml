@@ -75,15 +75,15 @@
 		    	ON A.fk_userseq = B.userseq
 		    LEFT JOIN (
 		        SELECT
-		            fk_recipesesq,
+		            fk_recipeseq,
 		            ROUND(AVG(review_rating), 1) AS avg_rating, -- 소수점 첫째 자리까지 반올림 (예: 4.5)
 		            COUNT(*) AS review_count
 		        FROM
 		            tbl_recipe_review
 		        GROUP BY
-		            fk_recipesesq
+		            fk_recipeseq
 		    ) C
-		        ON A.recipeseq = C.fk_recipesesq
+		        ON A.recipeseq = C.fk_recipeseq
 		<include refid="recipeFilter"/>
 		<if test="cf_sort == '조회순'">
 			ORDER BY A.r_views DESC

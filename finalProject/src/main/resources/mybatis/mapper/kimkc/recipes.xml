@@ -132,5 +132,40 @@
 	</select>
 	
 	
+	
+	<!-- 레시피 노트 가져오기 -->
+	<select id="getNoteContent" parameterType="HashMap" resultType="String">
+		SELECT n_comment
+		FROM tbl_note
+		WHERE
+			fk_userseq = TO_NUMBER(#{userseq})
+		AND
+			fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	
+	
+	
+	<!-- 기존에 작성된 노트가 있는지 검사 -->
+	<select id="isNoteWrited" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		FROM tbl_note
+		WHERE fk_userseq = TO_NUMBER(#{userseq})
+		AND fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	
+	<!-- 레시피 노트 새로작성하기 -->
+	<insert id="writeNote" parameterType="HashMap">
+		INSERT INTO tbl_note(fk_userseq, fk_recipeseq, n_comment, n_writedate)
+		VALUES(TO_NUMBER(#{userseq}), TO_NUMBER(#{recipeseq}), #{content}, SYSDATE)
+	</insert>
+	
+	<!-- 기존 레시피 노트 수정하기 -->
+	<update id="updateNote" parameterType="HashMap">
+		UPDATE tbl_note 
+		SET n_comment = #{content}, n_writedate = SYSDATE
+		WHERE fk_userseq = TO_NUMBER(#{userseq})
+		AND fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</update>
+	
 </mapper>
 

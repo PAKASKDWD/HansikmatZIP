@@ -15,7 +15,7 @@ public class IngredientDTO {	// 재료 테이블
 	private Long fk_ingredient_bundleseq;   // 재료묶음번호  
 	private String ingredient_name;         // 재료명 
 	private String unit;                    // 단위 
-	private Long quantity;                  // 수량 
+	private Double quantity;                  // 수량 
 	private String calorie;                 // 칼로리 
 	private Long ingredient_order;          // 노출순서 
 	private String ing_note;                // 비고 

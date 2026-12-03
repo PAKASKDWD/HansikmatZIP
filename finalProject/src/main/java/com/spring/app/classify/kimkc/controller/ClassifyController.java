@@ -71,11 +71,11 @@ public class ClassifyController {
 		
 		// 해당 페이지의 레시피 목록 갖고오기
 		List<RecipeDTO> recipeList = service.getRecipeList(map);
-		for(RecipeDTO dto : recipeList) {
-			System.out.println("레시피번호:" + dto.getRecipeseq());
-			System.out.println("레시피명:" +dto.getR_subject());
-			System.out.println("작성자:" + dto.getNickname());
-		}
+		/*
+		 * for(RecipeDTO dto : recipeList) { System.out.println("레시피번호:" +
+		 * dto.getRecipeseq()); System.out.println("레시피명:" +dto.getR_subject());
+		 * System.out.println("작성자:" + dto.getNickname()); }
+		 */
 		mav.addObject("recipeList", recipeList);
 		mav.addObject("resultMap", map);
 		

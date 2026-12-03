@@ -25,6 +25,11 @@ const ctxPath = /*[[@{/}]]*/ '/';
 	
 $(function() {
 
+	
+	// csrf
+    const csrftoken = $("meta[name='_csrf']").attr("content");
+    const header = $("meta[name='_csrf_header']").attr("content");
+	
 
 	
     // 1. 모달 내 레시피 카드 클릭 시 선택 토글 및 [선택 완료] 버튼 활성화
@@ -104,6 +109,10 @@ $(function() {
         if(confirm("해당 레시피로 이벤트에 응모하시겠습니까?")) {
         	
         	$.ajax({
+        		beforeSend: function(xhr) {  
+ 				   	xhr.setRequestHeader(header, csrftoken);
+ 				   	// 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
+             	},
         		url: /*[[@{/event/entry}]]*/'',
         		method: 'post',
         		data: {
@@ -430,7 +439,7 @@ function filterMyRecipes() {
             <div class="bg-light border rounded-4 p-4 p-md-5 mb-3">
                 <ul class="list-unstyled mb-0 d-flex flex-column gap-3 fs-5">
                    <li th:each="win : ${winners}" class="d-flex flex-wrap align-items-center gap-3">
-                        <a th:href="@{'/recipe/detail/' + ${win.fk_recipeseq}}"
+                        <a th:href="@{'/kimkc/recipe/test/' + ${win.fk_recipeseq}}"
                            class="fw-bold text-dark text-decoration-underline"
                            th:text="'- ' + ${win.r_subject}">- 마라맛 호빵 만들기</a>
                         <span class="fs-6 text-secondary" th:text="'By ' + ${win.nickname}">By 마라러버</span>
@@ -455,7 +464,7 @@ function filterMyRecipes() {
 		<div id="entryListContainer" th:fragment="entrySectionFragment">
 	        <div class="row row-cols-2 row-cols-md-4 g-4 px-2 px-md-3" id="entryRecipeGrid">
 	            <div class="col" th:each="entry : ${entryList}">
-	                <a th:href="@{'/recipe/detail/' + ${entry.fk_recipeseq}}" class="text-decoration-none text-dark d-block">
+	                <a th:href="@{'/kimkc/recipe/test/' + ${entry.fk_recipeseq}}" class="text-decoration-none text-dark d-block">
 	                    <div class="recipe-thumb mb-2">
 			                <img th:if="${!#strings.isEmpty(entry.r_imgname)}"
 			                     th:src="@{'/recipeimage/' + ${entry.r_imgname}}"

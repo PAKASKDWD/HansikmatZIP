@@ -1,12 +1,16 @@
 package com.spring.app.recipe.kimkc.controller;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -43,6 +47,11 @@ public class RecipesController {
 			recipeseq = "42"; // 테스트용
 		}
 		
+		// TODO: 레시피 상세 진입시, 조회수 늘리기 구현해야 함
+		// loginuser 검사해서 null 이면 조회수 안늘림.
+		// null 이 아니면 작성자랑 로그인 유저 id를 비교해서...
+		
+		
 		// 레시피 정보 갖고오기
 		RecipeDTO recipe = recipesService.getRecipeDetail(recipeseq);
 		
@@ -71,10 +80,13 @@ public class RecipesController {
 		
 		// 로그인한 유저가 작성자를 팔로우 중인지 검사하기
 		boolean isFollowing = false;
+		// loginuser 검사해서 null이면 그냥 false로
+		// 아니면 팔로우 여부 검사해서 넘기기
 		
 		// 스크랩 여부는 생각좀 해봐야 함
 		// 로그인 시에만 레시피를 열람할 것인지, 아니면 비로그인 시에도 열람 가능한지
 		boolean isScrapped = false;
+		
 		
 		
 		
@@ -97,11 +109,50 @@ public class RecipesController {
 	
 	// =============================================================================================
 	
+	// 레시피 노트 가져오기(Ajax)
+	@PreAuthorize("isAuthenticated()")
+	@GetMapping("note")
+	@ResponseBody
+	public String getNoteContent(@AuthenticationPrincipal CustomUserDetails_kth loginuser,
+								@RequestParam(name="recipeseq") String recipeseq) {
+		
+		String userseq = String.valueOf(loginuser.getUserseq()); 
+		Map<String, String> paraMap = new HashMap<>();
+		paraMap.put("userseq", userseq);
+		paraMap.put("recipeseq", recipeseq);
+		String note = recipesService.getNoteContent(paraMap);
+		return note != null ? note : "";
+	}
+	
+	
+	// =============================================================================================
+	
+	// 레시피 노트 수정/작성 하기
+	@PreAuthorize("isAuthenticated()")
+	@PostMapping("writenote")
+	@ResponseBody
+	public String writeNote(@AuthenticationPrincipal CustomUserDetails_kth loginuser,
+							@RequestParam(name="content") String content,
+							@RequestParam(name="recipeseq") String recipeseq) {
+		
+		String userseq = String.valueOf(loginuser.getUserseq()); 
+		Map<String, String> paraMap = new HashMap<>();
+		paraMap.put("userseq", userseq);
+		paraMap.put("recipeseq", recipeseq);
+		paraMap.put("content", content);
+		int n = recipesService.writeNote(paraMap);
+		
+		return n == 1 ? "success" : "error";
+	}
+	
+	
+	
+	// =============================================================================================
+	
 	// 댓글 목록 갖고오기(Ajax)
 	@GetMapping("comments")
 	@ResponseBody
 	public List<RecipeCommentDTO> getComments(@RequestParam(name="recipeseq")String recipeseq) {
-		recipeseq = "42";
 		return recipesService.getCommentList(recipeseq);
 	}
 	

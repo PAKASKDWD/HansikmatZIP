@@ -1,6 +1,7 @@
 package com.spring.app.recipe.kimkc.model;
 
 import java.util.List;
+import java.util.Map;
 
 import org.apache.ibatis.annotations.Mapper;
 
@@ -37,6 +38,18 @@ public interface RecipesDAO {
 
 	// 레시피 스크랩 수 갖고오기
 	Long getScrapCount(String recipeseq);
+
+	// 레시피 노트 가져오기
+	String getNoteContent(Map<String, String> paraMap);
+
+	// 기존에 작성된 노트가 있는지 검사
+	int isNoteWrited(Map<String, String> paraMap);
+	
+	// 레시피 노트 새로작성하기
+	int writeNote(Map<String, String> paraMap);
+
+	// 기존 레시피 노트 수정하기
+	int updateNote(Map<String, String> paraMap);
 
 	
 
