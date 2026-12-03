@@ -26,5 +26,8 @@ public interface AdminService {
 	// 총 검수 할 레시피 건수 (totalCount)
 	int getTotalCount();
 
+	// 승인시
+	int recipeReveal(String recipeseq);
+
 
 }

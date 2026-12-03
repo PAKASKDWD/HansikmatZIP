@@ -47,7 +47,7 @@
 	</resultMap>
 	
 	<select id="endevent" resultMap="eventmap">
-		select eventseq, trunc(event_enddate), trunc(event_startdate), event_subject
+		select eventseq, trunc(event_enddate) as event_enddate, trunc(event_startdate) as event_startdate, event_subject
 		from tbl_event
 		where trunc(event_enddate) &gt; trunc(sysdate)
 		order by eventseq desc
@@ -58,12 +58,12 @@
 		<result property="r_imgname" column="r_imgname" javaType="String" />
 		<result property="r_subject" column="r_subject" javaType="String" />
 		<result property="recipeseq" column="recipeseq" javaType="Integer" />
-		<result property="r_writedate" column="r_writedate" javaType="java.time.LocalDateTime" />
+		<result property="r_writedate" column="r_writedate" javaType="String" />
 		<result property="nickname" column="nickname" javaType="String" />
 	</resultMap>
 	
 	<select id="revealrecipe" parameterType="String" resultMap="revealmap">
-		select r_imgname, r_subject, recipeseq, trunc(r_writedate), nickname
+		select r_imgname, r_subject, recipeseq, to_char(r_writedate, 'yyyy-mm-dd') as r_writedate, nickname
 		from tbl_recipe R join tbl_user U
 		on R.fk_userseq = U.userseq
 		where view_check = '검수대기'
@@ -76,6 +76,11 @@
 		from tbl_recipe
 		where view_check = '검수대기'
 	</select>
+	
+	<update id="recipeReveal" parameterType="String">
+		update tbl_recipe set view_check = '공개'
+		where recipeseq = #{recipeseq}
+	</update>
 
 </mapper>
 

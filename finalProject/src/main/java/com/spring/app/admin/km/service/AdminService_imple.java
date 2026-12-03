@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.spring.app.admin.km.model.AdminDAO;
 
@@ -66,6 +67,16 @@ public class AdminService_imple implements AdminService {
 		
 		return adminDao.getTotalCount();
 	}
+
+	// 승인시
+	@Override
+	@Transactional
+	public int recipeReveal(String recipeseq) {
+		// 고쳐야함
+		return adminDao.recipeReveal(recipeseq);
+	}
+	
+	
 	
 	
 }

@@ -4,9 +4,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -174,6 +176,23 @@ public class AdminMainController {
 		
     	return "km/admin/reveal";
     }// end of public String reveal() { {
+	
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+    @PutMapping("recipeReveal") 
+	@ResponseBody
+	public Map<String,Integer> recipeReveal(@RequestParam(name="recipeseq") String recipeseq){
+		
+		// 승인시
+		int n = service.recipeReveal(recipeseq);
+		
+		Map<String,Integer> paraMap = new HashMap<>();
+		
+		if(n == 1) {
+			paraMap.put("n", 1);
+		}
+		return paraMap;
+	}
+	
 	
 	
 	
