@@ -2,12 +2,12 @@ package com.spring.app.recipe.km.controller;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,6 +23,7 @@ import com.spring.app.recipe.km.domain.Ingredient_bundleDTO;
 import com.spring.app.recipe.km.domain.RecipeDTO;
 import com.spring.app.recipe.km.service.RecipeService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 @Controller
@@ -30,250 +31,442 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/km/recipe/")
 public class RecipeController {
 
-	private final RecipeService service;
-	
-	// === 파일업로드 및 파일다운로드를 해주는 FileManager 클래스 의존객체 주입하기(DI : Dependency Injection) === 
-	private final FileManager fileManager;
-	
-	@Value("${file.recipeimage-dir}")
-	private String recipeimageDir;
-	
-	@Value("${file.rcpfinishedimage-dir}")
-	private String rcpfinishedimageDir; 
-	
-	@Value("${file.cookorderimage-dir}")
-	private String cookorderimageDir; 
-	
-	private int parseTimer(String value) {
-	    if (value == null || value.isBlank()) {
-	        return 0;
-	    }
+    private final RecipeService service;
 
-	    return Integer.parseInt(value.trim());
-	}
-	
-	// @PreAuthorize("isAuthenticated()")      // 로그인한 사람만 접근할 수 있음
-	@GetMapping("recipeRegister")   
+    private final FileManager fileManager;
+
+    @Value("${file.recipeimage-dir}")
+    private String recipeimageDir;
+
+    @Value("${file.rcpfinishedimage-dir}")
+    private String rcpfinishedimageDir;
+
+    @Value("${file.cookorderimage-dir}")
+    private String cookorderimageDir;
+
+
+    // 숫자가 비어 있으면 0 반환
+    private int parseTimer(String value) {
+
+        if (value == null || value.isBlank()) {
+            return 0;
+        }
+
+        return Integer.parseInt(value.trim());
+    }
+
+
+    // 리스트의 NULL 및 인덱스 오류 방지
+    private <T> T getSafeValue(List<T> list, int index) {
+
+        if (list == null || index < 0 || index >= list.size()) {
+            return null;
+        }
+
+        return list.get(index);
+    }
+
+
+    // 리스트가 NULL이면 크기 0 반환
+    private int getSafeSize(List<?> list) {
+
+        return list == null ? 0 : list.size();
+    }
+
+
+    // 빈 문자열을 포함하여 전송된 문자열 그대로 가져오기
+    private List<String> getParamList(
+            HttpServletRequest request, String name) {
+
+        String[] values = request.getParameterValues(name);
+
+        return values == null
+                ? new ArrayList<>()
+                : Arrays.asList(values);
+    }
+
+
+    // 레시피 등록 페이지
+    @GetMapping("recipeRegister")
     public String recipeRegister() {
-    		
-		return "km/recipe/recipeRegister";
-    }// end of public String recipeRegister() {
-	
-	// @PreAuthorize("isAuthenticated()")      // 로그인한 사람만 접근할 수 있음
-	@PostMapping("recipeRegister")  
-	@ResponseBody
-    public Map<String,Integer> recipeRegister(RecipeDTO recipeDto,
-    										  @RequestParam(name="r_orgimgname", required=false) MultipartFile multipartFile1,
-    										  @RequestParam(name="cook_original_filename", required=false) List<MultipartFile> multipartFile2,
-    										  @RequestParam(name="rcp_original_file_name", required=false) List<MultipartFile> multipartFile3,
-    										  @RequestParam("cook_order_step") List<Integer> cookOrderSteps,
-    										  @RequestParam("cook_description") List<String> cookDescriptions,
-    										  @RequestParam("order_tip") List<String> orderTips,
-    										  @RequestParam("timerh") List<String> timerH,
-    										  @RequestParam("timerm") List<String> timerM,
-    										  @RequestParam("timers") List<String> timerS,
-    										  @RequestParam("ingredient_bundle_name") List<String> bundleNames,
-    										  @RequestParam("ingredient_bundle_order") List<Integer> bundleOrders,
-    										  @RequestParam("ingredient_name") List<String> ingredientNames,
-    										  @RequestParam("quantity") List<String> quantities,
-    										  @RequestParam("unit") List<String> units,
-    										  @RequestParam("ing_note") List<String> ingNotes,
-    										  @RequestParam("bundle_index") List<Integer> bundleIndexes,
-    										  @RequestParam("tag_name") String StringTagName) {
+
+        return "km/recipe/recipeRegister";
+    }
 
 
-		if (multipartFile1 != null && !multipartFile1.isEmpty()) {
-		    try {
-		        byte[] bytes = multipartFile1.getBytes();
+    // 레시피 등록
+    @PostMapping("recipeRegister")
+    @ResponseBody
+    public Map<String, Integer> recipeRegister(
 
-		        String originalFilename = multipartFile1.getOriginalFilename();
+            RecipeDTO recipeDto,
+            BindingResult bindingResult,
+            HttpServletRequest request,
 
-		        String newFileName = fileManager.doFileUpload(
-		            bytes,
-		            originalFilename,
-		            recipeimageDir
-		        );
+            @RequestParam(name="recipeImage", required=false)
+            MultipartFile multipartFile1,
 
-		        recipeDto.setR_imgname(newFileName);
-		        recipeDto.setR_orgimgname(originalFilename);
+            @RequestParam(name="cook_original_filename", required=false)
+            List<MultipartFile> multipartFile2,
 
-		    } catch (Exception e) {
-		        e.printStackTrace();
-		    }
-		}
-		
-		// 요리 순서 사진
-		List<Cook_orderDTO> cookList = new ArrayList<>();
+            @RequestParam(name="rcp_original_file_name", required=false)
+            List<MultipartFile> multipartFile3,
 
-		for (int i = 0; i < cookOrderSteps.size(); i++) {
+            @RequestParam(name="cook_order_step", required=false)
+            List<Integer> cookOrderSteps,
 
-		    Cook_orderDTO cookDTO = new Cook_orderDTO();
+            @RequestParam(name="ingredient_bundle_order", required=false)
+            List<Integer> bundleOrders,
 
-		    // 요리 순서
-		    cookDTO.setCook_order_step(
-		        cookOrderSteps.get(i) == null ? 0 : cookOrderSteps.get(i)
-		    );
+            @RequestParam(name="bundle_index", required=false)
+            List<Integer> bundleIndexes,
 
-		    // 요리 설명 기본값 처리
-		    String description = cookDescriptions.get(i);
+            @RequestParam(name="tag_name", required=false)
+            String StringTagName) {
 
-		    cookDTO.setCook_description(
-		        description == null || description.trim().isEmpty()
-		            ? " "
-		            : description
-		    );
 
-		    // 요리 팁 기본값 처리
-		    String tip = orderTips.get(i);
+        System.out.println("컨트롤러 진입 성공");
 
-		    cookDTO.setOrder_tip(
-		        tip == null || tip.trim().isEmpty()
-		            ? " "
-		            : tip
-		    );
 
-		    // 타이머
-		    int h = parseTimer(timerH.get(i));
-		    int m = parseTimer(timerM.get(i));
-		    int s = parseTimer(timerS.get(i));
+        // ==========================================
+        // DTO 바인딩 오류 확인
+        // ==========================================
 
-		    int totalSeconds = h * 3600 + m * 60 + s;
+        if (bindingResult.hasErrors()) {
 
-		    cookDTO.setTimer(totalSeconds);
+            bindingResult.getFieldErrors().forEach(error -> {
 
-		    // 요리 사진
-		    MultipartFile multipartFile = null;
+                System.out.println("오류 필드 : " + error.getField());
+                System.out.println("전달된 값 : " + error.getRejectedValue());
+                System.out.println("오류 내용 : " + error.getDefaultMessage());
 
-		    if (multipartFile2 != null && i < multipartFile2.size()) {
-		        multipartFile = multipartFile2.get(i);
-		    }
+            });
 
-		    if (multipartFile != null && !multipartFile.isEmpty()) {
+            return Map.of("num", 0);
+        }
 
-		        try {
-		            byte[] bytes = multipartFile.getBytes();
 
-		            String originalFilename = multipartFile.getOriginalFilename();
+        // 문자열 리스트 가져오기
+        List<String> cookDescriptions = getParamList(request, "cook_description");
+        List<String> orderTips = getParamList(request, "order_tip");
 
-		            String newFileName = fileManager.doFileUpload(
-		                bytes,
-		                originalFilename,
-		                cookorderimageDir
-		            );
+        List<String> timerH = getParamList(request, "timerh");
+        List<String> timerM = getParamList(request, "timerm");
+        List<String> timerS = getParamList(request, "timers");
 
-		            cookDTO.setCook_original_filename(originalFilename);
-		            cookDTO.setCook_stored_filename(newFileName);
+        List<String> bundleNames = getParamList(request, "ingredient_bundle_name");
+        List<String> ingredientNames = getParamList(request, "ingredient_name");
+        List<String> quantities = getParamList(request, "quantity");
+        List<String> units = getParamList(request, "unit");
+        List<String> ingNotes = getParamList(request, "ing_note");
 
-		        } catch (Exception e) {
-		            e.printStackTrace();
-		        }
 
-		    } else {
-		        cookDTO.setCook_original_filename(" ");
-		        cookDTO.setCook_stored_filename(" ");
-		    }
+        // ==========================================
+        // 1. 레시피 대표 이미지
+        // ==========================================
 
-		    cookList.add(cookDTO);
-		}
+        if (multipartFile1 != null && !multipartFile1.isEmpty()) {
 
-		recipeDto.setCookOrderList(cookList);
-		
-		// 재료 DTO 저장
-		List<Ingredient_bundleDTO> bundleList = new ArrayList<>();
+            try {
 
-		for (int i = 0; i < bundleNames.size(); i++) {
+                byte[] bytes = multipartFile1.getBytes();
 
-		    Ingredient_bundleDTO bundle = new Ingredient_bundleDTO();
+                String originalFilename =
+                        multipartFile1.getOriginalFilename();
 
-		    bundle.setIngredient_bundle_name(bundleNames.get(i));
-		    bundle.setIngredient_bundle_order(bundleOrders.get(i));
+                String newFileName = fileManager.doFileUpload(
+                        bytes,
+                        originalFilename,
+                        recipeimageDir
+                );
 
-		    bundle.setIngredientDTOList(new ArrayList<>());
+                recipeDto.setR_imgname(newFileName);
+                recipeDto.setR_orgimgname(originalFilename);
 
-		    bundleList.add(bundle);
-		}
+            } catch (Exception e) {
 
-		for (int i = 0; i < ingredientNames.size(); i++) {
+                e.printStackTrace();
 
-		    IngredientDTO ingredient = new IngredientDTO();
+                return Map.of("num", 0);
+            }
+        }
 
-		    ingredient.setIngredient_name(ingredientNames.get(i));
-		    String quantity = quantities.get(i);
 
-		    ingredient.setQuantity(
-		        quantity == null || quantity.isBlank()
-		            ? 0
-		            : Integer.parseInt(quantity.trim())
-		    );
-		    ingredient.setUnit(units.get(i));
-		    ingredient.setIng_note(ingNotes.get(i));
+        // ==========================================
+        // 2. 요리 순서
+        // ==========================================
 
-		    int bundleIndex = bundleIndexes.get(i);
+        List<Cook_orderDTO> cookList = new ArrayList<>();
 
-		    bundleList.get(bundleIndex).getIngredientDTOList().add(ingredient);
-		}
+        for (int i = 0; i < getSafeSize(cookOrderSteps); i++) {
 
-		recipeDto.setIngredientBundleList(bundleList);
-		
-		// 요리 완성 사진
-		
-		List<Finished_imageDTO> finishedList = new ArrayList<>();
+            Cook_orderDTO cookDTO = new Cook_orderDTO();
 
-		if (multipartFile3 != null) {
 
-		    for (MultipartFile multipartFile : multipartFile3) {
+            // 요리 순서
+            Integer step = getSafeValue(cookOrderSteps, i);
 
-		        if (multipartFile != null && !multipartFile.isEmpty()) {
+            cookDTO.setCook_order_step(
+                    step == null ? i + 1 : step
+            );
 
-		            try {
-		                byte[] bytes = multipartFile.getBytes();
 
-		                String originalFilename = multipartFile.getOriginalFilename();
+            // 요리 설명
+            cookDTO.setCook_description(
+                    getSafeValue(cookDescriptions, i)
+            );
 
-		                String newFileName = fileManager.doFileUpload(
-		                    bytes,
-		                    originalFilename,
-		                    rcpfinishedimageDir
-		                );
 
-		                Finished_imageDTO finishedDTO = new Finished_imageDTO();
+            // 요리 팁
+            cookDTO.setOrder_tip(
+                    getSafeValue(orderTips, i)
+            );
 
-		                finishedDTO.setRcp_original_file_name(originalFilename);
-		                finishedDTO.setRcp_stored_file_name(newFileName);
 
-		                finishedList.add(finishedDTO);
+            // 타이머
+            int h = parseTimer(getSafeValue(timerH, i));
+            int m = parseTimer(getSafeValue(timerM, i));
+            int s = parseTimer(getSafeValue(timerS, i));
 
-		            } catch (Exception e) {
-		                e.printStackTrace();
-		            }
-		        }
-		    }
-		}
+            int totalSeconds = h * 3600 + m * 60 + s;
 
-		recipeDto.setFinishedImageList(finishedList);
-		
-		List<String> tag_name = new ArrayList<>();
+            cookDTO.setTimer(totalSeconds);
 
-		if (StringTagName != null && !StringTagName.isBlank()) {
-		    tag_name = Arrays.stream(StringTagName.split("#"))
-		            .map(String::trim)
-		            .filter(tag -> !tag.isBlank())
-		            .toList();
-		}
 
-		// 태그가 없으면 공백 하나 저장
-		if (tag_name.isEmpty()) {
-		    tag_name.add(" ");
-		}
+            // 요리 순서 사진
+            MultipartFile multipartFile =
+                    getSafeValue(multipartFile2, i);
 
-		recipeDto.setTagList(tag_name);
-		
-		int n = service.recipeRegister(recipeDto);
-    	
-    	Map<String, Integer> map = new HashMap<>();
-    	map.put("num", n);
-    	
-		return map;
-    }// end of public String recipeRegister() {
-	
+            if (multipartFile != null && !multipartFile.isEmpty()) {
+
+                try {
+
+                    byte[] bytes = multipartFile.getBytes();
+
+                    String originalFilename =
+                            multipartFile.getOriginalFilename();
+
+                    String newFileName = fileManager.doFileUpload(
+                            bytes,
+                            originalFilename,
+                            cookorderimageDir
+                    );
+
+                    cookDTO.setCook_original_filename(originalFilename);
+                    cookDTO.setCook_stored_filename(newFileName);
+
+                } catch (Exception e) {
+
+                    e.printStackTrace();
+
+                    return Map.of("num", 0);
+                }
+
+            } else {
+
+                // Mapper에서 NVL로 처리
+                cookDTO.setCook_original_filename(null);
+                cookDTO.setCook_stored_filename(null);
+            }
+
+            cookList.add(cookDTO);
+        }
+
+        recipeDto.setCookOrderList(cookList);
+
+
+        // ==========================================
+        // 3. 재료 꾸러미
+        // ==========================================
+
+        List<Ingredient_bundleDTO> bundleList = new ArrayList<>();
+
+        for (int i = 0; i < getSafeSize(bundleOrders); i++) {
+
+            Ingredient_bundleDTO bundle = new Ingredient_bundleDTO();
+
+
+            // 재료 꾸러미명
+            bundle.setIngredient_bundle_name(
+                    getSafeValue(bundleNames, i)
+            );
+
+
+            // 재료 꾸러미 순서
+            Integer order = getSafeValue(bundleOrders, i);
+
+            bundle.setIngredient_bundle_order(
+                    order == null ? i + 1 : order
+            );
+
+
+            // 재료 리스트 초기화
+            bundle.setIngredientDTOList(new ArrayList<>());
+
+            bundleList.add(bundle);
+        }
+
+
+        // ==========================================
+        // 4. 재료 등록
+        // ==========================================
+
+        for (int i = 0; i < getSafeSize(bundleIndexes); i++) {
+
+            IngredientDTO ingredient = new IngredientDTO();
+
+
+            // 재료명
+            ingredient.setIngredient_name(
+                    getSafeValue(ingredientNames, i)
+            );
+
+
+            // 수량
+            String quantity = getSafeValue(quantities, i);
+
+            ingredient.setQuantity(
+                    quantity == null || quantity.isBlank()
+                            ? 0
+                            : Integer.parseInt(quantity.trim())
+            );
+
+
+            // 단위
+            ingredient.setUnit(
+                    getSafeValue(units, i)
+            );
+
+
+            // 비고
+            ingredient.setIng_note(
+                    getSafeValue(ingNotes, i)
+            );
+
+
+            // 재료가 속한 꾸러미 인덱스
+            Integer bundleIndex = getSafeValue(bundleIndexes, i);
+
+
+            // 인덱스 오류 방지
+            if (bundleIndex != null
+                    && bundleIndex >= 0
+                    && bundleIndex < bundleList.size()) {
+
+                // 재료 순서 설정
+                ingredient.setIngredient_order(
+                    bundleList.get(bundleIndex)
+                              .getIngredientDTOList()
+                              .size() + 1
+                );
+
+                // 재료 꾸러미에 재료 추가
+                bundleList.get(bundleIndex)
+                          .getIngredientDTOList()
+                          .add(ingredient);
+
+            } else {
+
+                System.out.println(
+                    "잘못된 재료 꾸러미 인덱스 : " + bundleIndex
+                );
+
+                return Map.of("num", 0);
+            }
+        }
+
+        recipeDto.setIngredientBundleList(bundleList);
+
+
+        // ==========================================
+        // 5. 요리 완성 사진
+        // ==========================================
+
+        List<Finished_imageDTO> finishedList = new ArrayList<>();
+
+        if (multipartFile3 != null) {
+
+            for (MultipartFile multipartFile : multipartFile3) {
+
+                if (multipartFile != null && !multipartFile.isEmpty()) {
+
+                    try {
+
+                        byte[] bytes = multipartFile.getBytes();
+
+                        String originalFilename =
+                                multipartFile.getOriginalFilename();
+
+                        String newFileName = fileManager.doFileUpload(
+                                bytes,
+                                originalFilename,
+                                rcpfinishedimageDir
+                        );
+
+                        Finished_imageDTO finishedDTO =
+                                new Finished_imageDTO();
+
+                        finishedDTO.setRcp_original_file_name(
+                                originalFilename
+                        );
+
+                        finishedDTO.setRcp_stored_file_name(
+                                newFileName
+                        );
+
+                        finishedList.add(finishedDTO);
+
+                    } catch (Exception e) {
+
+                        e.printStackTrace();
+
+                        return Map.of("num", 0);
+                    }
+                }
+            }
+        }
+
+        recipeDto.setFinishedImageList(finishedList);
+
+
+        // ==========================================
+        // 6. 태그 등록
+        // ==========================================
+
+        List<String> tag_name = new ArrayList<>();
+
+        if (StringTagName != null && !StringTagName.isBlank()) {
+
+            tag_name = Arrays.stream(StringTagName.split("#"))
+                    .map(String::trim)
+                    .filter(tag -> !tag.isBlank())
+                    .toList();
+        }
+
+        recipeDto.setTagList(tag_name);
+
+
+        // ==========================================
+        // 7. 데이터 확인
+        // ==========================================
+
+        System.out.println("요리 순서 개수 : " + cookList.size());
+        System.out.println("재료 꾸러미 개수 : " + bundleList.size());
+        System.out.println("완성 사진 개수 : " + finishedList.size());
+        System.out.println("태그 개수 : " + tag_name.size());
+
+
+        // ==========================================
+        // 8. Service 호출
+        // ==========================================
+
+        System.out.println("Service 호출 직전");
+        
+        int n = service.recipeRegister(recipeDto);
+        
+        System.out.println("Service 호출 완료");
+        System.out.println("등록 결과 : " + n);
+
+        return Map.of("num", n);
+    }
 }

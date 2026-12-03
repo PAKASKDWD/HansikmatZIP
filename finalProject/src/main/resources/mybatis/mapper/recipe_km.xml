@@ -10,57 +10,86 @@
 	               order="BEFORE">
 	        SELECT seq_recipeseq.NEXTVAL FROM dual
 	    </selectKey>
-	    <if test="r_orgimgname != null">
 			insert into tbl_recipe (recipeseq, fk_userseq, r_subject, r_orgimgname, r_imgname, r_intro, r_url, r_time, r_level, people, paid_check, tip_caution, situation_ca, type_ca, main_ca, recipe_ca, view_check)
-			values (#{recipeseq},1,#{r_subject},#{r_orgimgname, jdbcType=VARCHAR},#{r_imgname, jdbcType=VARCHAR}, #{r_intro}, #{r_url}, #{r_time}, #{r_level}, #{people}, #{paid_check}, #{tip_caution}, #{situation_ca}, #{type_ca}, #{main_ca}, #{recipe_ca}, #{view_check})
-		</if>
-		<if test="r_orgimgname == null">
-			insert into tbl_recipe (recipeseq, fk_userseq, r_subject, r_orgimgname, r_imgname, r_intro, r_url, r_time, r_level, people, paid_check, tip_caution, situation_ca, type_ca, main_ca, recipe_ca, view_check)
-			values (#{recipeseq},1,#{r_subject},'사진안들어감','사진안들어감', #{r_intro}, #{r_url}, #{r_time}, #{r_level}, #{people}, #{paid_check}, #{tip_caution}, #{situation_ca}, #{type_ca}, #{main_ca}, #{recipe_ca}, #{view_check})
-		</if>
+			VALUES (
+			        #{recipeseq},
+			        1,
+			        #{r_subject},
+			        NVL(#{r_orgimgname, jdbcType=VARCHAR}, '사진안들어감'),
+			        NVL(#{r_imgname, jdbcType=VARCHAR}, '사진안들어감'),
+			        NVL(#{r_intro, jdbcType=VARCHAR}, ' '),
+			        NVL(#{r_url, jdbcType=VARCHAR}, ' '),
+			        NVL(#{r_time, jdbcType=VARCHAR}, '5분이내'),
+			        NVL(#{r_level, jdbcType=VARCHAR}, '요린이'),
+			        NVL(#{people, jdbcType=VARCHAR}, '1인분'),
+			        #{paid_check},
+			        NVL(#{tip_caution, jdbcType=VARCHAR}, ' '),
+			        NVL(#{situation_ca, jdbcType=VARCHAR}, ' '),
+			        NVL(#{type_ca, jdbcType=VARCHAR}, ' '),
+			        NVL(#{main_ca, jdbcType=VARCHAR}, ' '),
+			        NVL(#{recipe_ca, jdbcType=VARCHAR}, ' '),
+			        #{view_check}
+			    )
 	</insert>
 	
 	
 	<insert id="insertTag" parameterType="RecipeDTO1">
-	    INSERT INTO tbl_recipe_tag
-	    (tag_name, fk_recipeseq)
-	    VALUES
-	    <foreach collection="tagList" item="tag" separator=",">
-	        (#{tag}, #{recipeseq})
-	    </foreach>
-	</insert>
-	
-	
-	<insert id="insertCookOrder" parameterType="RecipeDTO1">
 
 	    INSERT ALL
 	
-	    <foreach collection="cookOrderList" item="cook">
+	    <foreach collection="tagList" item="tag">
 	
-	        INTO tbl_cook_order (
-	            cook_orderseq,
-	            fk_recipeseq,
-	            cook_order_step,
-	            cook_description,
-	            cook_original_filename,
-	            cook_stored_filename,
-	            order_tip,
-	            timer
+	        INTO tbl_recipe_tag (
+	            tag_name,
+	            fk_recipeseq
 	        )
 	        VALUES (
-	            seq_cook_orderseq.NEXTVAL,
-	            #{recipeseq},
-	            #{cook.cook_order_step},
-	            #{cook.cook_description},
-	            #{cook.cook_original_filename, jdbcType=VARCHAR},
-	            #{cook.cook_stored_filename, jdbcType=VARCHAR},
-	            #{cook.order_tip},
-	            #{cook.timer}
+	            #{tag},
+	            #{recipeseq}
 	        )
 	
 	    </foreach>
 	
 	    SELECT 1 FROM dual
+	
+	</insert>
+	
+	
+	<insert id="insertCookOrder" parameterType="RecipeDTO1">
+
+	    INSERT INTO tbl_cook_order (
+	        cook_orderseq,
+	        fk_recipeseq,
+	        cook_order_step,
+	        cook_description,
+	        cook_original_filename,
+	        cook_stored_filename,
+	        order_tip,
+	        timer
+	    )
+	
+	    SELECT
+	        seq_cook_orderseq.NEXTVAL,
+	        t.*
+	    FROM (
+	
+	        <foreach collection="cookOrderList"
+	                 item="cook"
+	                 separator=" UNION ALL ">
+	
+	            SELECT
+	                #{recipeseq},
+	                #{cook.cook_order_step},
+	                NVL(#{cook.cook_description, jdbcType=VARCHAR}, ' '),
+	                NVL(#{cook.cook_original_filename, jdbcType=VARCHAR}, ' '),
+	                NVL(#{cook.cook_stored_filename, jdbcType=VARCHAR}, ' '),
+	                NVL(#{cook.order_tip, jdbcType=VARCHAR}, ' '),
+	                NVL(#{cook.timer, jdbcType=INTEGER}, 0)
+	            FROM dual
+	
+	        </foreach>
+	
+	    ) t
 	
 	</insert>
 	
@@ -82,7 +111,7 @@
 	    VALUES (
 	        #{ingredient_bundleseq},
 	        #{fk_recipeseq},
-	        #{ingredient_bundle_name},
+	        NVL(#{ingredient_bundle_name, jdbcType=VARCHAR}, ' '),
 	        #{ingredient_bundle_order}
 	    )
 	
@@ -97,41 +126,48 @@
 	        ingredient_name,
 	        quantity,
 	        unit,
-	        ing_note
+	        ing_note,
+	        ingredient_order
 	    )
 	    VALUES (
 	        seq_ingredientseq.NEXTVAL,
 	        #{fk_ingredient_bundleseq},
-	        #{ingredient_name},
-	        #{quantity},
-	        #{unit},
-	        #{ing_note}
+	        NVL(#{ingredient_name, jdbcType=VARCHAR}, ' '),
+	        NVL(#{quantity, jdbcType=INTEGER}, 0),
+	        NVL(#{unit, jdbcType=VARCHAR}, ' '),
+	        NVL(#{ing_note, jdbcType=VARCHAR}, ' '),
+	        #{ingredient_order, jdbcType=INTEGER}
 	    )
 	
 	</insert>
 	
 	<insert id="insertFinishedImage" parameterType="RecipeDTO1">
 
-	    INSERT ALL
+	    INSERT INTO tbl_finished_image (
+	        finished_imageseq,
+	        fk_recipeseq,
+	        rcp_original_file_name,
+	        rcp_stored_file_name
+	    )
 	
-	    <foreach collection="finishedImageList" item="fimg">
+	    SELECT
+	        seq_finished_imageseq.NEXTVAL,
+	        t.*
+	    FROM (
 	
-	        INTO tbl_finished_image (
-				finished_image_seq,
-				fk_recipe_seq,
-				rcp_original_file_name,
-				rcp_stored_file_name
-	        )
-	        VALUES (
-	            seq_finished_imageseq.nextval,
-	            #{recipeseq},
-	            #{fimg.rcp_original_file_name, jdbcType=VARCHAR},
-	            #{rcp_stored_file_name, jdbcType=VARCHAR}
-	        )
+	        <foreach collection="finishedImageList"
+	                 item="fimg"
+	                 separator=" UNION ALL ">
 	
-	    </foreach>
+	            SELECT
+	                #{recipeseq},
+	                NVL(#{fimg.rcp_original_file_name, jdbcType=VARCHAR}, ' '),
+	                NVL(#{fimg.rcp_stored_file_name, jdbcType=VARCHAR}, ' ')
+	            FROM dual
 	
-	    SELECT 1 FROM dual
+	        </foreach>
+	
+	    ) t
 	
 	</insert>
 	
