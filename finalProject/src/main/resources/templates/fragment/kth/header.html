@@ -7,6 +7,12 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
 <meta charset="UTF-8">
 <title>Insert title here</title>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+/*]]>*/
+</script>
+
 </head>
 <body>
 
@@ -36,10 +42,14 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
         <div class="header-icons">
 
 			<a sec:authorize="isAuthenticated()"
-			   href="#" class="icon-circle bell" aria-label="알림">
+			   th:href="@{/notice/notice_list}" class="icon-circle bell position-relative" aria-label="알림">
 			    <i class="fa-solid fa-bell"></i>
+			    
+			    <!-- 신규 알림 있을 때만 렌더링하거나 d-none 클래스 제거 -->
+			    <span id="noti-dot" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle">
+			        <span class="visually-hidden">New alerts</span>
+			    </span>
 			</a>
-           
 		    
 			<a sec:authorize="isAuthenticated()"
 			   href="#" id="mypageDropdown" class="icon-circle user"
