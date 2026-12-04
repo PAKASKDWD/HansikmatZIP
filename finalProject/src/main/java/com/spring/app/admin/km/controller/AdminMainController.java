@@ -180,10 +180,15 @@ public class AdminMainController {
 	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
     @PutMapping("recipeReveal") 
 	@ResponseBody
-	public Map<String,Integer> recipeReveal(@RequestParam(name="recipeseq") String recipeseq){
+	public Map<String,Integer> recipeReveal(@RequestParam(name="recipeseq") String recipeseq,
+											@RequestParam(name="fk_userseq") String fk_userseq){
+		
+		Map<String,String> map = new HashMap<>();
+		map.put("recipeseq", recipeseq);
+		map.put("fk_userseq", fk_userseq);
 		
 		// 승인시
-		int n = service.recipeReveal(recipeseq);
+		int n = service.recipeReveal(map);
 		
 		Map<String,Integer> paraMap = new HashMap<>();
 		
@@ -192,6 +197,30 @@ public class AdminMainController {
 		}
 		return paraMap;
 	}
+	
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+    @PutMapping("recipeRejectReveal") 
+	@ResponseBody
+	public Map<String,Integer> recipeRejectReveal(@RequestParam(name="recipeseq") String recipeseq,
+												  @RequestParam(name="fk_userseq") String fk_userseq,
+												  @RequestParam(name="rejectReason") String rejectReason){
+		
+		Map<String,String> map = new HashMap<>();
+		map.put("recipeseq", recipeseq);
+		map.put("fk_userseq", fk_userseq);
+		map.put("rejectReason", rejectReason);
+		
+		// 반려시
+		int n = service.recipeRejectReveal(map);
+		
+		Map<String,Integer> paraMap = new HashMap<>();
+		
+		if(n == 1) {
+			paraMap.put("n", 1);
+		}
+		return paraMap;
+	}
+	
 	
 	
 	

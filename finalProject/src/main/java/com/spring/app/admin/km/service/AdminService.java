@@ -27,7 +27,13 @@ public interface AdminService {
 	int getTotalCount();
 
 	// 승인시
-	int recipeReveal(String recipeseq);
+	int recipeReveal(Map<String, String> map);
+
+	// 반려시
+	int recipeRejectReveal(Map<String, String> map);
+
+	
+	
 
 
 }

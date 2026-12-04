@@ -30,6 +30,21 @@ public interface AdminDAO {
 	int getTotalCount();
 
 	// 승인시
-	int recipeReveal(String recipeseq);
+	int recipeReveal(Map<String,String> map);
+
+	// reveal 테이블에 추가
+	int insertReveal(Map<String, String> map);
+
+	// 알림 테이블에 추가
+	int insertnotice(Map<String, String> map);
+
+	// 반려시
+	int recipeRejectReveal(Map<String, String> map);
+
+	// 반려시 reveal 테이블에 추가
+	int insertRejectReveal(Map<String, String> map);
+
+	// 반려시 알림 테이블에 추가
+	int insertRejectnotice(Map<String, String> map);
 	
 }

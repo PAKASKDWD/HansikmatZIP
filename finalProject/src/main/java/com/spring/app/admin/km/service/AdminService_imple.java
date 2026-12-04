@@ -71,18 +71,47 @@ public class AdminService_imple implements AdminService {
 	// 승인시
 	@Override
 	@Transactional
-	public int recipeReveal(String recipeseq) {
-		
+	public int recipeReveal(Map<String, String> map) {
+
 		// 1. 레시피 테이블 update 해주기
+		int n1 = adminDao.recipeReveal(map);
 		
 		// 2. 검수 테이블에 추가해주기
+		int n2 = adminDao.insertReveal(map);
 		
 		// 3. 알림 테이블에 추가해주기
+		int n3 = adminDao.insertnotice(map);
+		// 4. 실패시 롤백
+		if (n1 == 0 || n2 == 0 || n3 == 0) {
+			
+			throw new RuntimeException("레시피 등록 중 오류 발생");
+		}
 		
-		
-		return adminDao.recipeReveal(recipeseq);
+		return 1;
 	}
 	
+	// 반려시
+	@Override
+	@Transactional
+	public int recipeRejectReveal(Map<String, String> map) {
+
+		// 1. 레시피 테이블 update 해주기
+		int n1 = adminDao.recipeRejectReveal(map);
+		
+		// 2. 검수 테이블에 추가해주기
+		int n2 = adminDao.insertRejectReveal(map);
+		
+		// 3. 알림 테이블에 추가해주기
+		int n3 = adminDao.insertRejectnotice(map);
+		
+		// 4. 실패시 롤백
+		if (n1 == 0 || n2 == 0 || n3 == 0) {
+			
+			throw new RuntimeException("레시피 등록 중 오류 발생");
+		}
+		
+		return 1;
+	}
 	
 	
 	

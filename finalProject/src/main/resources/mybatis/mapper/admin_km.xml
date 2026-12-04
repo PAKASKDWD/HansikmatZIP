@@ -77,10 +77,35 @@
 		where view_check = '검수대기'
 	</select>
 	
-	<update id="recipeReveal" parameterType="String">
+	<update id="recipeReveal" parameterType="HashMap">
 		update tbl_recipe set view_check = '공개'
 		where recipeseq = #{recipeseq}
 	</update>
+	
+	<insert id="insertReveal" parameterType="HashMap">
+		insert into tbl_recipe_reveal_status (inspectionseq, fk_recipeseq, inspection_status, inspection_processed_at)
+		values(seq_inspectionseq.nextval, #{recipeseq}, '승인', sysdate)
+	</insert>
+	
+	<insert id="insertnotice" parameterType="HashMap">
+		insert into tbl_notice (noticeseq, fk_userseq, notice_contents, fk_recipeseq)
+		values(seq_noticeseq.nextval, #{fk_userseq}, '레시피가 승인되었습니다.', #{recipeseq})
+	</insert>
+	
+	<update id="recipeRejectReveal" parameterType="HashMap">
+		update tbl_recipe set view_check = '임시저장'
+		where recipeseq = #{recipeseq}
+	</update>
+	
+	<insert id="insertRejectReveal" parameterType="HashMap">
+		insert into tbl_recipe_reveal_status (inspectionseq, fk_recipeseq, reject_reason, inspection_status, inspection_processed_at)
+		values(seq_inspectionseq.nextval, #{recipeseq}, #{rejectReason} ,'반려', sysdate)
+	</insert>
+	
+	<insert id="insertRejectnotice">
+		insert into tbl_notice (noticeseq, fk_userseq, notice_contents, fk_recipeseq)
+		values(seq_noticeseq.nextval, #{fk_userseq}, '레시피가 반려되었습니다. 반려 사유 : ' || #{rejectReason}, #{recipeseq})
+	</insert>
 
 </mapper>
 
