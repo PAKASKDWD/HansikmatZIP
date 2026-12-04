@@ -1,0 +1,17 @@
+@charset "UTF-8";
+
+*{
+	margin:0;
+	padding:0;
+}
+
+a {
+	text-decoration:none;
+	
+}
+
+.academyWrap {	
+	border:1px solid #efefef;
+	padding-bottom:190px !important;
+	background: #ffffff url('/hansikmatzip/images/yukmg/academy-background.png') no-repeat bottom right / 200px 200px;
+}
