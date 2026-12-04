@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
-import com.spring.app.kimkc.entity.Recipe;
 import com.spring.app.member.kth.domain.CustomUserDetails_kth;
 import com.spring.app.recipe.kimkc.domain.CookOrderDTO;
 import com.spring.app.recipe.kimkc.domain.FinishedImageDTO;
@@ -24,6 +23,7 @@ import com.spring.app.recipe.kimkc.domain.RecipeCommentDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeReviewDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeTagDTO;
+import com.spring.app.recipe.kimkc.domain.ScrapFolderDTO;
 import com.spring.app.recipe.kimkc.service.RecipesService;
 
 import lombok.RequiredArgsConstructor;
@@ -157,6 +157,77 @@ public class RecipesController {
 	}
 	
 	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	// =============================================================================================
+	
+	// 내 스크랩 폴더 목록 조회
+	@PreAuthorize("isAuthenticated()")
+	@GetMapping("scrap/folders")
+	@ResponseBody
+	public List<ScrapFolderDTO> getScrapFolders(@AuthenticationPrincipal CustomUserDetails_kth loginuser,
+	                                                 @RequestParam("recipeseq") String recipeseq) {
+	    Map<String, String> paraMap = new HashMap<>();
+	    paraMap.put("userseq", String.valueOf(loginuser.getUserseq()));
+	    paraMap.put("recipeseq", recipeseq);
+	    return recipesService.getScrapFolderList(paraMap);
+	}
+	
+	// =============================================================================================
+	
+	
+	// 스크랩 폴더에 레시피 담기 / 빼기
+	@PreAuthorize("isAuthenticated()")
+	@PostMapping("scrap/toggle")
+	@ResponseBody
+	public String toggleRecipeScrap(@AuthenticationPrincipal CustomUserDetails_kth loginuser,
+                                 	@RequestParam("recipeseq") String recipeseq,
+                                 	@RequestParam("folderseq") String folderseq) {
+		
+		Map<String, String> paraMap = new HashMap<>();
+	    paraMap.put("userseq", String.valueOf(loginuser.getUserseq()));
+	    paraMap.put("recipeseq", recipeseq);
+	    paraMap.put("folderseq", folderseq);
+	    
+	    // added 또는 removed
+	    return recipesService.toggleRecipeScrap(paraMap);
+		 
+	}
+	
+	
+	// =============================================================================================
+	
+	// 스크랩 폴더 생성하기
+	@PreAuthorize("isAuthenticated()")
+	@PostMapping("scrap/folder/add")
+	@ResponseBody
+	public String createFolder(@AuthenticationPrincipal CustomUserDetails_kth loginuser,
+         						@RequestParam("folderName") String folderName) {
+		
+		Map<String, String> paraMap = new HashMap<>();
+	    paraMap.put("userseq", String.valueOf(loginuser.getUserseq()));
+	    paraMap.put("folderName", folderName);
+		
+	    return recipesService.createFolder(paraMap);
+	}
+	
+	// =============================================================================================
+	
+	// 스크랩 폴더 삭제하기
+	@PreAuthorize("isAuthenticated()")
+	@PostMapping("scrap/folder/delete")
+	@ResponseBody
+	public String deleteFolder(@RequestParam("folderseq") String folderseq) {
+		// TODO
+		return "";
+	}
 	
 	
 }

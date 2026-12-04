@@ -19,6 +19,7 @@ import com.spring.app.recipe.kimkc.domain.RecipeCommentDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeReviewDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeTagDTO;
+import com.spring.app.recipe.kimkc.domain.ScrapFolderDTO;
 import com.spring.app.recipe.kimkc.model.RecipesDAO;
 
 import lombok.RequiredArgsConstructor;
@@ -163,6 +164,56 @@ public class RecipesService_imple implements RecipesService{
 		else
 			return recipesDao.writeNote(paraMap);
 			
+	}
+
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	// 내 스크랩 폴더 목록 조회
+	@Override
+	public List<ScrapFolderDTO> getScrapFolderList(Map<String, String> paraMap) {
+		List<ScrapFolderDTO> folderList = recipesDao.getScrapFolderList(paraMap);
+		return folderList;
+	}
+
+
+	// 스크랩 폴더에 레시피 담기 / 빼기
+	@Override
+	public String toggleRecipeScrap(Map<String, String> paraMap) {
+
+		// 해당 폴더에 이미 현재 레시피가 담겨있는지 검사
+		int isScrapped = recipesDao.getIsScrapped(paraMap);
+		
+		if(isScrapped == 1) {
+			recipesDao.deleteFromFolder(paraMap);
+			return "removed";
+		}
+		else {
+			recipesDao.insertIntoFolder(paraMap);
+			return "added";
+		}
+	}
+
+
+	// 스크래 폴더 생성하기
+	@Override
+	public String createFolder(Map<String, String> paraMap) {
+		int n = recipesDao.createFolder(paraMap);
+		if(n == 1) {
+			return "success";
+		}
+		else {
+			return "error";
+		}
+		
 	}
 
 }

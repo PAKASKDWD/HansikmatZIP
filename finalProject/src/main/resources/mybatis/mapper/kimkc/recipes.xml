@@ -167,5 +167,67 @@
 		AND fk_recipeseq = TO_NUMBER(#{recipeseq})
 	</update>
 	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+		
+	
+	
+	<!-- 내 스크랩 폴더 목록 조회하기 -->
+	<select id="getScrapFolderList" parameterType="HashMap" resultType="kkc_ScrapFolderDTO">
+		SELECT 
+	        A.folderseq ,
+	        A.folder_name ,
+	        (SELECT COUNT(*) FROM tbl_scrap_recipe WHERE fk_folderseq = A.folderseq) AS "recipecount",
+	        CASE WHEN B.fk_recipeseq IS NOT NULL THEN 1 ELSE 0 END AS "isscrapped"
+	    	FROM tbl_scrap_folder A
+	    	LEFT JOIN tbl_scrap_recipe B
+	           	ON A.folderseq = B.fk_folderseq
+	          	AND B.fk_recipeseq = TO_NUMBER(#{recipeseq})
+    	WHERE A.fk_userseq = TO_NUMBER(#{userseq})
+    	ORDER BY A.folderseq ASC
+	</select>
+	
+	
+	<!-- 해당 폴더에 이미 현재 레시피가 담겨있는지 검사 -->
+	<select id="getIsScrapped" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*) FROM tbl_scrap_recipe 
+		WHERE fk_folderseq = TO_NUMBER(#{folderseq}) AND fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	<!-- 폴더에 레시피 삭제하기 -->
+	<delete id="deleteFromFolder" parameterType="HashMap">
+		DELETE FROM tbl_scrap_recipe
+	    WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	    AND fk_folderseq = TO_NUMBER(#{folderseq})
+	</delete>
+	<!-- 폴더에 레시피 추가하기 -->
+	<insert id="insertIntoFolder" parameterType="HashMap">
+		INSERT INTO tbl_scrap_recipe (fk_recipeseq, fk_folderseq)
+    	VALUES ( TO_NUMBER(#{recipeseq}), TO_NUMBER(#{folderseq}) )
+	</insert>
+	
+	
+	<!-- 스크랩 폴더 생성하기 -->
+	<insert id="createFolder" parameterType="HashMap">
+		INSERT INTO tbl_scrap_folder(folderseq, fk_userseq, folder_name)
+		values(seq_folderseq.NEXTVAL, TO_NUMBER(#{userseq}), #{folderName})
+	</insert>
+	
+	
+	
 </mapper>
 

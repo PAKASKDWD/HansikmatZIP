@@ -10,6 +10,7 @@ import com.spring.app.recipe.kimkc.domain.RecipeCommentDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeReviewDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeTagDTO;
+import com.spring.app.recipe.kimkc.domain.ScrapFolderDTO;
 
 public interface RecipesService {
 
@@ -42,5 +43,16 @@ public interface RecipesService {
 
 	// 레시피 노트 수정/작성 하기
 	int writeNote(Map<String, String> paraMap);
+
+	
+	
+	// 내 스크랩 폴더 목록 조회
+	List<ScrapFolderDTO> getScrapFolderList(Map<String, String> paraMap);
+
+	// 스크랩 폴더에 레시피 담기 / 빼기
+	String toggleRecipeScrap(Map<String, String> paraMap);
+
+	// 스크랩 폴더 생성하기
+	String createFolder(Map<String, String> paraMap);
 
 }

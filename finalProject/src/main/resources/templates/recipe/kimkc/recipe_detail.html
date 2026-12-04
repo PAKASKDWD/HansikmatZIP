@@ -20,24 +20,42 @@
 	
 	const ctxPath = /*[[@{/}]]*/ '/';
     const recipeseq = /*[[${recipe.recipeseq}]]*/ '';
+    
+	// csrf
+    const csrftoken = $("meta[name='_csrf']").attr("content");
+    const header = $("meta[name='_csrf_header']").attr("content");
 
 	// 로그인 회원번호 (비로그인 시 null)
 	let loginUserSeq = /*[[${#authentication.principal != 'anonymousUser' ? #authentication.principal.userseq : null}]]*/ null;
 	
+	let jwt = null;
+	
     $(function(){
+    	
+    	jwt = func_getJwt();
     	
     	// 세션이 만료되어 null이라면 localStorage의 jwt 객체에서 userseq 직접 추출
     	if (!loginUserSeq) {
-        	const jwt = func_getJwt();
         	if (jwt && jwt.accessToken && jwt.userseq) {
             	loginUserSeq = jwt.userseq;
        		}
     	}
-    	
-    	// csrf
-   	    const csrftoken = $("meta[name='_csrf']").attr("content");
-        const header = $("meta[name='_csrf_header']").attr("content");
+
       
+     	// < , > 변경하는 메소드
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;')
+                      .replace(/</g, '&lt;')
+                      .replace(/>/g, '&gt;')
+                      .replace(/"/g, '&quot;');
+        } 
+        
+        
+        
+        
+        
+        
         
         
     	
@@ -294,14 +312,7 @@
             $('#commentWriteWrap').removeClass('d-none');
         }
      	
-     	// < , > 변경하는 메소드
-        function escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/&/g, '&amp;')
-                      .replace(/</g, '&lt;')
-                      .replace(/>/g, '&gt;')
-                      .replace(/"/g, '&quot;');
-        } 
+     	
      	
      	// =====================================================================================================
 		
@@ -421,11 +432,213 @@
    	        return;
    	    }
    	    
-		
-   	 	const scrapModal = new bootstrap.Modal(document.getElementById('scrapModal'));
-  		scrapModal.show();
-		
+		// 스크랩 폴더 불러오기
+   	 	loadScrapFolderList();
+   	 	bootstrap.Modal.getOrCreateInstance(document.getElementById('scrapModal')).show();
+		//const scrapModal = new bootstrap.Modal(document.getElementById('scrapModal'));
+  		//scrapModal.show();
+  		
 	}
+	
+	
+	// 내 스크랩 폴더 목록 불러오기
+	function loadScrapFolderList() {
+		const jwt = func_getJwt();
+		
+	    $.ajax({
+	        url: ctxPath + 'kimkc/recipe/scrap/folders',
+	        method: 'get',
+	        headers: {
+                "Authorization": jwt.grantType + " " + jwt.accessToken
+            },
+	        data: { recipeseq: recipeseq },
+	        dataType: 'json',
+	        success: function(list) {
+	            let html = '';
+	            let isAnyScrapped = false;
+
+	            if (!list || list.length === 0) {
+	                html = '<div class="text-center text-muted py-4 small">생성된 폴더가 없습니다. 위에서 새 폴더를 만들어보세요!</div>';
+	            } else {
+	                $.each(list, function(idx, folder) {
+	                    const scrapped = Number(folder.isscrapped) === 1;
+	                    if (scrapped) isAnyScrapped = true;
+
+	                    const checkIcon = scrapped
+	                        ? '<i class="bi bi-check-square-fill text-success fs-5"></i>'
+	                        : '<i class="bi bi-square text-secondary fs-5"></i>';
+
+	                    html += `
+	                        <div class="list-group-item d-flex justify-content-between align-items-center px-1 py-2">
+	                            <!-- 폴더 클릭 영역 (스크랩 담기 / 빼기) -->
+	                            <div class="d-flex align-items-center gap-3 cursor-pointer flex-grow-1"
+	                                 onclick="toggleRecipeScrap(${folder.folderseq})">
+	                                ${checkIcon}
+	                                <div>
+	                                    <div class="fw-semibold small">${escapeHtml(folder.folder_name)}</div>
+	                                    <div class="text-muted" style="font-size: 0.75rem;">레시피 ${folder.recipecount}개</div>
+	                                </div>
+	                            </div>
+
+	                            <!-- 폴더명 수정 / 삭제 버튼 -->
+	                            <div class="d-flex gap-1">
+	                                <button type="button" class="btn btn-sm btn-light text-secondary"
+	                                        onclick="editScrapFolder(${folder.folderseq}, '${escapeHtml(folder.folder_name)}')"
+	                                        title="폴더명 수정">
+	                                    <i class="bi bi-pencil"></i>
+	                                </button>
+	                                <button type="button" class="btn btn-sm btn-light text-danger"
+	                                        onclick="deleteScrapFolder(${folder.folderseq}, '${escapeHtml(folder.folder_name)}')"
+	                                        title="폴더 삭제">
+	                                    <i class="bi bi-trash"></i>
+	                                </button>
+	                            </div>
+	                        </div>
+	                    `;
+	                });
+	            }
+
+	            $('#scrapFolderList').html(html);
+
+	     
+	        }, 
+	        error: function(xhr) {
+	            console.error("폴더 목록 조회 실패:", xhr.status, xhr.responseText);
+	            alert("스크랩 폴더를 불러오지 못했습니다.");
+	        }
+	    });
+	    
+	    
+	    
+	    
+	    
+	    
+	    function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;')
+                      .replace(/</g, '&lt;')
+                      .replace(/>/g, '&gt;')
+                      .replace(/"/g, '&quot;');
+        } 
+	    
+	}
+	
+	
+	
+	// 폴더 클릭 시 해당 폴더에 레시피 스크랩 담기 / 빼기
+	function toggleRecipeScrap(folderseq) {
+		const jwt = func_getJwt();
+		
+	    $.ajax({
+	    	beforeSend: function(xhr) {  
+			   	xhr.setRequestHeader(header, csrftoken);
+			   	// 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
+         	},
+	        url: ctxPath + 'kimkc/recipe/scrap/toggle',
+	        method: 'post',
+	        headers: {
+                "Authorization": jwt.grantType + " " + jwt.accessToken
+            },	        
+            data: {
+	            recipeseq: recipeseq,
+	            folderseq: folderseq
+	        },
+	        success: function(res) {
+	            // 반환값: "added" 또는 "removed" (단, 총 스크랩 카운트도 함께 받아 갱신하면 가장 정확함)
+	            if(res == "added") {
+	            	alert("레시피가 스크랩 되었습니다.");
+	            }
+	            else if(res == "removed") {
+	            	alert("레시피가 삭제되었습니다.");
+	            }
+	            
+	            if (res === "added" || res === "removed") {
+	                if (res.totalScrapCount !== undefined) {
+	                    $('#scrapCount').text(res.totalScrapCount);
+	                }
+	                loadScrapFolderList();
+	            } else {
+	                alert("스크랩 처리에 실패했습니다.");
+	            }
+	        },
+	        error: function(xhr) {
+	            console.error("스크랩 토글 실패:", xhr.status, xhr.responseText);
+	            alert("스크랩 처리 중 오류가 발생했습니다.");
+	        }
+	    });
+	}
+	
+	
+	
+	// 4. 새 폴더 만들기 (버튼 클릭 및 엔터키 지원)
+	$(document).on('click', '#btnCreateFolder', function() {
+	    const folderName = $('#newFolderName').val().trim();
+	    if (!folderName) {
+	        alert("새 폴더 이름을 입력해 주세요.");
+	        $('#newFolderName').focus();
+	        return;
+	    }
+
+	    $.ajax({
+	    	beforeSend: function(xhr) {  
+			   	xhr.setRequestHeader(header, csrftoken);
+			   	// 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
+         	},
+	        url: ctxPath + 'kimkc/recipe/scrap/folder/add',
+	        method: 'post',
+	        headers: {
+                "Authorization": jwt.grantType + " " + jwt.accessToken
+            },	
+	        data: { folderName: folderName },
+	        success: function(res) {
+	            if (res === "success") {
+	            	alert("폴더를 생성하였습니다.");
+	                $('#newFolderName').val('');
+	                loadScrapFolderList();
+	            } else {
+	                alert("폴더 생성에 실패했습니다.");
+	            }
+	        },
+	        error: function(xhr) {
+	            alert("폴더 생성 중 오류가 발생했습니다. (" + xhr.status + ")");
+	        }
+	    });
+	});
+	
+	
+	
+	
+	// 6. 폴더 삭제
+	function deleteScrapFolder(folderseq, folderName) {
+	    if (!confirm(`'${folderName}' 폴더를 삭제하시겠습니까?\n폴더에 저장된 스크랩 내역도 함께 삭제됩니다.`)) {
+	        return;
+	    }
+
+	    $.ajax({
+	    	beforeSend: function(xhr) {  
+			   	xhr.setRequestHeader(header, csrftoken);
+			   	// 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
+         	},
+	        url: ctxPath + 'kimkc/recipe/scrap/folder/delete',
+	        method: 'post',
+	        headers: {
+                "Authorization": jwt.grantType + " " + jwt.accessToken
+            },
+	        data: { folderseq: folderseq },
+	        success: function(res) {
+	            if (res.status === "success") {
+	            	alert("삭제되었습니다.");
+	                if (res.totalScrapCount !== undefined) {
+	                    $('#scrapCount').text(res.totalScrapCount);
+	                }
+	                loadScrapFolderList();
+	            } else {
+	                alert("폴더 삭제에 실패했습니다.");
+	            }
+	        }
+	    });
+	}
+	
 	
 	// =====================================================================================================
 		
@@ -1033,7 +1246,8 @@
 		                </div>
 		
 		                <!-- 사용자 스크랩 폴더 목록이 동적으로 렌더링되는 영역 -->
-		                <div id="scrapFolderList" class="list-group list-group-flush">
+		                <div id="scrapFolderList" class="list-group list-group-flush my-5 border rounded-3 p-2"
+		                	style="height: 245px; overflow-y: auto;">
 		                    <!-- JS로 채워짐 -->
 		                </div>
 		            </div>

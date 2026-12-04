@@ -11,6 +11,7 @@ import com.spring.app.recipe.kimkc.domain.IngredientBundleDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeCommentDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeReviewDTO;
 import com.spring.app.recipe.kimkc.domain.RecipeTagDTO;
+import com.spring.app.recipe.kimkc.domain.ScrapFolderDTO;
 
 @Mapper
 public interface RecipesDAO {
@@ -50,6 +51,28 @@ public interface RecipesDAO {
 
 	// 기존 레시피 노트 수정하기
 	int updateNote(Map<String, String> paraMap);
+
+	
+	
+	
+	
+	
+	
+	
+	// 내 스크랩 폴더 목록 조회하기
+	List<ScrapFolderDTO> getScrapFolderList(Map<String, String> paraMap);
+
+	// 해당 폴더에 이미 현재 레시피가 담겨있는지 검사
+	int getIsScrapped(Map<String, String> paraMap);
+
+	// 폴더에서 레시피 삭제하기
+	void deleteFromFolder(Map<String, String> paraMap);
+
+	// 폴더에 레시피 추가하기
+	void insertIntoFolder(Map<String, String> paraMap);
+
+	// 스크랩 폴더 생성하기
+	int createFolder(Map<String, String> paraMap);
 
 	
 
