@@ -72,7 +72,14 @@ public class AdminService_imple implements AdminService {
 	@Override
 	@Transactional
 	public int recipeReveal(String recipeseq) {
-		// 고쳐야함
+		
+		// 1. 레시피 테이블 update 해주기
+		
+		// 2. 검수 테이블에 추가해주기
+		
+		// 3. 알림 테이블에 추가해주기
+		
+		
 		return adminDao.recipeReveal(recipeseq);
 	}
 	

@@ -429,5 +429,11 @@ FROM tbl_refreshtoken;
 SELECT * FROM tbl_refreshtoken
 WHERE fk_userseq = 63;
 
-update tbl_recipe set(view_check = '공개')
-where view_check = '검수대기';
+update tbl_recipe set view_check = '검수대기'
+where recipeseq = '107';
+
+commit;
+
+select * from tbl_recipe;
+
+select * from tbl_user;

@@ -57,6 +57,7 @@
 	
 	const JWT = JSON.parse(localStorage.getItem("JWT")) || {}; // JWT 토큰이 저장된 곳
 	const jwttoken = JWT.accessToken;
+	const userseq = JWT.userseq??'';
 	
     const token = $("meta[name='_csrf']").attr("content");
 	const header = $("meta[name='_csrf_header']").attr("content");
@@ -83,7 +84,8 @@
 		        headers: {
 	                "Authorization": `Bearer ${jwttoken}`
 	              },
-		        data: {"recipeseq" : recipeseq},
+		        data: {"recipeseq" : recipeseq,
+		        	   "fk_userseq" : userseq},
 		        dataType: 'json',
 	
 		        beforeSend: function(xhr) {
