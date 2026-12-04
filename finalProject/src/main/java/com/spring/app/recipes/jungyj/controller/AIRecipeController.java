@@ -13,12 +13,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.spring.app.recipes.jungyj.domain.RecipeDto;
 import com.spring.app.recipes.jungyj.service.RecipeService;
+import com.spring.app.recipes.jungyj.service.recipeEmbedSyncService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +33,9 @@ public class AIRecipeController {
     
 	private final RecipeService service;
     
+	private final recipeEmbedSyncService recipeEmbedSyncService;
+	
+	
     @GetMapping("ingredientView")
     public String handleRecipes() {
         // 재료를 이용한 추천 메인 화면
@@ -98,6 +103,17 @@ public class AIRecipeController {
 
     }
 
+    @GetMapping("embed-sync")
+    @ResponseBody
+    public String handleEmbedSync(@RequestParam(defaultValue = "10") int limit) {
+        try {
+            return recipeEmbedSyncService.syncSampleRecipes(limit);
+        } catch (Exception e) {
+            log.error("AI 서버(8004) 레시피 적재 실패 : " + e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "AI 서버 레시피 적재 중 오류가 발생했습니다.", e);
+        }
+    }
     
     @GetMapping("searchView")
     public String handleSearchForm() {

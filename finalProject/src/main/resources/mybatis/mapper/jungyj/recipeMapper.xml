@@ -158,4 +158,39 @@
           또는 **시맨틱 검색(Semantic Search)**이라고 합니다.
 	 -->
 	
+	<select id="selectRecipesForEmbed" resultType="com.spring.app.recipes.jungyj.domain.RecipeEmbedDto">
+	    SELECT *
+	    FROM (
+	        SELECT
+	            r.recipeseq       AS recipeSeq,
+	            r.r_subject       AS subject,
+	            r.r_imgname       AS imgName,
+	            r.r_intro         AS intro,
+	            r.r_time          AS cookTime,
+	            r.r_level         AS cookLevel,
+	            r.people          AS people,
+	            NVL(r.tip_caution, '') AS tipCaution,
+	            r.situation_ca    AS situationCa,
+	            r.type_ca         AS typeCa,
+	            r.main_ca         AS mainCa,
+	            r.recipe_ca       AS recipeCa,
+	            (
+	                SELECT LISTAGG(i.ingredient_name, '|') WITHIN GROUP (ORDER BY b.ingredient_bundle_order, i.ingredient_order)
+	                FROM tbl_ingredient_bundle b
+	                JOIN tbl_ingredient i
+	                  ON b.ingredient_bundleseq = i.fk_ingredient_bundleseq
+	                WHERE b.fk_recipeseq = r.recipeseq
+	            ) AS ingredientsRaw,
+	            (
+	                SELECT LISTAGG(t.tag_name, '|') WITHIN GROUP (ORDER BY t.tag_name)
+	                FROM tbl_recipe_tag t
+	                WHERE t.fk_recipeseq = r.recipeseq
+	            ) AS tagsRaw
+	        FROM tbl_recipe r
+	        WHERE r.paid_check = '무료'
+	          AND r.view_check = '공개'
+	        ORDER BY r.recipeseq ASC
+	    )
+	    WHERE ROWNUM &lt;= #{limit}
+	</select>
 </mapper>
