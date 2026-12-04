@@ -38,7 +38,7 @@
 
 	        // 카카오 로그인은 추후 구현
 	        $("button#btnKakaoLogin").on("click", function() {
-	            alert("카카오 로그인은 준비 중입니다.");
+	            
 	        });
 	        
 	        
@@ -787,16 +787,16 @@
                 또는
             </div>
 
-            <!-- 카카오 로그인 -->
-            <button type="button" id="btnKakaoLogin">
-
-                <img th:src="@{/images/kth/login/kakaologin.png}"
-                     class="kakao-icon"
-                     alt="카카오"/>
-
-                카카오로 간편 로그인
-
-            </button>
+		   <!-- 카카오 로그인 -->
+				<button type="button" id="btnKakaoLogin"
+				        th:onclick="|location.href='@{/kakaoRegister}'|">
+				
+				    <img th:src="@{/images/kth/login/kakaologin.png}"
+				         class="kakao-icon" alt="카카오">
+				
+				    카카오로 간편 로그인
+				
+				</button>
 
         </div>
 
