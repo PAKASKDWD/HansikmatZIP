@@ -32,8 +32,33 @@
 		
 	$(function(){
 		
-		
-	    
+		// 유튜브 썸네일 추가
+		$("#recipe-url	").on("input", function() {
+
+	        const url = $(this).val();
+
+	        const regExp = /(?:youtube\.com\/(?:watch\?.*?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})(?![a-zA-Z0-9_-])/;
+
+	        const match = url.match(regExp);
+
+	        if(match) {
+
+	            const videoId = match[1];
+
+	            const thumbnail =
+	                "https://img.youtube.com/vi/"
+	                + videoId + "/hqdefault.jpg";
+
+	            $("#youtubeThumbnail")
+	                .attr("src", thumbnail)
+	                .show();
+
+	        }
+	        else {
+	            $("#youtubeThumbnail").hide().removeAttr("src");
+	        }
+
+	    });
 		
 		
 		
@@ -705,9 +730,8 @@
 		
 		    </div>
 		
-		    <div class="upload-box">
-		        동영상 썸네일
-		    </div>
+		    <img id="youtubeThumbnail"
+     		style="width: 300px; border-radius: 10px; display: none;">
 		
 		</div>
 
@@ -728,6 +752,7 @@
             	<option value="밑반찬">밑반찬</option>
             	<option value="전/적/튀김">전/적/튀김</option>
             	<option value="김치/젓갈/장아찌">김치/젓갈/장아찌</option>
+            	<option value="안주/야식/간식">안주/야식/간식</option>
             </select>
           </div>
           <div>

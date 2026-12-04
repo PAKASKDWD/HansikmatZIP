@@ -346,8 +346,7 @@
       				   alert("code: "+request.status+"\n"+"message: "+request.responseText+"\n"+"error: "+error);
       			  }
                 });// end of $.ajax({
-		
-            	// hichart 그리기
+		                  
                 const text =
                     'Chapter 1. Down the Rabbit-Hole ' +
                     'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: ' +
@@ -394,7 +393,9 @@
                 tooltip: {
                     headerFormat: '<span style="font-size: 16px"><b>{point.key}</b></span><br>'
                 }
-            });
+        
+                });
+                
 
 		
 	});// end of $(function(){});
@@ -489,7 +490,6 @@
 
             <div class="event-list">
 
-               <!-- 카테고리좀 들어오면 추후 ajax로 데이터 삽입 예정 -->
             </div>
         </div>
 

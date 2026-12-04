@@ -66,6 +66,51 @@
                     }
                 });
             });
+            
+            // 로그아웃
+    		function logout(){
+    			
+    		 //	localStorage.clear();  // localStorage 전체 삭제하기
+    			localStorage.removeItem("JWT");  // localStorage 에서 키값이 JWT 이라는 데이터 삭제하기 
+    			
+    		    $(".login-before").show();
+    			$(".login-after").hide();
+    		    	
+    		    const contextPath = /*[[@{/}]]*/ '';
+    			// 현재 웹 애플리케이션의 Context Path를 자동으로 가져온다.
+    			// 예를 들어, Context Path가 /myapp이면 contextPath = "/myapp/"이 된다.
+    				
+    		//	location.href = contextPath+"auth/logout"; // 로그아웃 URL. CSRF 가 disable 이라면 GET 방식도 가능함.
+    			 
+    		// >>> CSRF 가 사용중이므로 로그아웃 처리는 반드시 POST 방식으로 처리해야 한다. <<<
+    		    /*	
+    			    
+    			    HTML 속에서 로그아웃 처리 이라면 아래처럼 form 태그를 만들어서 해야한다.
+    			    
+    			    <form th:action="@{/auth/logout}" method="post">
+    			      <input type="hidden"
+    			             th:name="${_csrf.parameterName}"
+    			             th:value="${_csrf.token}" />
+    			      <button type="submit">로그아웃</button>
+    			    </form>
+    			 */
+    			    
+    			 // 스크립트로 로그아웃 처리이라면 Ajax 로 해야 한다.
+    		     const token = document.querySelector("meta[name='_csrf']").getAttribute("content");
+    		     const header = document.querySelector("meta[name='_csrf_header']").getAttribute("content");
+
+    		     fetch(contextPath + 'auth/logout', {
+    		           method: 'POST',
+    		           headers: {
+    		              [header]: token
+    		           }
+    		     })
+    		     .finally(() => {
+    			      window.location.href = contextPath + 'index';
+    			      alert("로그아웃 되었습니다.");
+    			 }); // finally를 사용하여 logout 성공 여부와 관계없이 항상 페이지 이동
+    		     
+    		}// end of function logout()-------------------	
             /*]]>*/
         </script>
 

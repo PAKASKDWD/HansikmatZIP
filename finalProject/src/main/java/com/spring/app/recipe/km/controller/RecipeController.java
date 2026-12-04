@@ -100,7 +100,6 @@ public class RecipeController {
     public Map<String, Integer> recipeRegister(
 
             RecipeDTO recipeDto,
-            BindingResult bindingResult,
             HttpServletRequest request,
 
             @RequestParam(name="recipeImage", required=false)
@@ -130,24 +129,6 @@ public class RecipeController {
 
 
         System.out.println("컨트롤러 진입 성공");
-
-
-        // ==========================================
-        // DTO 바인딩 오류 확인
-        // ==========================================
-
-        if (bindingResult.hasErrors()) {
-
-            bindingResult.getFieldErrors().forEach(error -> {
-
-                System.out.println("오류 필드 : " + error.getField());
-                System.out.println("전달된 값 : " + error.getRejectedValue());
-                System.out.println("오류 내용 : " + error.getDefaultMessage());
-
-            });
-
-            return Map.of("num", 0);
-        }
 
 
         // 문자열 리스트 가져오기
