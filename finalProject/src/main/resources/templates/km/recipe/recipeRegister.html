@@ -219,6 +219,8 @@
 			$ingredientSection.sortable('refresh');
 		});
 		
+		const isChef = /*[[${#authorization.expression('hasRole(''CHEF'')')}]]*/ false;
+		
 		// 6. 요리 순서 추가 버튼
 		$('button#btn-addcook').on('click', function(){
 			const v_html = `
@@ -252,11 +254,13 @@
 
 		          <div class="step-sub-inputs">
 		            <input type="text" name="order_tip" class="step-tip-input" placeholder="요리팁">
+		            ${isChef ? `
 		            <div class="step-timer-group">
 		              <input type="number" name="timerh" min="0" max="99" placeholder="0"><span>시</span>
 		              <input type="number" name="timerm" min="0" max="59" placeholder="0"><span>분</span>
 		              <input type="number" name="timers" min="0" max="59" placeholder="0"><span>초</span>
 		            </div>
+		            ` : ''}
 		          </div>
 		        </div>
 			`;
@@ -502,7 +506,18 @@
 	
 	
 	function recipeRegister(num) {
+		
+		if (num == 2) {
 
+	        const hasTimer = $('.step-timer-group input').toArray()
+	            .some(input => Number(input.value) > 0);
+
+	        if (hasTimer) {
+	            alert('무료 레시피에는 타이머를 설정할 수 없습니다.');
+	            return;
+	        }
+	    }
+		
 	    const paidCheck = (num == 3) ? '유료' : '무료';
 
 	    $('#paid_check').val(paidCheck);
@@ -904,11 +919,13 @@
 
           <div class="step-sub-inputs">
             <input type="text" name="order_tip" class="step-tip-input" placeholder="요리팁">
+            <th:block sec:authorize="hasRole('CHEF')">
             <div class="step-timer-group">
               <input type="number" name="timerh" min="0" max="99" placeholder="0"><span>시</span>
               <input type="number" name="timerm" min="0" max="59" placeholder="0"><span>분</span>
               <input type="number" name="timers" min="0" max="59" placeholder="0"><span>초</span>
             </div>
+            </th:block>
           </div>
         </div>
 
