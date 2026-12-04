@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div})}" 
+      lang="ko" 
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"> 
+<!-- ::title 은   현재 페이지의 title   태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 첫번째 파라미터로 전달한다. -->
+<!-- ::link  는   현재 페이지의 link    태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 두번째 파라미터로 전달한다. -->
+<!-- ::style 은   현재 페이지의 style   태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 세번째 파라미터로 전달한다. -->
+<!-- ::script 는  현재 페이지의 script  태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 네번째 파라미터로 전달한다. -->
+<!-- ::div.container 은 현재 페이지의 div.container 태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 다섯번째 파라미터로 전달한다. --> 
+<!-- 타임리프는 백엔드 서버에서 HTML을 동적으로 렌더링하는 용도로 사용된다. -->
+
+<head>
+	<meta charset="UTF-8">
+	<title>내주변 학원</title>
+	
+	<link rel="stylesheet" th:href="@{/css/yukmg/academy.css}">
+	<style type="text/css"></style>
+	
+	<!-- 2. 카카오맵 API 라이브러리 불러오기 (발급받은 JavaScript 키 입력) -->
+    <script type="text/javascript" th:src="@{'//dapi.kakao.com/v2/maps/sdk.js?appkey=' + ${kakaoKey} + '&libraries=services'}"></script>
+	
+	<!--/* 
+	      자바스크립트 인라인 
+	      th:inline="javascript" 은 스크립트 태그 내에서 Thymeleaf 문법([[...]])을 해석할 수 있게 해주는 설정이다.
+	      JavaScript 안에서 Thymeleaf 값을 넣을 때는 th:inline="javascript" 와 /*[[뭐뭐뭐]]*/ 구문을 사용해야 한다. 
+	*/-->
+	<!-- 3. 지도를 생성하는 자바스크립트 -->
+	<script th:inline="javascript">
+	 /*<![CDATA[*/  
+		window.addEventListener('DOMContentLoaded', function() {
+	        var mapContainer = document.getElementById('map'), 
+	            mapOption = { 
+	                center: new kakao.maps.LatLng(37.566826, 126.9786567), // 기본 좌표 (서울시청)
+	                level: 4 // 주변 학원들이 잘 보이도록 레벨을 4로 조금 넓힘
+	            };
+	
+	        var map = new kakao.maps.Map(mapContainer, mapOption); 
+	
+	        // 마커를 클릭하면 장소명을 표출할 인포윈도우 (하나만 띄우기 위해 전역으로 선언)
+	        var infowindow = new kakao.maps.InfoWindow({ zIndex: 1 });
+	
+	        // 장소 검색 객체를 생성합니다
+	        var ps = new kakao.maps.services.Places(); 
+	
+	        // 1. 현재 위치 가져오기
+	        if (navigator.geolocation) {
+	            navigator.geolocation.getCurrentPosition(function(position) {
+	                var lat = position.coords.latitude,
+	                    lon = position.coords.longitude;
+	                var locPosition = new kakao.maps.LatLng(lat, lon);
+	
+	                // 지도 중심을 현재 위치로 이동
+	                map.setCenter(locPosition);
+	
+	                // 내 위치 표시 (빨간색 또는 별도 마커로 구분하기 위해 기본 인포윈도우 표시)
+	                displayMyLocation(locPosition);
+	
+	                // 2. 내 위치 기준으로 반경 3km(3000m) 이내 '요리학원' 키워드 검색!
+	                ps.keywordSearch('요리학원', placesSearchCB, {
+	                    location: locPosition,
+	                    radius: 3000, // 반경 (미터 단위, 최대 20000)
+	                    sort: kakao.maps.services.SortBy.DISTANCE // 거리순 정렬
+	                });
+	
+	            }, function(error) {
+	                alert("위치 권한이 차단되어 기본 위치 기준으로 검색합니다.");
+	                ps.keywordSearch('요리학원', placesSearchCB, {
+	                    location: mapOption.center,
+	                    radius: 3000
+	                });
+	            });
+	        } else {
+	            alert("위치 정보를 지원하지 않는 브라우저입니다.");
+	        }
+	
+	        // 내 위치 마커 표시 함수
+	        function displayMyLocation(locPosition) {
+	        	// 1. 원하는 마커 색상 지정 (예: 빨간색 '#FF3B30', 초록색 '#28A745', 주황색 '#FF6B00' 등)
+	            var markerColor = '#FF3B30'; 
+
+	            // 2. 카카오맵 기본 마커 비율(29x42)과 동일한 SVG 생성
+	            var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="29" height="42" viewBox="0 0 29 42">' +
+	                      '  <path fill="' + markerColor + '" stroke="#FFFFFF" stroke-width="1.5" ' +
+	                      '        d="M14.5 1C7.044 1 1 7.044 1 14.5c0 9.835 13.5 25.5 13.5 25.5S28 24.335 28 14.5C28 7.044 21.956 1 14.5 1z"/>' +
+	                      '  <circle fill="#FFFFFF" cx="14.5" cy="14.5" r="5.5"/>' +
+	                      '</svg>';
+
+	            // 3. SVG를 이미지 URL로 인코딩
+	            var imageSrc = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+
+	            // 4. 카카오맵 기본 마커와 동일한 크기 및 핀 끝 좌표(offset) 설정
+	            var imageSize = new kakao.maps.Size(29, 42);
+	            var imageOption = { offset: new kakao.maps.Point(14.5, 42) };
+
+	            var markerImage = new kakao.maps.MarkerImage(imageSrc, imageSize, imageOption);
+
+	            var myMarker = new kakao.maps.Marker({
+	                position: locPosition,
+	                image: markerImage,
+	                zIndex: 1
+	            });
+
+	            myMarker.setMap(map);
+	        }
+	
+	        // 3. 키워드 검색 완료 시 호출되는 콜백함수
+	        function placesSearchCB(data, status, pagination) {
+	            if (status === kakao.maps.services.Status.OK) {
+	                // 검색된 장소 개수만큼 반복하며 마커 생성
+	                for (var i = 0; i < data.length; i++) {
+	                    displayAcademyMarker(data[i]);
+	                }
+	            } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
+	                alert('주변 반경 3km 이내에 요리학원이 없습니다.');
+	            } else if (status === kakao.maps.services.Status.ERROR) {
+	                alert('검색 결과 중 오류가 발생했습니다.');
+	            }
+	        }
+	
+	     	// DOMContentLoaded 내부에서 전역으로 등록
+	        window.closeInfoWindow = function() {
+	            infowindow.close();
+	        };
+	        
+	        // 4. 지도에 학원 마커를 표시하고 클릭 이벤트를 등록하는 함수
+	        function displayAcademyMarker(place) {
+	            var marker = new kakao.maps.Marker({
+	                map: map,
+	                position: new kakao.maps.LatLng(place.y, place.x) // y: 위도, x: 경도
+	            });
+	
+	            // 마커에 클릭이벤트를 등록합니다
+	            kakao.maps.event.addListener(marker, 'click', function() {
+	            	// position: relative와 닫기 버튼(×)이 추가된 content
+	                var content = '<div style="box-sizing: border-box; position:relative; padding:12px 28px 12px 12px; font-size:13px; width:260px;">' +
+	                              '  <button type="button" onclick="closeInfoWindow()" ' +
+	                              '          style="position:absolute; top:8px; right:8px; background:none; border:none; font-size:16px; line-height:1; color:#888; cursor:pointer;" ' +
+	                              '          title="닫기">×</button>' +
+	                              '  <strong style="display:block; margin-bottom:4px; color:#333;">' + place.place_name + '</strong>' +
+	                              '  <span style="color:#666; font-size:12px;">' + (place.road_address_name || place.address_name) + '</span><br>' +
+	                              '  <span style="color:#007bff; font-size:12px;">' + (place.phone || '전화번호 없음') + '</span><br>' +
+	                              '  <a href="' + place.place_url + '" target="_blank" style="display:inline-block; margin-top:5px; font-size:11px; color:#ff6b00; text-decoration:underline;">카카오맵 상세보기</a>' +
+	                              '</div>';
+	                
+	                infowindow.setContent(content);
+	                infowindow.open(map, marker);
+	            });
+	        }
+	    });
+	 /*]]>*/	
+	</script>
+</head>
+<body>
+	<div class="container academyWrap rounded-4 p-3">
+		<h2 class="fw-bold text-primary mt-2 mb-3 border-bottom px-2 pb-2">내주변 학원</h2>
+		
+		<div class="mapWrap p-3 overflow-hidden">
+			<!-- 1. 지도가 그려질 영역 (반드시 width와 height가 지정되어 있어야 보입니다) -->
+    		<div id="map" style="width:100%; height:600px;"></div>
+		</div>
+		
+	</div>
+  	    
+</body>
+</html> 
