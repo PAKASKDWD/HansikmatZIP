@@ -112,11 +112,11 @@ body {
     border-bottom-left-radius: 4px;
 }
 
-.message.user {
+.message.user2 {
     justify-content: flex-end;
 }
 
-.message.user .message-content {
+.message.user2 .message-content {
     background: #4f63dc;
     color: #fff;
     border-bottom-right-radius: 4px;

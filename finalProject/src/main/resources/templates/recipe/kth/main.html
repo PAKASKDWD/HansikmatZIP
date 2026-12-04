@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html th:replace="~{layout/layout_main :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::main.chat-container})}" 
-      lang="ko" 
-      xmlns:th="http://www.thymeleaf.org">
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div#chatPage})}">
 <head>
 	<meta charset="UTF-8">
 	<title>호텔 AI 챗봇</title>
@@ -12,12 +12,12 @@
 </head>
 <body>
 
-<main class="chat-container">
+<div id="chatPage" main class="chat-container">
 	<section class="chat-card">
 		<header class="chat-header">
 			<div class="bot-icon">H</div>
 			<div>
-				<h1>호텔 AI 챗봇</h1>
+				<h1>한식맛ZIP AI 챗봇</h1>
 				<p>무엇이든 편하게 문의하세요.</p>
 			</div>
 			<span class="status-badge">온라인</span>
@@ -26,8 +26,8 @@
 		<div class="chat-box" id="chatBox">
 			<div class="message assistant">
 				<div class="message-content">
-					안녕하세요! 호텔 AI 챗봇입니다.
-					호텔 이용 및 예약 관련 문의사항을 입력해 주세요.
+					안녕하세요! 한식맛ZIP AI 챗봇입니다.
+					레시피 이용 및 관련 문의사항을 입력해 주세요.
 				</div>
 			</div>
 		</div>
@@ -47,7 +47,7 @@
 				</button>
 			</form>
 			<p class="footer-note">
-				AI 답변은 참고용이며, 정확한 정보는 호텔에 확인해 주세요.
+				AI 답변은 참고용이며, 정확한 정보는 한식맛ZIP에서 확인해 주세요.
 			</p>
 		</footer>
 
@@ -217,6 +217,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 /*]]>*/
 </script>
+</div>
 
 </body>
 </html>
