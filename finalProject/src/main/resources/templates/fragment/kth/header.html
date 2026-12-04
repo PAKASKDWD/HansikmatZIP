@@ -132,8 +132,8 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
             <li><a href="#">랭킹</a></li>
             <li><a href="#">노하우</a></li>
             <li><a href="#">이벤트</a></li>
-            <li><a href="#">쉐프</a></li>
-            <li><a href="#">내주변 학원</a></li>
+            <li><a th:href="@{/chef/chef_list}">쉐프</a></li>
+            <li><a href="@{/academy/nearbyAcademy}">내주변 학원</a></li>
             
             <!-- 제미나이AI -->
             <li class="nav-item dropdown">

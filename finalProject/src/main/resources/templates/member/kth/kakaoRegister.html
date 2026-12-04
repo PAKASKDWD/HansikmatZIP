@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div})}" lang="ko" xmlns:th="http://www.thymeleaf.org"> 
+<!-- ::title 은   현재 페이지의 title   태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 첫번째  파라미터로 전달한다. -->
+<!-- ::link 는    현재 페이지의 link    태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 두번째  파라미터로 전달한다. -->
+<!-- ::style 은   현재 페이지의 style   태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 세번째  파라미터로 전달한다. -->
+<!-- ::script 는  현재 페이지의 script  태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 네번째  파라미터로 전달한다. -->
+<!-- ::section 은 현재 페이지의 section 태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 다섯번째 파라미터로 전달한다. -->
+
+<head>
+
+<meta charset="UTF-8">
+<title>카카오 간편 회원가입</title>
+
+<link rel="stylesheet" th:href="@{/css/kth/kakaoRegister.css}" />
+
+<style>.register-error[hidden] { display:none; }</style>
+<script th:inline="javascript">
+/*<![CDATA[*/
+    const contextPath = /*[[@{/}]]*/ '';
+    const checkedValues = { nickname: null };
+    $(function() {
+        $('#name, #nickname, #mobile').each(function() {
+            const $target = $(this);
+            const errorId = this.id + 'Error';
+            $('<span>').attr({id:errorId, role:'status'}).addClass('register-error')
+                .prop('hidden', true).appendTo($target.closest('.register-row'));
+            $target.attr('aria-describedby', errorId);
+        });
+        $('#name').on('blur', function(){ checkName($(this)); });
+        $('#nickname').on('blur', function(){ checkNickname($(this)); });
+        $('#mobile').on('blur', function(){ checkMobile($(this)); });
+        $('#mobile').on('input', function(){ $(this).val($(this).val().replace(/[^0-9]/g, '').slice(0,11)); });
+        $('#nickname').on('input', function(){ checkedValues.nickname = null; showError($(this), ''); });
+        $('#nicknameCheckBtn').on('click', function(){
+            $('#nickname').val($('#nickname').val().trim());
+            if (checkNickname($('#nickname'))) duplicateCheck($('#nickname'), 'nicknameCheck', '닉네임');
+        });
+        $('form[name=registerFrm]').on('submit', function(e){
+            $('#name').val($('#name').val().trim());
+            $('#nickname').val($('#nickname').val().trim());
+            const valid = [checkName($('#name')), checkNickname($('#nickname')), checkMobile($('#mobile'))].every(Boolean);
+            if (!valid) { e.preventDefault(); return; }
+            if (checkedValues.nickname !== $('#nickname').val()) {
+                e.preventDefault(); showError($('#nickname'), '닉네임 중복확인을 해주세요.'); return;
+            }
+            $('#memberRegisterBtn').prop('disabled', true);
+        });
+    });
+    function checkName($target) {
+
+        const regExp = /[ㄱ-ㅎㅏ-ㅣ]/;
+
+        const bool = $target.val().trim().length > 1
+                  && $target.val().trim().length <= 10;
+
+        if (!bool) {
+
+            if ($target.val().trim() === '') {
+                showError($target, '이름을 입력해주세요.');
+            }
+            else {
+                showError($target, '이름은 2~10자로 입력해주세요.');
+            }
+
+            return false;
+
+        }
+        else if (regExp.test($target.val().trim())) {
+
+            showError($target, '이름을 올바르게 입력해주세요.');
+
+            return false;
+
+        }
+        else {
+
+            showError($target, '');
+
+            return true;
+
+        }
+
+    }
+
+    function checkNickname($target) {
+
+        const regExp = /[ㄱ-ㅎㅏ-ㅣ]/;
+
+        const bool = $target.val().trim().length > 1
+                  && $target.val().trim().length <= 10;
+
+        if (!bool) {
+
+            if ($target.val().trim() === '') {
+                showError($target, '닉네임을 입력해주세요.');
+            }
+            else {
+                showError($target, '닉네임은 2~10자로 입력해주세요.');
+            }
+
+            return false;
+
+        }
+        else if (regExp.test($target.val().trim())) {
+
+            showError($target, '닉네임을 올바르게 입력해주세요.');
+
+            return false;
+
+        }
+        else {
+
+            showError($target, '');
+
+            return true;
+
+        }
+
+    }
+
+    function checkMobile($target) {
+        const regExp = new RegExp(/^010[0-9]{8}$/);
+        const bool = regExp.test($target.val());
+        if (!bool) {
+            showError($target, '휴대폰 번호를 올바르게 입력해 주세요.');
+            return false;
+        }
+        else {
+            showError($target, '');
+            return true;
+        }
+    }
+
+    function showError($target, message) {
+        const $error = $('#' + $target.attr('id') + 'Error');
+        $error.css('color', '#c62828');
+        if (message !== '') {
+            $error.text(message).prop('hidden', false);
+            $target.attr('aria-invalid', 'true');
+        }
+        else {
+            if (checkedValues[$target.attr('id')] === $target.val()) {
+                $error.text($target.val() + '은(는) 사용 가능합니다.').css('color', 'green').prop('hidden', false);
+            }
+            else {
+                $error.text('').prop('hidden', true);
+            }
+            $target.attr('aria-invalid', 'false');
+        }
+    }
+
+    // 중복확인 AJAX (서버에서는 isExists를 boolean으로 반환한다.)
+    function duplicateCheck($target, url, label) {
+        const field = $target.attr('id');
+        const value = $target.val();
+        const data = {};
+        data[field] = value;
+        checkedValues[field] = null;
+
+        const token = $("meta[name='_csrf']").attr('content');
+        const header = $("meta[name='_csrf_header']").attr('content');
+        const $button = $target.closest('.register-row').find('button').filter(function() {
+            return this.id !== 'emailAuthBtn';
+        });
+        $button.prop('disabled', true);
+
+        $.ajax({
+            url: contextPath + 'member/' + url,
+            data: data,
+            method: 'post',
+            dataType: 'json',
+            beforeSend: function(xhr) {
+                if (header && token) {
+                    xhr.setRequestHeader(header, token);
+                }
+            },
+            success: function(json) {
+                // 요청 중 입력값이 바뀌었다면 이전 결과를 표시하지 않는다.
+                if ($target.val() !== value) {
+                    return;
+                }
+                if (json.isExists === true) {
+                    showError($target, '이미 사용 중인 ' + label + '입니다.');
+                }
+                else if (json.isExists === false) {
+                    checkedValues[field] = value;
+                    showError($target, '');
+
+                }
+                else {
+                    showError($target, '중복확인 결과를 확인할 수 없습니다.');
+                }
+            },
+            error: function(request, status, error) {
+                if ($target.val() === value) {
+                    showError($target, '중복확인 요청에 실패했습니다.');
+                }
+                console.log(request.status, error);
+            },
+            complete: function() {
+                $button.prop('disabled', false);
+            }
+        });
+    }
+
+/*]]>*/
+</script>
+</head>
+<body>
+
+
+<div class="register-page kakao-register-page">
+    <div class="register-container">
+
+        <!-- 회원가입 제목 -->
+        <h2 class="register-title">카카오 간편 회원가입</h2>
+
+        <p class="register-desc">
+            카카오 로그인으로 간편하게 한식맛ZIP을 사용해 보세요.
+            
+        </p>
+
+        <!-- 회원가입 폼 영역 -->
+        <div class="register-box">
+
+            <form name="registerFrm" method="post" th:action="@{/auth/kakao/register}" novalidate>
+
+                <p class="kakao-server-error" th:if="${registerError != null}" th:text="${registerError}" role="alert"></p>
+                <div class="register-row">
+                    <label for="email">이메일</label>
+                    <div class="register-input-wrap kakao-email">
+                        <i class="fa-regular fa-envelope"></i>
+                        <input type="email" class="register-input" id="email" th:value="${kakaoEmail}" readonly />
+                        <i class="fa-solid fa-lock"></i>
+                    </div>
+                    <span class="kakao-email-guide">카카오 계정에서 제공받은 이메일입니다.</span>
+                </div>
+
+                <!-- 이름 -->
+                <div class="register-row">
+                    <label for="name">이름</label>
+                     
+                    <div class="register-input-wrap">
+                        <i class="fa-regular fa-user"></i>
+                        <input type="text"
+                               class="register-input"
+                               name="name"
+                               id="name"
+                               placeholder="이름을 입력해 주세요."
+                               autocomplete="name"/>
+                    </div>
+
+                    <div class="register-actions"></div>
+                </div>
+
+                <!-- 닉네임 -->
+                <div class="register-row">
+                    <label for="nickname">닉네임</label>
+
+                    <div class="register-input-wrap">
+                        <i class="fa-regular fa-user"></i>
+                        <input type="text"
+                               class="register-input"
+                               name="nickname"
+                               id="nickname"
+                               placeholder="닉네임을 입력해 주세요."
+                               autocomplete="nickname"/>
+                    </div>
+
+                    <div class="register-actions">
+                        <button type="button"
+                                class="register-check-btn"
+                                id="nicknameCheckBtn">
+                            중복확인
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 연락처 -->
+                <div class="register-row">
+                    <label for="mobile">연락처</label>
+                   
+                    <div class="register-input-wrap">
+                        <i class="fa-solid fa-phone"></i>
+                        <input type="tel"
+                               class="register-input"
+                               name="mobile"
+                               id="mobile"
+                               placeholder="숫자만 입력해 주세요. (01012345678)"
+                               autocomplete="tel"
+                               inputmode="numeric"
+                               maxlength="11"/>
+                    </div>
+
+                    <div class="register-actions"></div>
+                </div>
+
+                <div class="register-bottom-buttons">
+                    <button type="submit" id="memberRegisterBtn">회원가입</button>
+                </div>
+            </form>
+            <form method="post" th:action="@{/auth/kakao/cancel}" class="kakao-cancel-form">
+                <button type="submit" class="kakao-cancel">가입 취소</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+   
+</body>
+</html>

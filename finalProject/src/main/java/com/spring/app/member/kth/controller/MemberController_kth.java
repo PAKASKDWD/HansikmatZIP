@@ -49,6 +49,26 @@ public class MemberController_kth {
 	    return "member/kth/memberRegister";
 	}
 	
+	// 카카오 로그인
+	/* 	@GetMapping("/kakaoRegister")
+		public String kakaoRegister(Authentication authentication) {
+
+		    // 이미 로그인한 회원은 메인페이지로 이동
+		    if(authentication != null && authentication.isAuthenticated()) {
+		        return "redirect:/index";
+		    }
+
+		    return "member/kth/kakaoRegister";
+		}
+	 	*/
+	   //카카오 로그인 예시
+	 	@GetMapping("/kakaoRegister")
+	 	public String kakaoRegister(Model model) {
+
+	 	    model.addAttribute("kakaoEmail", "test@kakao.com");
+
+	 	    return "member/kth/kakaoRegister";
+	 	}
 	
 	// 로그인
 	 //@GetMapping("/login")
