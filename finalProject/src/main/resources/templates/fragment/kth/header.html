@@ -7,6 +7,12 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
 <meta charset="UTF-8">
 <title>Insert title here</title>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+/*]]>*/
+</script>
+
 </head>
 <body>
 
@@ -36,10 +42,14 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
         <div class="header-icons">
 
 			<a sec:authorize="isAuthenticated()"
-			   href="#" class="icon-circle bell" aria-label="알림">
+			   th:href="@{/notice/notice_list}" class="icon-circle bell position-relative" aria-label="알림">
 			    <i class="fa-solid fa-bell"></i>
+			    
+			    <!-- 신규 알림 있을 때만 렌더링하거나 d-none 클래스 제거 -->
+			    <span id="noti-dot" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle">
+			        <span class="visually-hidden">New alerts</span>
+			    </span>
 			</a>
-           
 		    
 			<a sec:authorize="isAuthenticated()"
 			   href="#" id="mypageDropdown" class="icon-circle user"
@@ -128,16 +138,16 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
     <!-- 네비게이션 -->
     <nav class="navbar">
         <ul>
-            <li><a href="#">분류</a></li>
+            <li><a th:href="@{/classify/list}">분류</a></li>
             <li><a href="#">랭킹</a></li>
-            <li><a href="#">노하우</a></li>
-            <li><a href="#">이벤트</a></li>
-            <li><a href="#">쉐프</a></li>
-            <li><a href="#">내주변 학원</a></li>
+            <li><a th:href="@{/knowhow/list}">노하우</a></li>
+            <li><a th:href="@{/event/list}">이벤트</a></li>
+            <li><a th:href="@{/chef/chef_list}">쉐프</a></li>
+            <li><a th:href="@{/academy/nearbyAcademy}">내주변 학원</a></li>
             
             <!-- 제미나이AI -->
             <li class="nav-item dropdown">
-		      <a class="nav-link dropdown-toggle text-info" href="#" id="navbarDropdown" data-bs-toggle="dropdown">레시피AI</a>  
+		      <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" data-bs-toggle="dropdown">레시피AI</a>  
 		      <div class="dropdown-menu" aria-labelledby="navbarDropdown">
 		         <a class="dropdown-item" th:href="@{/recipes/home}">레시피홈</a>
 		      </div>
