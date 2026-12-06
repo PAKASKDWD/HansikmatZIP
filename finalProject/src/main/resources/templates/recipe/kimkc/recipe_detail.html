@@ -30,6 +30,16 @@
 	
 	let jwt = null;
 	
+	function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/&/g, '&amp;')
+                  .replace(/</g, '&lt;')
+                  .replace(/>/g, '&gt;')
+                  .replace(/"/g, '&quot;');
+    } 
+	
+	
+	
     $(function(){
     	
     	jwt = func_getJwt();
@@ -41,22 +51,6 @@
        		}
     	}
 
-      
-     	// < , > 변경하는 메소드
-        function escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/&/g, '&amp;')
-                      .replace(/</g, '&lt;')
-                      .replace(/>/g, '&gt;')
-                      .replace(/"/g, '&quot;');
-        } 
-        
-        
-        
-        
-        
-        
-        
         
     	
         // 1. 조리 순서 타이머 기능 (재생/일시정지/초기화/종료 모달)
@@ -305,6 +299,89 @@
 		
 		    $container.html(html);
 		}
+     	
+     	
+	    // =====================================================================
+	    // 댓글 답글 & 수정 입력창 동적 토글 (UI 전용)
+	    // =====================================================================
+	
+	    // 열려 있는 답글/수정 폼을 모두 닫고 숨겨진 원본 본문을 복원하는 헬퍼 함수
+	    function closeAllCommentInlineForms() {
+	        $('.reply-form-slot').empty();
+	        $('.comment-content-text').removeClass('d-none');
+	    }
+	
+	    // 1. '답글' 버튼 클릭 시 -> 해당 댓글 아래에 답글 입력창 오픈
+	    $(document).on('click', '.btn-reply-open', function() {
+	        const $btn = $(this);
+	        const parentSeq = $btn.data('parent-seq');
+	        const targetNickname = $btn.data('nickname');
+	        const $commentBody = $btn.closest('.flex-grow-1');
+	        const $slot = $commentBody.find('.reply-form-slot');
+	
+	        // 이미 이 댓글에 답글 폼이 열려 있다면 토글(닫기)
+	        if ($slot.find('.reply-input-wrap').length > 0) {
+	            closeAllCommentInlineForms();
+	            return;
+	        }
+	
+	        // 다른 곳에 열려있던 폼 초기화
+	        closeAllCommentInlineForms();
+	
+	        const replyFormHtml = `
+	            <div class="input-group input-group-sm reply-input-wrap" data-parent-seq="${parentSeq}">
+	                <input type="text" class="form-control reply-content-input"
+	                       placeholder="@${escapeHtml(String(targetNickname))} 님에게 답글 남기기...">
+	                <button type="button" class="btn btn-success px-3 btn-reply-submit" data-parent-seq="${parentSeq}">등록</button>
+	                <button type="button" class="btn btn-outline-secondary px-3 btn-inline-form-cancel">취소</button>
+	            </div>
+	        `;
+	
+	        $slot.html(replyFormHtml);
+	        $slot.find('input').focus();
+	    });
+	
+	    // 2. '수정' 버튼 클릭 시 -> 기존 본문을 숨기고 그 자리에 기존 내용이 담긴 수정 입력창 오픈
+	    $(document).on('click', '.btn-comment-edit', function() {
+	        const $btn = $(this);
+	        const commentSeq = $btn.data('comment-seq');
+	        const $commentBody = $btn.closest('.flex-grow-1');
+	        const $contentP = $commentBody.find('.comment-content-text');
+	        const $slot = $commentBody.find('.reply-form-slot');
+	
+	        // 이미 이 댓글에 수정 폼이 열려 있다면 토글(닫기)
+	        if ($slot.find('.edit-input-wrap').length > 0) {
+	            closeAllCommentInlineForms();
+	            return;
+	        }
+	
+	        // 다른 곳에 열려있던 폼 초기화
+	        closeAllCommentInlineForms();
+	
+	        // 기존 댓글 원본 텍스트 추출 (HTML 엔티티가 아닌 순수 텍스트)
+	        const originText = $contentP.text();
+	
+	        // 기존 본문 잠시 숨김
+	        $contentP.addClass('d-none');
+	
+	        const editFormHtml = `
+	            <div class="input-group input-group-sm edit-input-wrap" data-comment-seq="${commentSeq}">
+	                <input type="text" class="form-control edit-content-input">
+	                <button type="button" class="btn btn-dark px-3 btn-edit-submit" data-comment-seq="${commentSeq}">수정</button>
+	                <button type="button" class="btn btn-outline-secondary px-3 btn-inline-form-cancel">취소</button>
+	            </div>
+	        `;
+	
+	        $slot.html(editFormHtml);
+	        // 따옴표/특수문자 깨짐 방지를 위해 .val()로 기존 내용 주입 후 포커스
+	        const $input = $slot.find('.edit-content-input');
+	        $input.val(originText).focus();
+	    });
+	
+	    // 3. '취소' 버튼 클릭 시 -> 입력창 제거 및 숨겨진 원본 본문 복원
+	    $(document).on('click', '.btn-inline-form-cancel', function() {
+	        closeAllCommentInlineForms();
+	    });
      
      
      	// 로그인 상태일 때만 댓글 작성란 노출 (비로그인 시 숨김 유지)
@@ -374,7 +451,172 @@
      
      
      
-     
+     // 1. 일반 댓글 등록
+    	$(document).on('click', '#btnCommentSubmit', function() {
+    	    const content = $('#commentInput').val().trim();
+    	    if (!content) {
+    	        alert("댓글 내용을 입력해주세요.");
+    	        $('#commentInput').focus();
+    	        return;
+    	    }
+
+    	    submitCommentAjax(null, content, function() {
+    	        $('#commentInput').val('');
+    	    });
+    	});
+
+    	// 2. 답글 등록 (인라인 답글 폼의 '등록' 버튼)
+    	$(document).on('click', '.btn-reply-submit', function() {
+    	    const parentSeq = $(this).data('parent-seq');
+    	    const $input = $(this).closest('.reply-input-wrap').find('.reply-content-input');
+    	    const content = $input.val().trim();
+
+    	    if (!content) {
+    	        alert("답글 내용을 입력해주세요.");
+    	        $input.focus();
+    	        return;
+    	    }
+
+    	    submitCommentAjax(parentSeq, content, function() {
+    	        closeAllCommentInlineForms();
+    	    });
+    	});
+
+    	// 3. 댓글 수정 저장 (인라인 수정 폼의 '수정' 버튼)
+    	$(document).on('click', '.btn-edit-submit', function() {
+    	    const commentSeq = $(this).data('comment-seq');
+    	    const $input = $(this).closest('.edit-input-wrap').find('.edit-content-input');
+    	    const content = $input.val().trim();
+
+    	    if (!content) {
+    	        alert("수정할 내용을 입력해주세요.");
+    	        $input.focus();
+    	        return;
+    	    }
+
+    	    const currentJwt = func_getJwt();
+    	    if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+    	        alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+    	        location.href = ctxPath + "login";
+    	        return;
+    	    }
+
+    	    $.ajax({
+    	        beforeSend: function(xhr) {
+    	            xhr.setRequestHeader(header, csrftoken);
+    	        },
+    	        url: ctxPath + 'kimkc/recipe/comment/edit',
+    	        method: 'post',
+    	        headers: {
+    	            "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+    	        },
+    	        data: {
+    	            commentseq: commentSeq,
+    	            comment_content: content
+    	        },
+    	        success: function(res) {
+    	            if (res === "success") {
+    	                closeAllCommentInlineForms();
+    	                loadCommentList();
+    	            } else {
+    	                alert("댓글 수정에 실패했습니다.");
+    	            }
+    	        },
+    	        error: function(xhr) {
+    	            alert("댓글 수정 중 오류가 발생했습니다. (" + xhr.status + ")");
+    	        }
+    	    });
+    	});
+
+    	// 4. 댓글 삭제
+    	$(document).on('click', '.btn-comment-delete', function() {
+    	    const commentSeq = $(this).data('comment-seq');
+
+    	    if (!confirm("댓글을 삭제하시겠습니까?\n답글이 달린 댓글인 경우 하위 답글도 함께 삭제됩니다.")) {
+    	        return;
+    	    }
+
+    	    const currentJwt = func_getJwt();
+    	    if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+    	        alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+    	        location.href = ctxPath + "login";
+    	        return;
+    	    }
+
+    	    $.ajax({
+    	        beforeSend: function(xhr) {
+    	            xhr.setRequestHeader(header, csrftoken);
+    	        },
+    	        url: ctxPath + 'kimkc/recipe/comment/delete',
+    	        method: 'post',
+    	        headers: {
+    	            "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+    	        },
+    	        data: {
+    	            commentseq: commentSeq
+    	        },
+    	        success: function(res) {
+    	            if (res === "success") {
+    	                loadCommentList();
+    	            } else {
+    	                alert("댓글 삭제에 실패했습니다.");
+    	            }
+    	        },
+    	        error: function(xhr) {
+    	            alert("댓글 삭제 중 오류가 발생했습니다. (" + xhr.status + ")");
+    	        }
+    	    });
+    	});
+    	
+    	
+    	// =====================================================================
+    	// 댓글 / 답글 등록 · 수정 · 삭제 Ajax
+    	// =====================================================================
+
+    	// 공통 댓글 전송 함수 (일반 댓글 & 답글 공용)
+    	function submitCommentAjax(parentCommentSeq, content, onSuccessCallback) {
+    	    const currentJwt = func_getJwt();
+    	    if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+    	        alert("로그인이 필요한 서비스입니다.");
+    	        location.href = ctxPath + "login";
+    	        return;
+    	    }
+
+    	    const postData = {
+    	        fk_recipeseq: recipeseq,
+    	        comment_content: content
+    	    };
+    	    if (parentCommentSeq) {
+    	        postData.parent_commentseq = parentCommentSeq;
+    	    }
+
+    	    $.ajax({
+    	        beforeSend: function(xhr) {
+    	            xhr.setRequestHeader(header, csrftoken);
+    	        },
+    	        url: ctxPath + 'kimkc/recipe/comment/add',
+    	        method: 'post',
+    	        headers: {
+    	            "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+    	        },
+    	        data: postData,
+    	        success: function(res) {
+    	            if (res === "success") {
+    	                if (onSuccessCallback) onSuccessCallback();
+    	                loadCommentList(); // 목록 및 댓글 카운트 즉시 새로고침
+    	            } else {
+    	                alert("댓글 등록에 실패했습니다.");
+    	            }
+    	        },
+    	        error: function(xhr) {
+    	            if (xhr.status === 401 || xhr.status === 403) {
+    	                alert("로그인이 만료되었거나 권한이 없습니다.");
+    	            } else {
+    	                alert("댓글 등록 중 오류가 발생했습니다. (" + xhr.status + ")");
+    	            }
+    	        }
+    	    });
+    	}
      
     });
     
@@ -513,13 +755,7 @@
 	    
 	    
 	    
-	    function escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/&/g, '&amp;')
-                      .replace(/</g, '&lt;')
-                      .replace(/>/g, '&gt;')
-                      .replace(/"/g, '&quot;');
-        } 
+	    
 	    
 	}
 	
@@ -642,8 +878,8 @@
 	
 	// =====================================================================================================
 		
-	// 댓글작성 하기
-	$('document').on('click', 'button#btnCommentSubmit', function(){
+	/* // 댓글작성 하기
+	$(document).on('click', 'button#btnCommentSubmit', function(){
 		const comment = $('input#commentInput').val().trim();
 		if(!comment) {
 			alert("댓글 내용을 입력해주세요.");
@@ -662,7 +898,11 @@
 		
 		
 		
-	});
+	}); */
+	
+	
+	
+
 	
 
 /*]]>*/   

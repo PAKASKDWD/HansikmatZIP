@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -54,6 +56,24 @@ public class RecipesController {
 		
 		// 레시피 정보 갖고오기
 		RecipeDTO recipe = recipesService.getRecipeDetail(recipeseq);
+		
+		
+		// 조회수 증가 처리
+	    // 조건: 레시피가 존재하고 && 로그인 상태이며 && 작성자 ID와 로그인 유저 ID가 다를 때
+	    if (recipe != null && loginuser != null) {
+	        
+	        Long loginUserseq = loginuser.getUserseq(); 
+	        Long writerUserseq = recipe.getFk_userseq(); 
+	        
+	        if (writerUserseq != null && loginUserseq != writerUserseq) {
+	            recipesService.increaseViewCount(recipeseq);
+	            
+	            // DTO도 1 증가시키기
+	            recipe.setR_views(recipe.getR_views() + 1);
+	        }
+	    }
+		
+		
 		
 		// 레시피 완성 사진 갖고오기
 		List<FinishedImageDTO> finishedImgList = recipesService.getFinishedImgList(recipeseq);
@@ -158,7 +178,72 @@ public class RecipesController {
 	
 	
 	
-	
+	// 1. 일반 댓글 / 답글 등록
+	@PostMapping("comment/add")
+	@ResponseBody
+	public ResponseEntity<String> addComment(
+	        @RequestParam("fk_recipeseq") Long fk_recipeseq,
+	        @RequestParam(value = "parent_commentseq", required = false) Long parent_commentseq,
+	        @RequestParam("comment_content") String comment_content,
+	        @AuthenticationPrincipal CustomUserDetails_kth loginuser) {
+
+	    if (loginuser == null) {
+	        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("unauthorized");
+	    }
+	    if (comment_content == null || comment_content.trim().isEmpty()) {
+	        return ResponseEntity.badRequest().body("empty");
+	    }
+
+	    RecipeCommentDTO dto = RecipeCommentDTO.builder()
+	            .fk_recipeseq(fk_recipeseq)
+	            .fk_userseq(loginuser.getUserseq()) // CustomUserDetails_kth의 회원번호 getter
+	            .parent_commentseq(parent_commentseq)
+	            .comment_content(comment_content.trim())
+	            .build();
+
+	    boolean ok = recipesService.addRecipeComment(dto);
+	    return ok ? ResponseEntity.ok("success") : ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("fail");
+	}
+
+	// 2. 댓글 수정
+	@PostMapping("comment/edit")
+	@ResponseBody
+	public ResponseEntity<String> editComment(
+	        @RequestParam("commentseq") Long commentseq,
+	        @RequestParam("comment_content") String comment_content,
+	        @AuthenticationPrincipal CustomUserDetails_kth loginuser) {
+
+	    if (loginuser == null) {
+	        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("unauthorized");
+	    }
+	    if (comment_content == null || comment_content.trim().isEmpty()) {
+	        return ResponseEntity.badRequest().body("empty");
+	    }
+
+	    RecipeCommentDTO dto = RecipeCommentDTO.builder()
+	            .commentseq(commentseq)
+	            .fk_userseq(loginuser.getUserseq())
+	            .comment_content(comment_content.trim())
+	            .build();
+
+	    boolean ok = recipesService.modifyRecipeComment(dto);
+	    return ok ? ResponseEntity.ok("success") : ResponseEntity.status(HttpStatus.FORBIDDEN).body("fail");
+	}
+
+	// 3. 댓글 삭제
+	@PostMapping("comment/delete")
+	@ResponseBody
+	public ResponseEntity<String> deleteComment(
+	        @RequestParam("commentseq") Long commentseq,
+	        @AuthenticationPrincipal CustomUserDetails_kth loginuser) {
+
+	    if (loginuser == null) {
+	        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("unauthorized");
+	    }
+
+	    boolean ok = recipesService.removeRecipeComment(commentseq, loginuser.getUserseq());
+	    return ok ? ResponseEntity.ok("success") : ResponseEntity.status(HttpStatus.FORBIDDEN).body("fail");
+	}
 	
 	
 	

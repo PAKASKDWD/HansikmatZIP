@@ -2,6 +2,7 @@ package com.spring.app.recipe.kimkc.service;
 
 import static com.spring.app.kimkc.entity.QRecipe.recipe;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -77,6 +78,15 @@ public class RecipesService_imple implements RecipesService{
 			
 	}
 	
+	
+	// ========================================================================================================================
+	
+	// 조회수 증가 시키기
+	@Override
+	public void increaseViewCount(String recipeseq) {
+		recipesDao.increaseViewCount(recipeseq);
+		
+	}
 	
 	// ========================================================================================================================
 	
@@ -175,7 +185,7 @@ public class RecipesService_imple implements RecipesService{
 	
 	
 	
-	
+	// ========================================================================================================================
 	
 	// 내 스크랩 폴더 목록 조회
 	@Override
@@ -215,5 +225,36 @@ public class RecipesService_imple implements RecipesService{
 		}
 		
 	}
+
+	
+	
+	// ========================================================================================================================
+	
+	
+	// 댓글/답글 작성, 수정, 삭제
+	
+	@Transactional
+	@Override
+	public boolean addRecipeComment(RecipeCommentDTO dto) {
+		return recipesDao.insertRecipeComment(dto) == 1;
+	}
+
+	@Transactional
+	@Override
+	public boolean modifyRecipeComment(RecipeCommentDTO dto) {
+		return recipesDao.updateRecipeComment(dto) == 1;
+	}
+
+	@Transactional
+	@Override
+	public boolean removeRecipeComment(Long commentseq, long userseq) {
+		Map<String, Object> paraMap = new HashMap<>();
+	    paraMap.put("commentseq", commentseq);
+	    paraMap.put("fk_userseq", userseq);
+	    return recipesDao.deleteRecipeComment(paraMap) >= 1;
+	}
+
+
+	
 
 }

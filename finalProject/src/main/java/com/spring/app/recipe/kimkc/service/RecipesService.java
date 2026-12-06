@@ -16,6 +16,9 @@ public interface RecipesService {
 
 	// 이벤트 정보 가져오기
 	RecipeDTO getRecipeDetail(String recipeseq);
+	
+	// 조회수 증가 시키기
+	void increaseViewCount(String recipeseq);
 
 	// 레시피 완성 사진 갖고오기
 	List<FinishedImageDTO> getFinishedImgList(String recipeseq);
@@ -54,5 +57,17 @@ public interface RecipesService {
 
 	// 스크랩 폴더 생성하기
 	String createFolder(Map<String, String> paraMap);
+
+	
+	
+	
+	// 댓글/답글 작성, 수정, 삭제
+	boolean addRecipeComment(RecipeCommentDTO dto);
+
+	boolean modifyRecipeComment(RecipeCommentDTO dto);
+
+	boolean removeRecipeComment(Long commentseq, long userseq);
+
+	
 
 }

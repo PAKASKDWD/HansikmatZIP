@@ -6,6 +6,14 @@
 <mapper namespace="com.spring.app.recipe.kimkc.model.RecipesDAO">
 
 
+	<!-- 조회수 증가 시키기 -->
+	<update id="increaseViewCount" parameterType="String">
+		UPDATE tbl_recipe
+		SET r_views = r_views + 1
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</update>
+
+
 	<!-- 리뷰 평점 구하기 -->
 	<select id="getAvgRating" parameterType="String" resultType="Double">
 		SELECT 
@@ -178,6 +186,39 @@
 	
 	
 	
+	<!-- 1. 일반 댓글 & 답글 등록 (parent_commentseq가 null이면 일반 댓글, 값이 있으면 답글) -->
+	<insert id="insertRecipeComment" parameterType="kkc_RecipeCommentDTO">
+	    INSERT INTO tbl_recipe_comment (
+	        commentseq,
+	        fk_recipeseq,
+	        fk_userseq,
+	        parent_commentseq,
+	        comment_content,
+	        comment_created_at
+	    ) VALUES (
+	        seq_commentseq.NEXTVAL,
+	        #{fk_recipeseq},
+	        #{fk_userseq},
+	        #{parent_commentseq, jdbcType=NUMERIC},
+	        #{comment_content},
+	        SYSDATE
+	    )
+	</insert>
+	
+	<!-- 2. 댓글/답글 수정 (본인 확인 포함) -->
+	<update id="updateRecipeComment" parameterType="kkc_RecipeCommentDTO">
+	    UPDATE tbl_recipe_comment
+	       SET comment_content = #{comment_content}
+	     WHERE commentseq = #{commentseq}
+	       AND fk_userseq = #{fk_userseq}
+	</update>
+	
+	<!-- 3. 댓글/답글 삭제 (본인 확인 포함, 하위 답글은 ON DELETE CASCADE로 자동 삭제) -->
+	<delete id="deleteRecipeComment" parameterType="HashMap">
+	    DELETE FROM tbl_recipe_comment
+	     WHERE commentseq = #{commentseq}
+	       AND fk_userseq = #{fk_userseq}
+	</delete>
 	
 	
 	

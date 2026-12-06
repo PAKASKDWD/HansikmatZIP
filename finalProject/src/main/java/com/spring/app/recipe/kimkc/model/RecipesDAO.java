@@ -19,6 +19,9 @@ public interface RecipesDAO {
 	// 리뷰 평점 구하기
 	Double getAvgRating(String recipeseq);
 	
+	// 조회수 증가 시키기
+	void increaseViewCount(String recipeseq);
+	
 	// 레시피 완성사진 갖고오기
 	List<FinishedImageDTO> getFinishedImgList(String recipeseq);
 
@@ -57,8 +60,6 @@ public interface RecipesDAO {
 	
 	
 	
-	
-	
 	// 내 스크랩 폴더 목록 조회하기
 	List<ScrapFolderDTO> getScrapFolderList(Map<String, String> paraMap);
 
@@ -73,6 +74,17 @@ public interface RecipesDAO {
 
 	// 스크랩 폴더 생성하기
 	int createFolder(Map<String, String> paraMap);
+
+	
+	
+	// 댓글/답글 작성, 수정, 삭제
+	int insertRecipeComment(RecipeCommentDTO dto);
+
+	int updateRecipeComment(RecipeCommentDTO dto);
+
+	int deleteRecipeComment(Map<String, Object> paraMap);
+
+
 
 	
 
