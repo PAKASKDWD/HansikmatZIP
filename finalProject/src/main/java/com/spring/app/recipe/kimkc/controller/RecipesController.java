@@ -53,18 +53,16 @@ public class RecipesController {
 						@AuthenticationPrincipal CustomUserDetails_kth loginuser
 						) {
 		
-		if(recipeseq == null || "".equals(recipeseq)) {
-			recipeseq = "42"; // 테스트용
-		}
-		
 		
 		// 레시피 정보 갖고오기
 		RecipeDTO recipe = recipesService.getRecipeDetail(recipeseq);
 
+		// 접속자가 해당 레시피를 작성했는지 여부
+		boolean isWriter = (loginuser != null && loginuser.getUserseq() == recipe.getFk_userseq());
 		
 		// 유료 레시피는 멤버십이 활성화 된 유저만 볼 수 있다.
-		// TODO: 중요!!!   작성자 본인은 멤버십 상관 없이 진입 가능해야 함!!!
-		if(  "유료".equals(recipe.getPaid_check()) ) {
+		// T작성자 본인은 멤버십 상관 없이 진입 가능
+		if(  "유료".equals(recipe.getPaid_check()) && !isWriter ) {
 			if(loginuser == null || !recipesService.isMembershipActive(loginuser.getUserseq())) {
 				model.addAttribute("message", "유료 레시피는 멤버십 가입 회원만 열람할 수 있습니다.");
 		        model.addAttribute("loc", "javascript:history.back()"); // 또는 멤버십 가입 페이지 URL
