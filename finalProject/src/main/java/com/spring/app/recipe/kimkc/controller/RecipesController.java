@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -11,12 +12,14 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import com.spring.app.common.FileManager;
 import com.spring.app.member.kth.domain.CustomUserDetails_kth;
 import com.spring.app.recipe.kimkc.domain.CookOrderDTO;
 import com.spring.app.recipe.kimkc.domain.FinishedImageDTO;
@@ -37,6 +40,11 @@ public class RecipesController {
 
 	private final RecipesService recipesService;
 	
+	private final FileManager fileManager;
+	
+	@Value("${file.reviewimage-dir}") // import 시 org.springframework.beans.factory.annotation.Value 로 해야 한다.
+	private String reviewimageDir;   // 파일 업로드시 필요한 경로를 잡아주는 것이다. 값은 application.yml 파일에 설정해둔 값을 사용한다는 뜻이다.
+	
 	
 	
 	@GetMapping("test/{recipeseq}")
@@ -49,13 +57,37 @@ public class RecipesController {
 			recipeseq = "42"; // 테스트용
 		}
 		
-		// TODO: 레시피 상세 진입시, 조회수 늘리기 구현해야 함
-		// loginuser 검사해서 null 이면 조회수 안늘림.
-		// null 이 아니면 작성자랑 로그인 유저 id를 비교해서...
-		
 		
 		// 레시피 정보 갖고오기
 		RecipeDTO recipe = recipesService.getRecipeDetail(recipeseq);
+
+		
+		// 유료 레시피는 멤버십이 활성화 된 유저만 볼 수 있다.
+		// TODO: 중요!!!   작성자 본인은 멤버십 상관 없이 진입 가능해야 함!!!
+		if(  "유료".equals(recipe.getPaid_check()) ) {
+			if(loginuser == null || !recipesService.isMembershipActive(loginuser.getUserseq())) {
+				model.addAttribute("message", "유료 레시피는 멤버십 가입 회원만 열람할 수 있습니다.");
+		        model.addAttribute("loc", "javascript:history.back()"); // 또는 멤버십 가입 페이지 URL
+		        return "msg"; // 상세 페이지로 가지 않고 즉시 리턴
+			}
+		}
+				
+				
+		
+		// TODO: 재료별 칼로리 계산 방식
+		/*
+			1. 해당 레시피 상세페이지 *전 서버 최초 진입 시* 1회 계산 후 저장 
+			2. *레시피 등록 시* 1회 계산 후 저장
+		*/
+		
+		// TODO: 댓글, 리뷰 페이징
+		// 원글 기준 각각 5개씩?
+		// 댓글같은 경우, 원글기준 5개니까 그 5개에 달린 답글들도 한 페이지에 같이 넣어주는 식?
+		
+		
+		
+		
+		
 		
 		
 		// 조회수 증가 처리
@@ -126,8 +158,8 @@ public class RecipesController {
 	}
 	
 	
-	
-	// =============================================================================================
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	
 	// 레시피 노트 가져오기(Ajax)
 	@PreAuthorize("isAuthenticated()")
@@ -167,7 +199,9 @@ public class RecipesController {
 	
 	
 	
-	// =============================================================================================
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	
 	
 	// 댓글 목록 갖고오기(Ajax)
 	@GetMapping("comments")
@@ -176,7 +210,7 @@ public class RecipesController {
 		return recipesService.getCommentList(recipeseq);
 	}
 	
-	
+	// =============================================================================================
 	
 	// 1. 일반 댓글 / 답글 등록
 	@PostMapping("comment/add")
@@ -205,6 +239,8 @@ public class RecipesController {
 	    return ok ? ResponseEntity.ok("success") : ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("fail");
 	}
 
+	// =============================================================================================
+	
 	// 2. 댓글 수정
 	@PostMapping("comment/edit")
 	@ResponseBody
@@ -230,6 +266,8 @@ public class RecipesController {
 	    return ok ? ResponseEntity.ok("success") : ResponseEntity.status(HttpStatus.FORBIDDEN).body("fail");
 	}
 
+	// =============================================================================================
+	
 	// 3. 댓글 삭제
 	@PostMapping("comment/delete")
 	@ResponseBody
@@ -247,11 +285,131 @@ public class RecipesController {
 	
 	
 	
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	
+	// 리뷰 작성하기
+	@PreAuthorize("isAuthenticated()")
+	@PostMapping("review/add")
+	@ResponseBody
+	public ResponseEntity<String> addReview(@ModelAttribute RecipeReviewDTO dto,
+											@AuthenticationPrincipal CustomUserDetails_kth loginuser) {
+		
+		Long loginUserseq = loginuser.getUserseq();
+		dto.setFk_userseq(loginUserseq);
+		
+		// 이미지 파일이 있다면 업로드 먼저하기
+		if (!dto.getReviewImage().isEmpty()) {
+			
+			try {
+				
+				byte[] bytes = dto.getReviewImage().getBytes();
+				
+				String originalFilename = dto.getReviewImage().getOriginalFilename();
+				
+				String newFilename = fileManager.doFileUpload(bytes, originalFilename, reviewimageDir);
+				
+				dto.setReview_origin_file_name(originalFilename);
+				dto.setReview_file_name(newFilename);
+				
+			} catch (Exception e) {
+				e.printStackTrace();
+			}
+		}
+		
+		// 리뷰 등록하기
+		boolean ok = recipesService.addReview(dto);
+	    return ok ? ResponseEntity.ok("success") : ResponseEntity.status(HttpStatus.FORBIDDEN).body("fail");
+		
+	}
 	
+	// =============================================================================================
+	
+	// 리뷰 수정하기
+	@PreAuthorize("isAuthenticated()")
+	@PostMapping("review/edit")
+	@ResponseBody
+	public ResponseEntity<String> editReview(@ModelAttribute RecipeReviewDTO dto,
+											@AuthenticationPrincipal CustomUserDetails_kth loginuser) {
+		
+		Long loginUserseq = loginuser.getUserseq();
+		dto.setFk_userseq(loginUserseq);
+		
+		// 기존 리뷰 조회 (작성자 본인 확인 및 기존 이미지 파일명 확인용)
+	    RecipeReviewDTO originReview = recipesService.getReviewBySeq(dto.getReviewseq());
+	    if (originReview == null || !originReview.getFk_userseq().equals(loginUserseq)) {
+	        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("fail");
+	    }
+	    
+	    // 새 이미지 파일이 첨부된 경우 -> 기존 파일 삭제 후 새 파일 업로드
+	    if (dto.getReviewImage() != null && !dto.getReviewImage().isEmpty()) {
+	        try {
+	            if (originReview.getReview_file_name() != null) {
+	                fileManager.doFileDelete(originReview.getReview_file_name(), reviewimageDir);
+	            }
+	            
+	            byte[] bytes = dto.getReviewImage().getBytes();
+	            String originalFilename = dto.getReviewImage().getOriginalFilename();
+	            String newFilename = fileManager.doFileUpload(bytes, originalFilename, reviewimageDir);
+	            
+	            dto.setReview_origin_file_name(originalFilename);
+	            dto.setReview_file_name(newFilename);
+	            
+	        } catch (Exception e) {
+	            e.printStackTrace();
+	        }
+	    }
+	    // 새 이미지는 없고, 기존 이미지를 'X' 버튼으로 지운 경우 -> 기존 파일 물리 삭제
+	    else if (dto.isDeleteImage() && originReview.getReview_file_name() != null) {
+	        try {
+	            fileManager.doFileDelete(originReview.getReview_file_name(), reviewimageDir);
+	        } catch (Exception e) {
+	            e.printStackTrace();
+	        }
+	    }
+	    
+	    // 리뷰 수정하기
+	    boolean ok = recipesService.editReview(dto);
+	    return ok ? ResponseEntity.ok("success") : ResponseEntity.status(HttpStatus.FORBIDDEN).body("fail");
+		
+	}
+
+	
+	// =============================================================================================
+	
+	// 리뷰 삭제하기
+	@PreAuthorize("isAuthenticated()")
+	@PostMapping("review/delete")
+	@ResponseBody
+	public ResponseEntity<String> deleteReview(@RequestParam(name="reviewseq") String reviewseq) {
+		
+		boolean ok = recipesService.deleteReview(reviewseq);
+	    return ok ? ResponseEntity.ok("success") : ResponseEntity.status(HttpStatus.FORBIDDEN).body("fail");
+	}
 	
 	
 	// =============================================================================================
+	
+	// 리뷰 답글 작성하기
+	@PreAuthorize("isAuthenticated()")
+	@PostMapping("review/reply/add")
+	@ResponseBody
+	public ResponseEntity<String> addReviewApply(@RequestParam(name="reviewseq")String reviewseq,
+												@RequestParam(name="review_reply_content") String review_reply_content,
+												@AuthenticationPrincipal CustomUserDetails_kth loginuser) {
+		
+		Map<String, String> paraMap = new HashMap<>();
+		paraMap.put("reviewseq", reviewseq);
+		paraMap.put("review_reply_content", review_reply_content);
+		
+		// 리뷰 답글 작성하기
+		boolean ok = recipesService.addReviewReply(paraMap);
+	    return ok ? ResponseEntity.ok("success") : ResponseEntity.status(HttpStatus.FORBIDDEN).body("fail");
+	}
+	
+
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	
 	// 내 스크랩 폴더 목록 조회
 	@PreAuthorize("isAuthenticated()")

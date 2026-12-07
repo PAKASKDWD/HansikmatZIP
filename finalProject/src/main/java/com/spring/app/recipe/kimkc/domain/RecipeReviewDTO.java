@@ -2,6 +2,8 @@ package com.spring.app.recipe.kimkc.domain;
 
 import java.time.LocalDateTime;
 
+import org.springframework.web.multipart.MultipartFile;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -14,7 +16,7 @@ import lombok.NoArgsConstructor;
 public class RecipeReviewDTO {
 	
 	private Long reviewseq;                			// 리뷰번호                
-	private Long fk_recipesesq;            			// 레시피번호  
+	private Long fk_recipeseq;            			// 레시피번호  
 	private Long fk_userseq;               			// 회원번호 
 	private Long review_rating;            			// 별점 
 	private String review_content;           		// 내용 
@@ -23,6 +25,9 @@ public class RecipeReviewDTO {
 	private String review_reply_content;     		// 작성자 답글 내용 
 	private LocalDateTime review_reply_created_at;  // 작성자 답글 일시 
 	private LocalDateTime review_created_at;        // 작성 일시
+	
+	private MultipartFile reviewImage;				// 실제 이미지 파일
+	private boolean deleteImage;					// 리뷰 수정 시, 기존 이미지를 지웠는가 여부
 	
 	// join 해올거
     private String nickname; 			// 닉네임(join)

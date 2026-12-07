@@ -6,11 +6,22 @@
 <mapper namespace="com.spring.app.recipe.kimkc.model.RecipesDAO">
 
 
+	<!-- 멤버십 활성화 여부 갖고오기 -->
+	<select id="isMembershipActive" parameterType="Long" resultType="int">
+		SELECT COUNT(*)
+		FROM tbl_membership
+		WHERE
+			fk_userseq = #{userseq} AND
+			mbr_status = 1 AND
+			next_paydate >= SYSDATE
+	</select>
+
+
 	<!-- 조회수 증가 시키기 -->
 	<update id="increaseViewCount" parameterType="String">
 		UPDATE tbl_recipe
 		SET r_views = r_views + 1
-		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		WHERE recipeseq = TO_NUMBER(#{recipeseq})
 	</update>
 
 
@@ -267,6 +278,74 @@
 		INSERT INTO tbl_scrap_folder(folderseq, fk_userseq, folder_name)
 		values(seq_folderseq.NEXTVAL, TO_NUMBER(#{userseq}), #{folderName})
 	</insert>
+	
+	
+	
+	
+	
+	
+	<!-- 리뷰 등록하기 -->
+	<insert id="addReview" parameterType="kkc_RecipeReviewDTO">
+		INSERT INTO tbl_recipe_review
+			(reviewseq, fk_recipeseq, fk_userseq, review_rating, review_content,
+			review_origin_file_name, review_file_name, 
+			review_reply_content, review_reply_created_at, review_created_at)
+		VALUES
+			(seq_reviewseq.NEXTVAL, #{fk_recipeseq}, #{fk_userseq}, #{review_rating}, #{review_content},
+			#{review_origin_file_name, jdbcType=VARCHAR}, #{review_file_name, jdbcType=VARCHAR},
+			null, null, SYSDATE)
+	</insert>
+	
+	
+	<!-- 리뷰 답글 작성하기 -->
+	<update id="addReviewReply" parameterType="HashMap"> 
+		UPDATE tbl_recipe_review
+		SET
+			review_reply_content = #{review_reply_content},
+			review_reply_created_at = SYSDATE
+		WHERE
+			reviewseq = TO_NUMBER(#{reviewseq})
+	</update>
+	
+	
+	<!-- 기존 리뷰 조회하기 -->
+	<select id="getReviewBySeq" parameterType="Long" resultType="kkc_RecipeReviewDTO">
+		SELECT
+			reviewseq, fk_recipeseq, fk_userseq, review_rating, review_content,
+			review_origin_file_name, review_file_name, 
+			review_reply_content, review_reply_created_at, review_created_at
+		FROM tbl_recipe_review
+		WHERE
+			reviewseq = #{reviewseq}
+	</select>
+	
+	
+	<!-- 리뷰 수정하기 -->
+	<update id="editReview" parameterType="kkc_RecipeReviewDTO">
+		UPDATE tbl_recipe_review
+       	SET review_rating = #{review_rating},
+           	review_content = #{review_content}
+           	<!-- 1. 새 이미지가 올라왔을 때만 새 파일명으로 변경 -->
+           	<if test="review_file_name != null and review_file_name != ''">
+               	, review_origin_file_name = #{review_origin_file_name}
+               	, review_file_name = #{review_file_name}
+           	</if>
+           	<!-- 2. 기존 이미지를 X 버튼으로 삭제했을 때만 NULL로 변경 -->
+           	<if test="review_file_name == null and deleteImage == true">
+               	, review_origin_file_name = NULL
+               	, review_file_name = NULL
+           	</if>
+			, review_created_at = SYSDATE
+		WHERE
+			reviewseq = #{reviewseq}
+	</update>
+	
+	
+	<!-- 리뷰 삭제하기 -->
+	<delete id="deleteReview" parameterType="String">
+		DELETE FROM tbl_recipe_review
+		WHERE reviewseq = TO_NUMBER(#{reviewseq})
+	</delete>
 	
 	
 	

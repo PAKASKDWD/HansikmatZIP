@@ -81,6 +81,16 @@ public class RecipesService_imple implements RecipesService{
 	
 	// ========================================================================================================================
 	
+	// 멤버십 활성화 여부 갖고오기
+	@Override
+	public boolean isMembershipActive(long userseq) {
+		int n = recipesDao.isMembershipActive(userseq);
+		return n == 1 ? true : false;
+	}
+	
+	
+	// ========================================================================================================================
+	
 	// 조회수 증가 시키기
 	@Override
 	public void increaseViewCount(String recipeseq) {
@@ -253,6 +263,50 @@ public class RecipesService_imple implements RecipesService{
 	    paraMap.put("fk_userseq", userseq);
 	    return recipesDao.deleteRecipeComment(paraMap) >= 1;
 	}
+
+
+	// ========================================================================================================================
+	
+	// 리뷰 등록하기
+	@Override
+	public boolean addReview(RecipeReviewDTO dto) {
+		int n = recipesDao.addReview(dto);
+		return n == 1 ? true : false;
+	}
+
+
+	// 리뷰 답글 작성하기
+	@Override
+	public boolean addReviewReply(Map<String, String> paraMap) {
+		int n = recipesDao.addReviewReply(paraMap);
+		return n == 1 ? true : false;
+	}
+
+
+	// 기존 리뷰 조회하기
+	@Override
+	public RecipeReviewDTO getReviewBySeq(Long reviewseq) {
+		return recipesDao.getReviewBySeq(reviewseq);
+	}
+
+
+	// 리뷰 수정하기
+	@Override
+	public boolean editReview(RecipeReviewDTO dto) {
+		int n = recipesDao.editReview(dto);
+		return n == 1 ? true : false;
+	}
+
+
+	// 리뷰 삭제하기
+	@Override
+	public boolean deleteReview(String reviewseq) {
+		int n = recipesDao.deleteReview(reviewseq);
+		return n == 1 ? true : false;
+	}
+
+
+
 
 
 	

@@ -38,7 +38,7 @@
                   .replace(/"/g, '&quot;');
     } 
 	
-	
+	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	
     $(function(){
     	
@@ -133,32 +133,6 @@
      	// =====================================================================================================
 
      	
-        // 5. 후기 작성 모달: 별점 클릭 선택
-        $('#modalStarGroup i').on('click', function() {
-            const score = $(this).data('score');
-            $('#reviewRatingValue').val(score);
-            $('#modalStarGroup i').each(function() {
-                $(this).toggleClass('active', $(this).data('score') <= score);
-            });
-        });
-     	
-     	
-     	// =====================================================================================================
-     		
-     		
-        // 6. 후기 작성 모달: 이미지 추가 미리보기
-        $('#reviewImageFile').on('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(ev) {
-                    $('#reviewImgPlusIcon').addClass('d-none');
-                    $('#reviewImgPreview').attr('src', ev.target.result).removeClass('d-none');
-                };
-                reader.readAsDataURL(file);
-            }
-        });
-     	
      	
      	// ================================================================================================
      	
@@ -187,7 +161,8 @@
         // 2. 하단 '후기 작성' 버튼 노출 제어 (비로그인 이거나, 레시피 작성자 본인인 경우 숨김)
         const recipeWriterSeq = /*[[${recipe.fk_userseq}]]*/ null;
         if (!loginUserSeq || (recipeWriterSeq && Number(loginUserSeq) === Number(recipeWriterSeq))) {
-            $('button[data-bs-target="#reviewWriteModal"]').addClass('d-none');
+            //$('button[data-bs-target="#reviewWriteModal"]').addClass('d-none');
+        	$('#btnOpenReviewModal').addClass('d-none');
         }
      	
      	
@@ -617,8 +592,299 @@
     	        }
     	    });
     	}
+    	
+    	
+    	
+		/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		// 후기 작성 모달 열기
+		$('#btnOpenReviewModal').on('click', function() {
+
+    		// 로그인 여부 체크 (추가할 부분)
+       	    if (!jwt || !jwt.accessToken || !loginUserSeq) {
+       	        alert("로그인이 필요한 서비스입니다.");
+       	        location.href = ctxPath + "login"; 
+       	        return;
+       	    }
+
+    		
+    		// 여기에 이미 리뷰를 작성했는지 검사해서, 이미 썼으면 버튼 눌럿을 때 모달 안나오게끔 처리하는 과정 필요함
+    		// Ajax로
+    		
+    		
+		    // 로그인 확인되면 모달 오픈
+		    $('#reviewWriteModal').modal('show');
+		});
+				
+		
+		// =====================================================================================================
+     	
+        // 후기 작성 모달: 별점 클릭 선택
+        $('#modalStarGroup i').on('click', function() {
+            const score = $(this).data('score');
+            $('#reviewRatingValue').val(score);
+            $('#modalStarGroup i').each(function() {
+                $(this).toggleClass('active', $(this).data('score') <= score);
+            });
+        });
+     	
+     	
+     	// =====================================================================================================
+     		
+     		
+       
+     	
+     	// =====================================================================================================
+     	// 여긴 답글 부분
+     	
+     	// [답글] 버튼 클릭 시 인라인 입력창 열기
+        $(document).on('click', '.btn-review-reply-open', function() {
+            const $btn = $(this);
+            const reviewSeq = $btn.data('review-seq');
+            const $reviewCard = $btn.closest('.border-bottom'); // 현재 리뷰 영역 전체
+
+            alert("리뷰번호 : " + reviewSeq);
+            
+            // 이미 다른 리뷰에 열려있는 답글 입력창이 있다면 닫기 (한 번에 하나만 열리도록)
+            $('.review-reply-form-box').remove();
+
+            // 기존 '작성자 답글' 박스와 통일감을 준 입력창 HTML
+            const replyFormHtml = `
+                <div class="review-reply-form-box mt-3 ms-5 p-3 bg-light rounded border">
+                    <textarea class="form-control form-control-sm mb-2 reply-content-input" rows="2" 
+                              placeholder="리뷰에 대한 감사 인사나 답변을 남겨주세요."></textarea>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm btn-reply-cancel">취소</button>
+                        <button type="button" class="btn btn-dark btn-sm btn-review-reply-submit" data-review-seq="${reviewSeq}">등록</button>
+                    </div>
+                </div>
+            `;
+
+            // 리뷰 카드 맨 아래에 추가 후 포커스
+            $reviewCard.append(replyFormHtml);
+            $reviewCard.find('.reply-content-input').focus();
+        });
+
+
+
+        
+        
+        // [등록] 버튼 클릭 시 Ajax 전송
+        $(document).on('click', '.btn-review-reply-submit', function() {
+            const $box = $(this).closest('.review-reply-form-box');
+            const reviewSeq = $(this).data('review-seq');
+            const replyContent = $box.find('.reply-content-input').val().trim();
+
+            if (!replyContent) {
+                alert('답글 내용을 입력해주세요.');
+                $box.find('.reply-content-input').focus();
+                return;
+            }
+
+            $.ajax({
+                beforeSend: function(xhr) {
+                    xhr.setRequestHeader(header, csrftoken);
+                },
+                url: ctxPath + 'kimkc/recipe/review/reply/add',
+                headers: {
+                    "Authorization": jwt.grantType + " " + jwt.accessToken
+                },
+                type: 'POST',
+                data: {
+                    reviewseq: reviewSeq,
+                    review_reply_content: replyContent
+                },
+                success: function(response) {
+                    alert('답글이 등록되었습니다.');
+                    location.reload(); // 새로고침 시 Thymeleaf가 th:if="${rev.review_reply_content != null}" 영역을 자동으로 렌더링함
+                },
+                error: function(xhr) {
+                    if (xhr.status === 403) {
+                        alert('레시피 작성자만 답글을 작성할 수 있습니다.');
+                    } else {
+                        console.error(xhr);
+                        alert('답글 등록에 실패했습니다.');
+                    }
+                }
+            });
+        });
+     	
+     	
+     	
+     	
+     	
+     	
+        // [취소] 버튼 클릭 시 입력창 제거
+        $(document).on('click', '.btn-reply-cancel', function() {
+            $(this).closest('.review-reply-form-box').remove();
+        });
+     	
+     	
+        
+        
+        
+        
+        
+        
+        
+        
+        // 여긴 수정 부분
+     	// A. [수정] 버튼 클릭 시 모달에 기존 데이터 채우기
+        $(document).on('click', '.btn-review-edit', function() {
+            const $btn = $(this);
+            const reviewSeq = $btn.data('review-seq');
+            const rating = Number($btn.data('rating'));
+            const content = $btn.data('content');
+            const imgUrl = $btn.data('img');
+
+            // 모달 타이틀 및 모드 세팅
+            $('#reviewWriteModal .modal-title').text('후기 수정');
+            $('#reviewSeqInput').val(reviewSeq);
+            $('#deleteImageFlag').val('false');
+
+            // 별점 세팅
+            $('#reviewRatingValue').val(rating);
+            $('#modalStarGroup i').each(function() {
+                $(this).toggleClass('active', $(this).data('score') <= rating);
+            });
+
+            // 내용 세팅
+            $('textarea[name="review_content"]').val(content);
+
+            // 기존 이미지가 있다면 미리보기에 띄우기 (<input type="file">은 비어있는 상태 유지)
+            if (imgUrl && imgUrl !== 'null') {
+                $('#reviewImgPlusIcon').addClass('d-none');
+                $('#reviewImgPreview').attr('src', imgUrl).removeClass('d-none');
+                $('#btnRemoveReviewImg').removeClass('d-none');
+            }
+
+            $('#reviewWriteModal').modal('show');
+        });
+
+        // B. 이미지 삭제(X) 버튼 클릭 시
+        $('#btnRemoveReviewImg').on('click', function() {
+            $('#reviewImageFile').val(''); // 새로 고른 파일 초기화
+            $('#reviewImgPreview').attr('src', '').addClass('d-none');
+            $('#reviewImgPlusIcon').removeClass('d-none');
+            $(this).addClass('d-none');
+            $('#deleteImageFlag').val('true'); // 서버에 기존 이미지 삭제 의사 전달
+        });
+
+        // C. 새 이미지 선택 시 삭제 플래그 해제 및 X 버튼 노출
+        $('#reviewImageFile').on('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                $('#deleteImageFlag').val('false');
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    $('#reviewImgPlusIcon').addClass('d-none');
+                    $('#reviewImgPreview').attr('src', ev.target.result).removeClass('d-none');
+                    $('#btnRemoveReviewImg').removeClass('d-none');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // D. [확인] 버튼 클릭 시: reviewSeq 유무로 등록(add) / 수정(edit) URL 분기
+        $('#btnReviewSubmit').on('click', function() {
+            const content = $('textarea[name="review_content"]').val().trim();
+            if (!content) {
+                alert('요리 후기를 솔직하게 작성해주세요.');
+                $('textarea[name="review_content"]').focus();
+                return;
+            }
+
+            const reviewSeq = $('#reviewSeqInput').val();
+            const isEditMode = Boolean(reviewSeq); // 값이 있으면 수정 모드
+            const targetUrl = isEditMode 
+                ? ctxPath + 'kimkc/recipe/review/edit' 
+                : ctxPath + 'kimkc/recipe/review/add';
+
+            const formData = new FormData($('#reviewWriteForm')[0]);
+
+            $.ajax({
+                beforeSend: function(xhr) {
+                    xhr.setRequestHeader(header, csrftoken);
+                },
+                url: targetUrl,
+                headers: {
+                    "Authorization": jwt.grantType + " " + jwt.accessToken
+                },
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    alert(isEditMode ? '후기가 수정되었습니다.' : '후기가 등록되었습니다.');
+                    $('#reviewWriteModal').modal('hide');
+                    location.reload();
+                },
+                error: function(xhr) {
+                    alert(isEditMode ? '후기 수정에 실패했습니다.' : '후기 등록에 실패했습니다.');
+                }
+            });
+        });
+
+        // E. 모달이 닫힐 때 '작성 모드' 기본 상태로 완벽 초기화
+        $('#reviewWriteModal').on('hidden.bs.modal', function() {
+            $('#reviewWriteForm')[0].reset();
+            $('#reviewWriteModal .modal-title').text('후기 작성');
+            $('#reviewSeqInput').val('');
+            $('#deleteImageFlag').val('false');
+
+            $('#reviewRatingValue').val(5);
+            $('#modalStarGroup i').addClass('active');
+
+            $('#reviewImgPreview').attr('src', '').addClass('d-none');
+            $('#reviewImgPlusIcon').removeClass('d-none');
+            $('#btnRemoveReviewImg').addClass('d-none');
+        });
+     	
+        
+        
+        // 후기 삭제
+        $(".btn-review-delete").on("click", function() {
+        	const $btn = $(this);
+            const reviewSeq = $btn.data('review-seq');
+            
+            if(!confirm("리뷰를 삭제하시겠습니까?\n답글이 달린 경우 답글도 함께 삭제됩니다.")) {
+            	return;
+            }
+            
+    	    if (!jwt || !jwt.accessToken || !loginUserSeq) {
+    	        alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+    	        location.href = ctxPath + "login";
+    	        return;
+    	    }
+    	    
+    	    $.ajax({
+    	    	beforeSend: function(xhr) {
+                    xhr.setRequestHeader(header, csrftoken);
+                },
+                url: ctxPath + 'kimkc/recipe/review/delete',
+                headers: {
+                    "Authorization": jwt.grantType + " " + jwt.accessToken
+                },
+                type: 'POST',
+                data: { reviewseq: reviewSeq },
+                success: function() {
+                	location.reload();
+                },
+                error: function(xhr) {
+                    alert('삭제에 실패했습니다.');
+                }
+                
+    	    });
+    	    
+        });
+        
+        
      
     });
+	
+	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     
 	// =====================================================================================================
     
@@ -878,32 +1144,7 @@
 	
 	// =====================================================================================================
 		
-	/* // 댓글작성 하기
-	$(document).on('click', 'button#btnCommentSubmit', function(){
-		const comment = $('input#commentInput').val().trim();
-		if(!comment) {
-			alert("댓글 내용을 입력해주세요.");
-			return;
-		}
-		
-		// 로그인 여부 체크 (추가할 부분)
-   	    if (!jwt || !jwt.accessToken || !loginUserSeq) {
-   	    	
-   	        alert("로그인이 필요한 서비스입니다.");
-   	        location.href = ctxPath + "login"; // 프로젝트의 실제 로그인 URL로 맞추세요
-   	        return;
-   	    }
-		
-		// 부모댓글 번호랑, 내용, 레시피번호를 넘겨줘야 함
-		
-		
-		
-	}); */
-	
-	
-	
 
-	
 
 /*]]>*/   
 </script>
@@ -1289,7 +1530,10 @@
 											        <!-- 1. 내가 작성한 리뷰: 수정 | 삭제 -->
 											        <span class="my-review-btns d-none">
 											            <button type="button" class="btn btn-link btn-sm text-muted text-decoration-none p-0 btn-review-edit"
-											                    th:data-review-seq="${rev.reviewseq}">수정</button>
+											                    th:data-review-seq="${rev.reviewseq}"
+											                    th:data-rating="${rev.review_rating}"
+														        th:data-content="${rev.review_content}"
+														        th:data-img="${rev.review_file_name}">수정</button>
 											            <span class="text-muted mx-1">|</span>
 											            <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0 btn-review-delete"
 											                    th:data-review-seq="${rev.reviewseq}">삭제</button>
@@ -1309,7 +1553,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <img th:if="${rev.review_file_name != null}" th:src="${rev.review_file_name}"
+                                    <img th:if="${rev.review_file_name != null}" th:src="@{'/reviewimage/' + ${rev.review_file_name}}"
                                          class="rounded border zoomable-img flex-shrink-0"
                                          style="width: 76px; height: 76px; object-fit: cover;">
                                 </div>
@@ -1347,10 +1591,10 @@
                                     <li class="page-item"><a class="page-link text-dark" href="#">&gt;</a></li>
                                 </ul>
                             </nav>
-                            <button type="button" class="btn btn-outline-dark btn-sm position-absolute end-0 px-3"
-                                    data-bs-toggle="modal" data-bs-target="#reviewWriteModal">
-                                후기 작성
-                            </button>
+                            <button type="button" id="btnOpenReviewModal" 
+							        class="btn btn-outline-dark btn-sm position-absolute end-0 px-3">
+							    후기 작성
+							</button>
                         </div>
                     </div>
 
@@ -1360,8 +1604,7 @@
                             <input type="text" class="form-control" id="commentInput" placeholder="레시피에 대한 궁금한 점을 남겨보세요.">
                             <button class="btn btn-success px-4" type="button" id="btnCommentSubmit">등록</button>
                         </div>
-                        <div id="commentListContainer" class="vstack gap-3">
-                        </div>
+                        <div id="commentListContainer" class="vstack gap-3"></div>
                     </div>
                 </div>
             </section>
@@ -1376,6 +1619,7 @@
              ========================================================= -->
         <!-- 1. 후기 작성 모달 (슬라이드 30) -->
         <div class="modal fade" id="reviewWriteModal" tabindex="-1" aria-hidden="true">
+		    
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header border-0 pb-0">
@@ -1383,6 +1627,10 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <form id="reviewWriteForm" enctype="multipart/form-data">
+               	        <!-- ★ 추가 1: 수정 시 사용할 리뷰 번호 (신규 작성 시 빈 값) -->
+					    <input type="hidden" name="reviewseq" id="reviewSeqInput" value="">
+					    <!-- ★ 추가 2: 기존 이미지 삭제 여부 플래그 -->
+					    <input type="hidden" name="deleteImage" id="deleteImageFlag" value="false">
                         <div class="modal-body">
                             <div class="text-center my-3 star-rating-input" id="modalStarGroup">
                                 <i class="bi bi-star-fill active" data-score="1"></i>
@@ -1390,15 +1638,33 @@
                                 <i class="bi bi-star-fill active" data-score="3"></i>
                                 <i class="bi bi-star-fill active" data-score="4"></i>
                                 <i class="bi bi-star-fill active" data-score="5"></i>
-                                <input type="hidden" name="rating" id="reviewRatingValue" value="5">
+                                <input type="hidden" name="review_rating" id="reviewRatingValue" value="5">
                             </div>
-
+							<input type="hidden" name="fk_recipeseq" th:value="${recipe.recipeseq}"/>
                             <div class="mb-3">
-                                <textarea class="form-control bg-light" name="content" rows="4"
+                                <textarea class="form-control bg-light" name="review_content" rows="4"
                                           placeholder="요리 후기를 솔직하게 작성해주세요." required></textarea>
                             </div>
 
-                            <div>
+
+							<!-- ★ 수정: 미리보기 박스 우측 상단에 이미지 삭제(X) 버튼 추가 -->
+					        <div class="position-relative d-inline-block">
+					            <label for="reviewImageFile"
+					                   class="border rounded bg-light d-inline-flex align-items-center justify-content-center cursor-pointer overflow-hidden"
+					                   style="width: 84px; height: 84px;" id="reviewImgPreviewBox">
+					                <i class="bi bi-plus-lg fs-3 text-secondary" id="reviewImgPlusIcon"></i>
+					                <img id="reviewImgPreview" src="" alt="미리보기" class="w-100 h-100 object-fit-cover d-none">
+					            </label>
+					            <!-- 이미지 삭제 버튼 (이미지가 보일 때만 노출) -->
+					            <button type="button" id="btnRemoveReviewImg" 
+					                    class="btn btn-dark btn-sm rounded-circle position-absolute top-0 start-100 translate-middle p-0 d-none"
+					                    style="width: 22px; height: 22px; line-height: 1;">
+					                <i class="bi bi-x"></i>
+					            </button>
+					            <input type="file" id="reviewImageFile" name="reviewImage" accept="image/*" class="d-none">
+					        </div>
+
+                            <!-- <div>
                                 <label for="reviewImageFile"
                                        class="border rounded bg-light d-inline-flex align-items-center justify-content-center cursor-pointer overflow-hidden"
                                        style="width: 84px; height: 84px;" id="reviewImgPreviewBox">
@@ -1406,16 +1672,20 @@
                                     <img id="reviewImgPreview" src="" alt="미리보기" class="w-100 h-100 object-fit-cover d-none">
                                 </label>
                                 <input type="file" id="reviewImageFile" name="reviewImage" accept="image/*" class="d-none">
-                            </div>
+                            </div> -->
                         </div>
                         <div class="modal-footer border-0 justify-content-center pt-0">
                             <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">취소</button>
-                            <button type="submit" class="btn btn-dark px-4">확인</button>
+                            <button type="button" id="btnReviewSubmit" class="btn btn-dark px-4">확인</button>
                         </div>
                     </form>
                 </div>
             </div>
         </div>
+
+
+
+
 
         <!-- 2. 이미지 클릭 확대 모달 -->
         <div class="modal fade" id="imageZoomModal" tabindex="-1" aria-hidden="true">
@@ -1429,6 +1699,9 @@
                 </div>
             </div>
         </div>
+
+
+
 
         <!-- 3. 타이머 종료 알림 모달 -->
         <div class="modal fade" id="timerEndModal" tabindex="-1" aria-hidden="true">

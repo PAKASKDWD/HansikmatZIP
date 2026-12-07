@@ -19,6 +19,11 @@ public interface RecipesDAO {
 	// 리뷰 평점 구하기
 	Double getAvgRating(String recipeseq);
 	
+	
+	
+	// 멤버십 활성화 여부 갖고오기
+	int isMembershipActive(long userseq);
+	
 	// 조회수 증가 시키기
 	void increaseViewCount(String recipeseq);
 	
@@ -83,6 +88,24 @@ public interface RecipesDAO {
 	int updateRecipeComment(RecipeCommentDTO dto);
 
 	int deleteRecipeComment(Map<String, Object> paraMap);
+
+	
+	// 리뷰 등록하기
+	int addReview(RecipeReviewDTO dto);
+
+	// 리뷰 답글 작성하기
+	int addReviewReply(Map<String, String> paraMap);
+
+	// 기존 리뷰 조회하기
+	RecipeReviewDTO getReviewBySeq(Long reviewseq);
+
+	// 리뷰 수정하기
+	int editReview(RecipeReviewDTO dto);
+
+	// 리뷰 삭제하기
+	int deleteReview(String reviewseq);
+
+	
 
 
 

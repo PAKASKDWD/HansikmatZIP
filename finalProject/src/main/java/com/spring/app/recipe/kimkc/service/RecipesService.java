@@ -17,6 +17,10 @@ public interface RecipesService {
 	// 이벤트 정보 가져오기
 	RecipeDTO getRecipeDetail(String recipeseq);
 	
+	
+	// 멤버십 활성화 여부 갖고오기
+	boolean isMembershipActive(long userseq);
+	
 	// 조회수 증가 시키기
 	void increaseViewCount(String recipeseq);
 
@@ -67,6 +71,25 @@ public interface RecipesService {
 	boolean modifyRecipeComment(RecipeCommentDTO dto);
 
 	boolean removeRecipeComment(Long commentseq, long userseq);
+
+	
+	
+	// 리뷰 등록하기
+	boolean addReview(RecipeReviewDTO dto);
+
+	// 리뷰 답글 작성하기
+	boolean addReviewReply(Map<String, String> paraMap);
+
+	// 수정 시 기존 리뷰 조회용
+	RecipeReviewDTO getReviewBySeq(Long reviewseq);
+
+	// 리뷰 수정하기
+	boolean editReview(RecipeReviewDTO dto);
+
+	// 리뷰 삭제하기
+	boolean deleteReview(String reviewseq);
+
+
 
 	
 
