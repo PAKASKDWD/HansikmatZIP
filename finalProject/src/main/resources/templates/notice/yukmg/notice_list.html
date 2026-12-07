@@ -30,23 +30,155 @@
 </head>
 <body>
   <div class="container notice-wrap rounded-4 p-3">
-  	<h2 class="fw-bold text-primary mt-2 mb-3 border-bottom px-2 pb-2">알림</h2>
+  	<h2 class="fw-bold text-primary mt-2 mb-3 px-2 pb-2">알림</h2>
   	
-  	<div class="tit-wrap container-fluid row m-auto px-0">
-  		<!--/* 탭 버튼 */-->
-  		<div class="nav-wrap col-12 col-lg-9">  			
-  			<ul class="nav nav-tabs fw-bold" id="chefTop" role="tablist">
-			  <li class="nav-item" role="presentation">
-			    <a class="nav-link">안읽음</a>
-			  </li>
-			  <li class="nav-item" role="presentation">
-			    <a class="nav-link active">전체</a>
-			  </li>
-			</ul>
-  		</div>
+	<!-- 탭 버튼 영역 -->
+	<ul class="nav nav-tabs d-flex justify-content-end fw-bold" id="notice" role="tablist">
+	  <li class="nav-item" role="presentation">
+	    <button class="nav-link" id="unread-tab" data-bs-toggle="tab" data-bs-target="#unread-pane" type="button" role="tab" aria-controls="unread-pane" aria-selected="false">
+	      안읽음(50)
+	    </button>
+	  </li>
+	  <li class="nav-item" role="presentation">
+	    <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all-pane" type="button" role="tab" aria-controls="all-pane" aria-selected="true">
+	      전체(100)
+	    </button>
+	  </li>
+	</ul>
+	
+	<!-- 탭 콘텐츠 영역 -->
+	<div class="tab-content p-3" id="noticeContent">
+	  <div class="tab-pane fade" id="unread-pane" role="tabpanel" aria-labelledby="unread-tab" tabindex="0">
+	    안 읽은 알람.
+	  </div>
+	  <div class="tab-pane fade show active" id="all-pane" role="tabpanel" aria-labelledby="all-tab" tabindex="0">
+	    <!-- /* 알람 리스트 */ -->
+	    <div class="accordion">
+	    
+    		<!-- /* 알람 항목 */ -->
+			<div class="accordion-item">
+			  <h4 class="accordion-header">
+			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse1" aria-expanded="false" aria-controls="collapse1">
+					<span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
+						<img src="https://placehold.co/100x100" alt="알람 아이콘"/>
+					</span>
+			      
+					<span class="summary">
+						2026.12.07 15:19:12<br/>
+						<em class="mt-1 d-inline-block">쉐프박춘식님이 내 레시피에 댓글을 남겼어요.</em>
+					</span>
+			    </button>
+			  </h4>
+			  <div id="collapse1" class="accordion-collapse collapse">
+			    <div class="accordion-body d-flex justify-content-between align-items-center">
+			    	<p class="p-0 m-0 msg">
+			    		<span class="msgAuthor fw-bold">쉐프박춘식</span> : <span class="msgDetail">레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.</span>	      			
+			    	</p>
+			    	<button type="button" class="btn btn-sm btn-primary rounded-pill">자세히</button>
+			    </div>
+			  </div>
+			</div>
+		  		  
+		  	<!-- /* 알람 항목 */ -->
+			<div class="accordion-item">
+			  <h4 class="accordion-header">
+			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse2" aria-expanded="false" aria-controls="collapse2">
+			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
+			      	<img src="https://placehold.co/100x100" alt="알람 아이콘"/>
+			      </span>
+			      
+			      <span class="summary">
+			      	2026.12.07 15:19:12<br/>
+			      	<em class="mt-1 d-inline-block">남궁황보독고제갈선우사공서문동방초코송이바나나우유딸기스무디치즈케이크아메리카노에스프레소마키아토님이 내 레시피에 후기를 남겼어요.</em>
+			     	</span>
+			    </button>
+			  </h4>
+			  <div id="collapse2" class="accordion-collapse collapse">
+			    <div class="accordion-body d-flex justify-content-between align-items-center">
+			    	<p class="p-0 m-0 msg">
+			    		<span class="msgAuthor fw-bold">남궁황보독고제갈선우사공서문동방초코송이바나나우유딸기스무디치즈케이크아메리카노에스프레소마키아토</span> : <span class="msgDetail">레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.</span>	      			
+			    	</p>
+			    	<button type="button" class="btn btn-sm btn-primary rounded-pill">자세히</button>
+			    </div>
+			  </div>
+			</div>
+			
+			<!-- /* 알람 항목 */ -->
+			<div class="accordion-item">
+			  <h4 class="accordion-header">
+			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse3" aria-expanded="false" aria-controls="collapse3">
+			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
+			      	<img src="https://placehold.co/100x100" alt="알람 아이콘"/>
+			      </span>
+			      
+			      <span class="summary">
+			      	2026.12.07 15:19:12<br/>
+			      	<em class="mt-1 d-inline-block">남궁황보독고제갈선우사공서문동방초코송이바나나우유딸기스무디치즈케이크아메리카노에스프레소마키아토님이 내 댓글에 대댓글을 남겼어요.</em>
+			     	</span>
+			    </button>
+			  </h4>
+			  <div id="collapse3" class="accordion-collapse collapse">
+			    <div class="accordion-body d-flex justify-content-between align-items-center">
+			    	<p class="p-0 m-0 msg">
+			    		<span class="msgAuthor fw-bold">남궁황보독고제갈선우사공서문동방초코송이바나나우유딸기스무디치즈케이크아메리카노에스프레소마키아토</span> : <span class="msgDetail">레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.</span>	      			
+			    	</p>
+			    	<button type="button" class="btn btn-sm btn-primary rounded-pill">자세히</button>
+			    </div>
+			  </div>
+			</div>
+			
+			<!-- /* 알람 항목 */ -->
+			<div class="accordion-item">
+			  <h4 class="accordion-header">
+			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse4" aria-expanded="false" aria-controls="collapse4">
+			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
+			      	<img src="https://placehold.co/100x100" alt="알람 아이콘"/>
+			      </span>
+			      
+			      <span class="summary">
+			      	2026.12.07 15:19:12<br/>
+			      	<em class="mt-1 d-inline-block">남궁황보독고제갈선우사공서문동방초코송이바나나우유딸기스무디치즈케이크아메리카노에스프레소마키아토님이 내 후기에 답글을 남겼어요.</em>
+			     	</span>
+			    </button>
+			  </h4>
+			  <div id="collapse4" class="accordion-collapse collapse">
+			    <div class="accordion-body d-flex justify-content-between align-items-center">
+			    	<p class="p-0 m-0 msg">
+			    		<span class="msgAuthor fw-bold">남궁황보독고제갈선우사공서문동방초코송이바나나우유딸기스무디치즈케이크아메리카노에스프레소마키아토</span> : <span class="msgDetail">레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.</span>	      			
+			    	</p>
+			    	<button type="button" class="btn btn-sm btn-primary rounded-pill">자세히</button>
+			    </div>
+			  </div>
+			</div>
+		  
+		  
+		  	<!-- /* 알람 항목 */ -->
+			<div class="accordion-item">
+			  <h4 class="accordion-header">
+			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse5" aria-expanded="false" aria-controls="collapse5">
+			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
+			      	<img src="https://placehold.co/100x100" alt="알람 아이콘"/>
+			      </span>
+			      
+			      <span class="summary">
+			      	2026.12.07 15:19:12<br/>
+			      	<em class="mt-1 d-inline-block">레시피 공개 요청 결과를 확인하세요.</em>
+			     	</span>
+			    </button>
+			  </h4>
+			  <div id="collapse5" class="accordion-collapse collapse">
+			    <div class="accordion-body d-flex justify-content-between align-items-center">
+			    	<p class="p-0 m-0 msg">
+			    		<span class="msgDetail">요청하신 레시피 검토 결과, 취지에 맞지 않아 반려되었습니다. </span>	      			
+			    	</p>
+			    	<button type="button" class="btn btn-sm btn-primary rounded-pill">자세히</button>
+			    </div>
+			  </div>
+			</div>
+		</div>
+	    
+	  </div>
 	</div>
-	
-	
   </div>   
 </body>
-</html> 
+</html>
