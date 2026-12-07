@@ -10,7 +10,7 @@
 	               order="BEFORE">
 	        SELECT seq_recipeseq.NEXTVAL FROM dual
 	    </selectKey>
-			insert into tbl_recipe (recipeseq, fk_userseq, r_subject, r_orgimgname, r_imgname, r_intro, r_url, r_time, r_level, people, paid_check, tip_caution, situation_ca, type_ca, main_ca, recipe_ca, view_check)
+			insert into tbl_recipe (recipeseq, fk_userseq, r_subject, r_orgimgname, r_imgname, r_intro, r_url, r_time, r_level, people, paid_check, tip_caution, situation_ca, type_ca, main_ca, recipe_ca, ai_totalcalorie, view_check)
 			VALUES (
 			        #{recipeseq},
 			        #{fk_userseq},
@@ -28,6 +28,7 @@
 			        NVL(#{type_ca, jdbcType=VARCHAR}, ' '),
 			        NVL(#{main_ca, jdbcType=VARCHAR}, ' '),
 			        NVL(#{recipe_ca, jdbcType=VARCHAR}, ' '),
+			        #{ai_totalcalorie, jdbcType=NUMERIC},
 			        #{view_check}
 			    )
 	</insert>

@@ -94,7 +94,7 @@ public class AdminMainController {
     }// end of public List<Map<String,String>> endevent() {
 	
 	// 검수하기 페이지
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("reveal") 
     public String reveal(Model model,
     					 @RequestParam(name="currentShowPageNo", defaultValue ="1") String currentShowPageNo,
@@ -221,6 +221,13 @@ public class AdminMainController {
 		return paraMap;
 	}
 	
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+    @GetMapping("recipeCategoryChart") 
+	@ResponseBody
+	public List<Map<String, Object>> recipeRejectReveal(){
+		
+		return service.recipeCategoryChart();
+	}
 	
 	
 	

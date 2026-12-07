@@ -106,6 +106,48 @@
 		insert into tbl_notice (noticeseq, fk_userseq, notice_contents, fk_recipeseq)
 		values(seq_noticeseq.nextval, #{fk_userseq}, '레시피가 반려되었습니다. 반려 사유 : ' || #{rejectReason}, #{recipeseq})
 	</insert>
+	
+	<resultMap type="HashMap" id="categorymap">
+    <result property="category" column="category" javaType="String"/>
+    <result property="category_type" column="category_type" javaType="String"/>
+    <result property="cnt" column="cnt" javaType="Integer"/>
+</resultMap>
+
+<select id="recipeCategoryChart" resultMap="categorymap">
+
+    SELECT category, category_type, COUNT(*) AS cnt
+	FROM (
+	        SELECT type_ca AS category,
+	               '종류' AS category_type
+	        FROM tbl_recipe
+	        WHERE view_check = '공개'
+	
+	        UNION ALL
+	
+	        SELECT situation_ca AS category,
+	               '상황' AS category_type
+	        FROM tbl_recipe
+	        WHERE view_check = '공개'
+	
+	        UNION ALL
+	
+	        SELECT main_ca AS category,
+	               '주재료' AS category_type
+	        FROM tbl_recipe
+	        WHERE view_check = '공개'
+	
+	        UNION ALL
+	
+	        SELECT recipe_ca AS category,
+	               '방법' AS category_type
+	        FROM tbl_recipe
+	        WHERE view_check = '공개'
+	    )
+	    WHERE TRIM(category) IS NOT NULL
+	    GROUP BY category, category_type
+	    ORDER BY cnt DESC
+	
+	</select>
 
 </mapper>
 

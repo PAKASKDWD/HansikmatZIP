@@ -46,5 +46,8 @@ public interface AdminDAO {
 
 	// 반려시 알림 테이블에 추가
 	int insertRejectnotice(Map<String, String> map);
+
+	// 차트 그리기
+	List<Map<String, Object>> recipeCategoryChart();
 	
 }

@@ -32,6 +32,9 @@ public interface AdminService {
 	// 반려시
 	int recipeRejectReveal(Map<String, String> map);
 
+	// 차트그리기
+	List<Map<String, Object>> recipeCategoryChart();
+
 	
 	
 

@@ -112,6 +112,15 @@ public class AdminService_imple implements AdminService {
 		
 		return 1;
 	}
+
+	// 차트 그리기
+	@Override
+	public List<Map<String, Object>> recipeCategoryChart() {
+		
+		
+		
+		return adminDao.recipeCategoryChart();
+	}
 	
 	
 	
