@@ -1,15 +1,16 @@
 package com.spring.app.recipes.jungyj.controller;
 
-import java.util.HashMap;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,7 +19,6 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.spring.app.recipes.jungyj.domain.RecipeDto;
 import com.spring.app.recipes.jungyj.service.RecipeService;
 import com.spring.app.recipes.jungyj.service.recipeEmbedSyncService;
 
@@ -35,6 +35,8 @@ public class AIRecipeController {
     
 	private final recipeEmbedSyncService recipeEmbedSyncService;
 	
+	@Value("${ai.server.url}")
+	private String aiServerUrl;
 	
     @GetMapping("ingredientView")
     public String handleRecipes() {
@@ -80,15 +82,19 @@ public class AIRecipeController {
         	// RestClient 는 기존 RestTemplate 대신 사용
         	// Java 객체에서 HTTP 호출을 위해 사용하는 것임
         	// RestClient 는 체이닝 기법을 써서 더 효과적임
-        	RestClient restClient = RestClient.create();
-        	
+        	SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        	factory.setConnectTimeout(Duration.ofSeconds(5));
+        	factory.setReadTimeout(Duration.ofSeconds(180));
+
+        	RestClient restClient = RestClient.builder()
+        	        .requestFactory(factory)
+        	        .build();
         	Map<String, Object> payload = Map.of(
         			"ingredients", ingredients,
         			"question", question);
         
         	return restClient.post()
-                    .uri("http://localhost:8004/hansikmatzip/recipes/recommend")
-                    .contentType(MediaType.APPLICATION_JSON)
+        			.uri(aiServerUrl + "/hansikmatzip/recipes/recommend")                    .contentType(MediaType.APPLICATION_JSON)
                     .body(payload)
                     .retrieve()
                     .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {});      
@@ -136,25 +142,4 @@ public class AIRecipeController {
         }
     }
 
-    @GetMapping("{id}")
-    @ResponseBody
-    public Map<String, Object> handleDetailRecommend(@PathVariable("id") String rcp_seq) {
-        try {
-            RecipeDto recipe = service.findById(rcp_seq);
-            if (recipe == null) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "해당 레시피를 찾을 수 없습니다.");
-            }
-
-            Map<String, Object> map = new HashMap<>();
-            map.put("recipe", recipe);
-            return map;
-        } catch (ResponseStatusException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("handleDetailRecommend : ", e);
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "조리 상세 조회 중 오류가 발생했습니다.", e);
-        }
-    }
 }

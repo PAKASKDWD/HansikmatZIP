@@ -43,18 +43,6 @@ public class RecipeServiceImpl implements RecipeService {
 	
 	// EmbeddingModel 은 사용자가 선택한 재료 및 질문에 대한 원본 데이터를 벡터로 변환하는 임베딩을 위한 임베딩 모델
 	
-	@Override
-	public RecipeDto findById(String rcp_seq) {
-		RecipeDto dto = null;
-		
-		try {
-			dto = recipeMapper.findById(rcp_seq);
-		} catch (Exception e) {
-			log.info("findById : ", e);
-		}
-		
-		return dto;
-	}
 
 	
 	@Override

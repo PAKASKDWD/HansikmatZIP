@@ -6,7 +6,6 @@ import java.util.Map;
 import com.spring.app.recipes.jungyj.domain.RecipeDto;
 
 public interface RecipeService {
-	public RecipeDto findById(String rcp_seq);
 	
 	// AI에게 추천 레시피를 받기 위한 메서드
 	public List<Map<String, Object>> recommendRecipes(List<String> ingredients, String question);

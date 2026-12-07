@@ -2,6 +2,7 @@ package com.spring.app.recipes.jungyj.service;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -16,6 +17,9 @@ import lombok.RequiredArgsConstructor;
 public class recipeEmbedSyncService_imple implements recipeEmbedSyncService {
 
 	private final RecipeEmbedMapper recipeEmbedMapper;
+	
+	@Value("${ai.server.url}")
+	private String aiServerUrl;
 	
 	public String syncSampleRecipes(int limit) throws Exception {
 
@@ -38,8 +42,7 @@ public class recipeEmbedSyncService_imple implements recipeEmbedSyncService {
 		
 		
 		return restClient.post()
-				.uri("http://localhost:8004/hansikmatzip/recipes/embed")
-				.contentType(MediaType.APPLICATION_JSON)
+				.uri(aiServerUrl + "/hansikmatzip/recipes/recommend")				.contentType(MediaType.APPLICATION_JSON)
 				.body(recipes)
                 .retrieve()
                 .body(String.class);
