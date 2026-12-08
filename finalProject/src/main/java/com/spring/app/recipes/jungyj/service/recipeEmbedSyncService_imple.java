@@ -11,9 +11,11 @@ import com.spring.app.recipes.jungyj.domain.RecipeEmbedDto;
 import com.spring.app.recipes.jungyj.model.RecipeEmbedMapper;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class recipeEmbedSyncService_imple implements recipeEmbedSyncService {
 
 	private final RecipeEmbedMapper recipeEmbedMapper;
@@ -39,10 +41,11 @@ public class recipeEmbedSyncService_imple implements recipeEmbedSyncService {
 		// 8004 번 AI 서버로 전송
 		RestClient restClient = RestClient.create();
 		
-		
+		log.info("요청 URL = {}", aiServerUrl + "/hansikmatzip/recipes/embed");
 		
 		return restClient.post()
-				.uri(aiServerUrl + "/hansikmatzip/recipes/recommend")				.contentType(MediaType.APPLICATION_JSON)
+				.uri(aiServerUrl + "/hansikmatzip/recipes/embed")				
+				.contentType(MediaType.APPLICATION_JSON)
 				.body(recipes)
                 .retrieve()
                 .body(String.class);

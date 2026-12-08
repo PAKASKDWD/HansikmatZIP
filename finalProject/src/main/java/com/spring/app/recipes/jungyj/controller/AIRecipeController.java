@@ -111,7 +111,7 @@ public class AIRecipeController {
 
     @GetMapping("embed-sync")
     @ResponseBody
-    public String handleEmbedSync(@RequestParam(defaultValue = "10") int limit) {
+    public String handleEmbedSync(@RequestParam(defaultValue = "15") int limit) {
         try {
             return recipeEmbedSyncService.syncSampleRecipes(limit);
         } catch (Exception e) {
