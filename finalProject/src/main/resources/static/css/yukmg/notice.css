@@ -15,16 +15,15 @@ a {
 	border:1px solid #efefef;
 }
 
-.accordion-item .summary{
+.accordion-button .summary{
 	font-size:0.9rem;
 	color:var(--bs-secondary);
 } 
 
-.accordion-item .summary em {
+.accordion-button .eventTit {
 	font-size:1rem;
 	color:var(--bs-gray-700);
-	font-style:normal;
-	
+	font-style:normal;	
 }
 
 .iconWrap {
@@ -39,9 +38,17 @@ a {
 
 .msg {
 	max-width:80%;
-	overflow:hidden;
-	white-space:nowrap;
-	text-overflow:ellipsis;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;       /* 보여줄 줄 수 (원하는 줄 수로 변경 가능) */
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.msg em {
+	font-style:normal;
+	color:var(--bs-primary);
+	font-weight:bold;
 }
 
 .accordion-button:not(.collapsed) {

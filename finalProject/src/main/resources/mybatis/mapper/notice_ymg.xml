@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- ==== 루트 엘리먼트 & 네임스페이스 설정(프로젝트 전체내에서 유일해야 한다.) ==== -->
+<mapper namespace="notice">
+	<select id="getFollowNotice" parameterType="int" resultType="HashMap">
+		SELECT 
+		    N.noticeseq,
+		    N.fk_userseq,
+		    N.notice_contents,
+		    N.fk_followerseq,
+		    N.view_status,
+		    U.nickname,
+		    U.profile_sysfilename,
+		    TO_CHAR(F.follow_date, 'YYYY.MM.DD HH24:MI:SS') AS follow_date
+		FROM tbl_notice N
+		JOIN tbl_user U 
+		  ON N.fk_followerseq = U.userseq
+		LEFT JOIN tbl_follow F 
+		  ON N.fk_followerseq = F.follower_userseq 
+		 AND N.fk_userseq = F.following_userseq
+		WHERE N.fk_userseq = #{loginUserseq}
+		  AND N.fk_followerseq IS NOT NULL
+		ORDER BY N.noticeseq DESC
+	</select>
+</mapper>
+
