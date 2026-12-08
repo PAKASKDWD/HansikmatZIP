@@ -14,7 +14,7 @@
 <meta charset="UTF-8">
 <title>쉐프승인페이지</title>
 
-<link rel="stylesheet" href="">
+<link rel="stylesheet" type="text/css" th:href="@{/css/km/chefApprove.css}">
 
 <style type="text/css">
 
@@ -38,23 +38,23 @@
 	
 	});// end of $(function(){
 	
-	// 레시피 승인
-	function approveRecipe(obj) {
+		
+	// 쉐프 승인
+	function approveChef(obj) {
 
-	    const recipeseq = $(obj).data("recipeseq");
+	    const userseq = $(obj).data("userseq");
 
-	    if(confirm("해당 레시피를 승인하시겠습니까?")) {
+	    if(confirm("해당 유저를 승인하시겠습니까?")) {
 
-	        console.log(recipeseq);
+	        // console.log(recipeseq);
 
 	        $.ajax({
-		        url: /*[[@{/km/admin/recipeReveal}]]*/ "",
+		        url: /*[[@{/km/admin/chefReveal}]]*/ "",
 		        type: 'put',
 		        headers: {
 	                "Authorization": `Bearer ${jwttoken}`
 	              },
-		        data: {"recipeseq" : recipeseq,
-		        	   "fk_userseq" : userseq},
+		        data: {"fk_userseq" : userseq},
 		        dataType: 'json',
 	
 		        beforeSend: function(xhr) {
@@ -80,75 +80,75 @@
 		    });
 	        
 	    }
-	    }
-	    
-	    // 레시피 반려
-	    function rejectRecipe(obj) {
+	}
+	
+	// 쉐프 반려
+    function rejectChef(obj) {
 
-		    const recipeseq = $(obj).data("recipeseq");
-		
-		    $("#rejectRecipeseq").val(recipeseq);
-		    $("#rejectReason").val("");
-		
-		    const modal = bootstrap.Modal.getOrCreateInstance(
-		        document.getElementById("rejectModal")
-		    );
-		
-		    modal.show();
-		}
-	    
-	    // 레시피 반려 처리
-	    function submitRejectRecipe() {
+	    const userseq = $(obj).data("userseq");
+	
+	    $("#rejectuserseq").val(userseq);
+	    $("#rejectReason").val("");
+	
+	    const modal = bootstrap.Modal.getOrCreateInstance(
+	        document.getElementById("rejectModal")
+	    );
+	
+	    modal.show();
+	}
+	
+ // 레시피 반려 처리
+    function submitRejectChef() {
 
-	        const recipeseq = $("#rejectRecipeseq").val();
-	        const rejectReason = $("#rejectReason").val().trim();
+        const userseq = $("#rejectuserseq").val();
+        const rejectReason = $("#rejectReason").val().trim();
 
-	        if(rejectReason == "") {
-	            alert("반려 사유를 입력해주세요.");
-	            $("#rejectReason").focus();
-	            return;
-	        }
+        if(rejectReason == "") {
+            alert("반려 사유를 입력해주세요.");
+            $("#rejectReason").focus();
+            return;
+        }
 
-	        $.ajax({
-	            url: /*[[@{/km/admin/recipeRejectReveal}]]*/ "",
-	            type: 'put',
+        $.ajax({
+            url: /*[[@{/km/admin/chefRejectReveal}]]*/ "",
+            type: 'put',
 
-	            headers: {
-	                "Authorization": `Bearer ${jwttoken}`
-	            },
+            headers: {
+                "Authorization": `Bearer ${jwttoken}`
+            },
 
-	            data: {
-	                "recipeseq": recipeseq,
-	                "fk_userseq": userseq,
-	                "rejectReason": rejectReason
-	            },
+            data: {
+                "fk_userseq": userseq,
+                "rejectReason": rejectReason
+            },
 
-	            dataType: 'json',
+            dataType: 'json',
 
-	            beforeSend: function(xhr) {
-	                if(header && token) {
-	                    xhr.setRequestHeader(header, token);
-	                }
-	            },
+            beforeSend: function(xhr) {
+                if(header && token) {
+                    xhr.setRequestHeader(header, token);
+                }
+            },
 
-	            success: function(json) {
-	                if(json.n == 1) {
-	                    alert("반려되었습니다.");
-	                    location.reload();
-	                }
-	                else {
-	                    alert("반려 처리에 실패했습니다.");
-	                }
-	            },
+            success: function(json) {
+                if(json.n == 1) {
+                    alert("반려되었습니다.");
+                    location.reload();
+                }
+                else {
+                    alert("반려 처리에 실패했습니다.");
+                }
+            },
 
-	            error: function(request, status, error) {
-	                console.log("HTTP 상태 코드 : " + request.status);
-	                console.log("응답 내용 : " + request.responseText);
-	                console.log("상태 : " + status);
-	                console.log("오류 내용 : " + error);
-	            }
-	        });
-	    }
+            error: function(request, status, error) {
+                console.log("HTTP 상태 코드 : " + request.status);
+                console.log("응답 내용 : " + request.responseText);
+                console.log("상태 : " + status);
+                console.log("오류 내용 : " + error);
+            }
+        });
+    }
+	
 /*]]>*/
 </script>
 
@@ -156,78 +156,95 @@
 <body>
 
 <div class="container-fluid py-4 px-5">
+	
+	<div class="chef-heading">
+    <h3 class="chef-title">쉐프 신청 관리</h3>
+    <p class="chef-subtitle">
+        쉐프 신청 회원을 확인하고 승인 또는 반려할 수 있습니다.
+    </p>
+</div>
 
-    <div class="row g-4">
+<div class="chef-table-wrap">
 
-        <th:block th:if="${revealList != null}">
+    <table class="table chef-table">
 
-            <div th:each="revealList : ${revealList}"
-                 class="col-12 col-sm-6 col-xl-3">
+        <thead>
+            <tr>
+                <th>프로필 사진</th>
+                <th>회원번호</th>
+                <th>회원아이디</th>
+                <th>이름</th>
+                <th>닉네임</th>
+                <th>신청일시</th>
+                <th>유저홈</th>
+                <th>신청 관리</th>
+            </tr>
+        </thead>
 
-                <div class="card h-100 shadow-sm">
+        <tbody>
+            <tr th:each="chef : ${chefList}">
 
-                    <img th:src="@{/recipeimage/{r_imgname}(r_imgname=${revealList.r_imgname})}"
-                         class="card-img-top"
-                         alt="레시피 이미지">
+                <td>
+                    <img th:src="@{/profileimage/{profile_sysfilename}(profile_sysfilename=${chef.profile_sysfilename})}"
+                         class="chef-profile"
+                         alt="프로필 사진">
+                </td>
 
-                    <div class="card-body">
+                <td th:text="${chef.userseq}"></td>
 
-                        <h5 class="card-title"
-                            th:text="${revealList.r_subject}"></h5>
+                <td th:text="${chef.userid}"></td>
 
-                        <p class="card-text mb-2"
-                           th:text="|작성자 : ${revealList.nickname}|"></p>
+                <td class="chef-name"
+                    th:text="${chef.name}"></td>
 
-                        <p class="card-text mb-2"
-                           th:text="|작성일 : ${revealList.r_writedate}|"></p>
+                <td th:text="${chef.nickname}"></td>
 
-                        <span class="badge bg-warning text-dark">
-                            검수 대기
-                        </span>
+                <td class="chef-date"
+                    th:text="${chef.applicant_date}"></td>
 
-                        <div class="mt-3">
-                            <a href="#" class="btn btn-primary w-100">
-                                상세페이지로 가기
-                            </a>
-                        </div>
+				<td>
+				    <a th:href="@{/user/home(userseq=${chef.userseq})}"
+				       class="chef-home-btn"
+				       target="_blank"
+				       rel="noopener noreferrer">
+				        유저홈 가기
+				    </a>
+				</td>
+				
+                <td>
+                    <div class="chef-actions">
 
-                        <div class="reveal-buttons">
+                        <button type="button"
+                                class="chef-btn chef-approve"
+                                th:data-userseq="${chef.userseq}"
+                                onclick="approveChef(this)">
+                            승인
+                        </button>
 
-                            <button type="button"
-                                    class="btn btn-success"
-                                    th:data-recipeseq="${revealList.recipeseq}"
-                                    onclick="approveRecipe(this)">
-                                승인
-                            </button>
+                        <button type="button"
+                                class="chef-btn chef-reject"
+                                th:data-userseq="${chef.userseq}"
+                                onclick="rejectChef(this)">
+                            반려
+                        </button>
 
-                            <button type="button"
-                                    class="btn btn-danger"
-                                    th:data-recipeseq="${revealList.recipeseq}"
-                                    onclick="rejectRecipe(this)">
-                                반려
-                            </button>
+                    </div>
+                </td>
 
-                        </div><!-- reveal-buttons -->
+            </tr>
 
-                    </div><!-- card-body -->
+            <tr th:if="${chefList == null or chefList.isEmpty()}">
+                <td colspan="8" class="chef-empty">
+                    쉐프 신청 회원이 없습니다.
+                </td>
+            </tr>
 
-                </div><!-- card -->
+        </tbody>
 
-            </div><!-- col -->
+    </table>
 
-        </th:block>
-
-        <th:block th:if="${revealList == null or revealList.isEmpty()}">
-
-            <div class="col-12 text-center py-5">
-                검수할 레시피가 없습니다.
-            </div>
-
-        </th:block>
-
-    </div><!-- row -->
-
-
+</div>
+    
     <!-- 페이지바 -->
     <div align="center"
          style="border: solid 0px gray; width: 80%; margin: 30px auto;">
@@ -235,8 +252,7 @@
         <th:block th:utext="${pageBar}"></th:block>
 
     </div>
-
-
+    
     <!-- 레시피 반려 모달창 -->
     <div class="modal fade"
          id="rejectModal"
@@ -251,7 +267,7 @@
                 <div class="modal-header">
 
                     <h5 class="modal-title" id="rejectModalLabel">
-                        레시피 반려
+                        쉐프 반려
                     </h5>
 
                     <button type="button"
@@ -264,9 +280,9 @@
 
                 <div class="modal-body">
 
-                    <input type="hidden" id="rejectRecipeseq">
+                    <input type="hidden" id="rejectuserseq">
 
-                    <p>해당 레시피를 반려하시겠습니까?</p>
+                    <p>쉐프 신청을 반려하시겠습니까?</p>
 
                     <label for="rejectReason" class="form-label">
                         반려 사유
@@ -295,17 +311,17 @@
 
                     <button type="button"
                             class="btn btn-danger"
-                            onclick="submitRejectRecipe()">
+                            onclick="submitRejectChef()">
                         반려하기
                     </button>
 
-                </div>
+                </div><!-- modal-footer -->
 
-            </div>
+            </div><!-- modal-content -->
 
-        </div>
+        </div><!-- modal-dialog -->
 
-    </div>
+    </div><!-- rejectModal -->
 
 </div>
 

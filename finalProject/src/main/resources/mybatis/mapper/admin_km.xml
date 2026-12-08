@@ -21,6 +21,7 @@
 		select count(*)
 		from tbl_chef_apply_list
 		where trunc(applicant_date) = trunc(sysdate)
+		and approval_status = '대기'
 	</select>
 	
 	<resultMap type="HashMap" id="todaymap">
@@ -41,13 +42,13 @@
 	
 	<resultMap type="HashMap" id="eventmap">
 		<result property="eventseq" column="eventseq" javaType="Integer" />
-		<result property="event_enddate" column="event_enddate" javaType="java.time.LocalDateTime" />
-		<result property="event_startdate" column="event_startdate" javaType="java.time.LocalDateTime" />
+		<result property="event_enddate" column="event_enddate" javaType="String" />
+		<result property="event_startdate" column="event_startdate" javaType="String" />
 		<result property="event_subject" column="event_subject" javaType="String" />
 	</resultMap>
 	
 	<select id="endevent" resultMap="eventmap">
-		select eventseq, trunc(event_enddate) as event_enddate, trunc(event_startdate) as event_startdate, event_subject
+		select eventseq, to_char(event_enddate,'yyyy-mm-dd') as event_enddate, to_char(event_startdate,'yyyy-mm-dd') as event_startdate, event_subject
 		from tbl_event
 		where trunc(event_enddate) &gt; trunc(sysdate)
 		order by eventseq desc
@@ -71,7 +72,7 @@
 		FETCH NEXT 4 ROW ONLY
 	</select>
 	
-	<select id="getTotalCount" resultType="int">
+	<select id="getTotalRecipeCount" resultType="int">
 		select count(*)
 		from tbl_recipe
 		where view_check = '검수대기'
@@ -148,6 +149,57 @@
 	    ORDER BY cnt DESC
 	
 	</select>
+	
+	<select id="getTotalChefCount" resultType="int">
+		select count(*)
+		from tbl_chef_apply_list 
+		where approval_status = '대기'
+	</select>
+	
+	<resultMap type="HashMap" id="revealChefmap">
+		<result property="profile_sysfilename" column="profile_sysfilename" javaType="String" />
+		<result property="userseq" column="userseq" javaType="Integer" />
+		<result property="userid" column="userid" javaType="String" />
+		<result property="name" column="name" javaType="String" />
+		<result property="nickname" column="nickname" javaType="String" />
+		<result property="applicant_date" column="applicant_date" javaType="String" />
+	</resultMap>
+	
+	<select id="revealchef" parameterType="String" resultMap="revealChefmap">
+		select profile_sysfilename, U.userseq, userid, name, nickname, to_char(applicant_date, 'yyyy-mm-dd') as applicant_date 
+		from tbl_chef_apply_list C join tbl_user U
+		on C.fk_userseq = U.userseq
+		where approval_status = '대기'
+		OFFSET (to_number(#{currentShowPageNo})-1) * 10 ROW   
+		FETCH NEXT 10 ROW ONLY
+	</select>
+	
+	<insert id="chefReveal" parameterType="String">
+		insert into tbl_authorities (authseq, fk_userseq, authority)
+		values(seq_authseq.nextval, to_number(#{fk_userseq}), 'ROLE_CHEF')
+	</insert>
+	
+	<update id="updateReveal" parameterType="String">
+		update tbl_chef_apply_list set approval_status = '승인', processed_date = sysdate
+		where fk_userseq = to_number(#{fk_userseq})
+	</update>
+	
+	<insert id="chefNotice" parameterType="String">
+		insert into tbl_notice (noticeseq, fk_userseq, notice_contents)
+		values(seq_noticeseq.nextval, to_number(#{fk_userseq}), '쉐프가 되셨습니다.')
+	</insert>
+	
+	<update id="updateRejectReveal" parameterType="HashMap">
+		update tbl_chef_apply_list set approval_status = '반려', rejection_reason = #{rejectReason}, processed_date = sysdate
+		where fk_userseq = to_number(#{fk_userseq})
+	</update>
+	
+	<insert id="chefRejectNotice" parameterType="HashMap">
+		insert into tbl_notice (noticeseq, fk_userseq, notice_contents)
+		values(seq_noticeseq.nextval, to_number(#{fk_userseq}), #{rejectReason})
+	</insert>
+	
+	
 
 </mapper>
 

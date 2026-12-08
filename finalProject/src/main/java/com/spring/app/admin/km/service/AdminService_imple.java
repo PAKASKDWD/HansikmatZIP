@@ -63,9 +63,9 @@ public class AdminService_imple implements AdminService {
 
 	// 총 검수 할 레시피 건수 (totalCount)
 	@Override
-	public int getTotalCount() {
+	public int getTotalRecipeCount() {
 		
-		return adminDao.getTotalCount();
+		return adminDao.getTotalRecipeCount();
 	}
 
 	// 승인시
@@ -84,7 +84,7 @@ public class AdminService_imple implements AdminService {
 		// 4. 실패시 롤백
 		if (n1 == 0 || n2 == 0 || n3 == 0) {
 			
-			throw new RuntimeException("레시피 등록 중 오류 발생");
+			throw new RuntimeException("레시피 승인 중 오류 발생");
 		}
 		
 		return 1;
@@ -107,7 +107,7 @@ public class AdminService_imple implements AdminService {
 		// 4. 실패시 롤백
 		if (n1 == 0 || n2 == 0 || n3 == 0) {
 			
-			throw new RuntimeException("레시피 등록 중 오류 발생");
+			throw new RuntimeException("레시피 반려 중 오류 발생");
 		}
 		
 		return 1;
@@ -123,5 +123,60 @@ public class AdminService_imple implements AdminService {
 	}
 	
 	
-	
+	// 총 검수 할 레시피 건수 (totalCount)
+	@Override
+	public int getTotalChefCount() {
+		
+		return adminDao.getTotalChefCount();
+	}
+
+	// 검수할 쉐프 보여주기
+	@Override
+	public List<Map<String, Object>> revealchef(String currentShowPageNo) {
+		
+		return adminDao.revealchef(currentShowPageNo);
+	}
+
+	// 승인시
+	@Override
+	@Transactional
+	public int chefReveal(String fk_userseq) {
+		
+		// 1. 권한 테이블 insert 해주기
+		int n1 = adminDao.chefReveal(fk_userseq);
+		
+		// 2. 신청 목록 테이블에 update 해주기
+		int n2 = adminDao.updateReveal(fk_userseq);
+		
+		// 3. 알림 테이블에 추가해주기
+		int n3 = adminDao.chefNotice(fk_userseq);
+
+		// 4. 실패시 롤백
+		if (n1 == 0 || n2 == 0 || n3 == 0) {
+			
+			throw new RuntimeException("쉐프 승인중 오류 발생");
+		}
+		
+		return 1;
+	}
+
+	// 쉐프 반려시
+	@Override
+	@Transactional
+	public int chefRejectReveal(Map<String, String> map) {
+		
+		// 1. 신청 목록 테이블에 update 해주기
+		int n1 = adminDao.updateRejectReveal(map);
+		
+		// 2. 알림 테이블에 추가해주기
+		int n2 = adminDao.chefRejectNotice(map);
+
+		// 3. 실패시 롤백
+		if (n1 == 0 || n2 == 0) {
+			
+			throw new RuntimeException("쉐프 승인중 오류 발생");
+		}
+		
+		return 1;
+	}
 }
