@@ -350,6 +350,5 @@ public class AdminMainController {
 		}
 		return paraMap;
 	}
-    
-	
+    	
 }

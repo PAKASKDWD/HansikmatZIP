@@ -250,12 +250,20 @@
     					$.each(json, function(index, item){
     				      const qna_subject = item.qna_subject;
                           const nickname = item.nickname;
+                          const question_date = item.question_date;
+                          const qna_status = item.qna_status;
                           
                           v_html += `<tr>
                           			     <td>${qna_subject}</td>
                           			     <td>${nickname}</td>  
                           			     <td>${question_date}</td>
-                          			     <td>${qna_status}</td>
+			                        	 <td>
+			                        	   <span class="qna-status ${qna_status === '답변완료'
+			                        	                              ? 'status-complete'
+			                        	                              : 'status-wait'}">
+			                        	        ${qna_status}
+			                        	    </span>
+			                        	 </td>
     			                     </tr>`; 
     		              
     					}); // end of $.each(json, function(index, item{}))-------------------------------
@@ -493,30 +501,30 @@
             <div class="today-item">
                 <div class="today-info">
                     멤버십 신규 가입 수<br>
-                    : <span id="newmembershipcount"></span> 명
+                    <span id="newmembershipcount"></span> 명
                 </div>
                 <div class="today-icon">
-                    멤버십<br>아이콘
+                    <i class="fa-solid fa-crown"></i>
                 </div>
             </div>
 
             <div class="today-item">
                 <div class="today-info">
                     레시피 신규 등록 수<br>
-                    : <span id="newrecipecount"></span> 개
+                    <span id="newrecipecount"></span> 개
                 </div>
                 <div class="today-icon">
-                    레시피<br>아이콘
+                    <i class="fa-solid fa-book-open"></i>
                 </div>
             </div>
 
             <div class="today-item">
                 <div class="today-info">
                     쉐프 신규 신청자 수<br>
-                    : <span id="newshefcount"></span> 명
+                    <span id="newshefcount"></span> 명
                 </div>
                 <div class="today-icon">
-                    쉐프<br>아이콘
+                    <i class="fa-solid fa-user-plus"></i>
                 </div>
             </div>
 
@@ -535,7 +543,6 @@
 
             <div class="section-header">
                 <span style="font-size: 25px !important; font-weight: bold !important; color: #17658a;">마감임박 이벤트</span>
-                <button type="button" class="more-btn">더보기</button> <!-- 이벤트 페이지 url연결 -->
             </div>
 
             <div class="event-list">

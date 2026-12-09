@@ -1,9 +1,9 @@
-
 @charset "UTF-8";
 
 body {
     margin: 0;
-    animation: pageFadeIn 0.7s ease-out;
+    background-color: #f4f6f9;
+    animation: pageFadeIn 0.5s ease-out;
 }
 
 @keyframes pageFadeIn {
@@ -11,110 +11,343 @@ body {
     to { opacity: 1; }
 }
 
-/* 왼쪽 사이드바 */
+/* =========================
+   왼쪽 사이드바
+========================= */
+
 .admin-sidebar {
     position: fixed;
     top: 0;
     left: 0;
     width: 260px;
     height: 100vh;
-    background-color: #17658a;
+
+    background: linear-gradient(
+        160deg,
+        #17658a 0%,
+        #104661 55%,
+        #0c3045 100%
+    );
+
     color: white;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     padding: 30px 18px;
     z-index: 1000;
+
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+
+    box-shadow:
+        5px 0 20px rgba(0, 0, 0, 0.15),
+        inset -1px 0 0 rgba(255, 255, 255, 0.08);
 }
 
-/* 관리자 제목 */
+/* =========================
+   관리자 제목
+========================= */
+
 .admin-title {
-    font-size: 25px;
-    font-weight: bold;
-    padding: 10px 12px 30px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -1px;
+
+    padding: 5px 5px 42px;
     margin-bottom: 25px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
-/* 메뉴 영역 */
+.admin-title i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+
+    font-size: 21px;
+    background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.25),
+        rgba(255, 255, 255, 0.08)
+    );
+
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+
+    box-shadow:
+        0 4px 8px rgba(0, 0, 0, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* 관리자 타이틀 하단 영문 */
+.admin-title::after {
+    content: "ADMIN CONSOLE";
+    position: absolute;
+    left: 59px;
+    bottom: 22px;
+
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    color: #a5c7d9;
+}
+
+/* =========================
+   메뉴 영역
+========================= */
+
 .admin-nav {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #50849e transparent;
 }
 
 .nav-left {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 12px;
+    padding: 4px 3px 15px;
 }
 
+/* 메뉴 상단 문구 */
+.nav-left::before {
+    content: "MANAGEMENT";
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #a5c7d9;
+    margin: 0 0 8px 8px;
+}
+
+/* 메뉴 버튼 */
 .nav-left a {
+    position: relative;
+
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 12px;
+
+    padding: 12px 10px;
+    border-radius: 10px;
+
+    color: rgba(255, 255, 255, 0.9);
     text-decoration: none;
-    color: rgba(255, 255, 255, 0.85);
-    font-size: 17px;
-    font-weight: bold;
-    padding: 16px 15px;
-    border-radius: 7px;
-    transition: all 0.2s ease;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.08),
+        rgba(255, 255, 255, 0.02)
+    );
+
+    border: 1px solid rgba(255, 255, 255, 0.08);
+
+    box-shadow:
+        0 3px 6px rgba(0, 0, 0, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+    transition: all 0.25s ease;
 }
 
+/* 메뉴 아이콘 박스 */
 .nav-left a i {
-    width: 22px;
-    text-align: center;
-    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 35px;
+    height: 35px;
+    flex-shrink: 0;
+
+    font-size: 17px;
+    border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.1);
+
+    transition: all 0.25s ease;
 }
 
-.nav-left a:hover,
-.nav-left a.active {
-    background-color: white;
+/* 메뉴 오른쪽 화살표 */
+.nav-left a::after {
+    content: "\203A";
+    margin-left: auto;
+
+    font-size: 21px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.4);
+
+    transition: all 0.25s ease;
+}
+
+/* 마우스 호버 */
+.nav-left a:hover {
+    background: linear-gradient(145deg, #ffffff, #e6eff5);
+    color: #17658a;
+
+    transform: translateY(-3px);
+
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+}
+
+.nav-left a:hover i {
+    background-color: #dcebf3;
     color: #17658a;
 }
 
-/* 로그인 및 로그아웃 */
+.nav-left a:hover::after {
+    color: #17658a;
+}
+
+/* 현재 선택된 메뉴 */
+.nav-left a.active {
+    background: linear-gradient(145deg, #ffffff, #e6eff5);
+    color: #17658a;
+
+    box-shadow:
+        0 5px 12px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 #ffffff;
+}
+
+.nav-left a.active i {
+    background-color: #dcebf3;
+    color: #17658a;
+}
+
+.nav-left a.active::after {
+    color: #17658a;
+}
+
+/* 선택된 메뉴 왼쪽 강조선 */
+.nav-left a.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 25%;
+
+    width: 4px;
+    height: 50%;
+
+    background-color: #17658a;
+    border-radius: 0 4px 4px 0;
+}
+
+/* 클릭할 때 눌리는 효과 */
+.nav-left a:active {
+    transform: translateY(2px);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.15);
+}
+
+/* =========================
+   하단 로그인 정보
+========================= */
+
 .nav-right {
-    border-top: 1px solid rgba(255, 255, 255, 0.25);
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
     padding-top: 22px;
+
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 15px;
 }
 
 .admin-login-info {
+    position: relative;
+
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 14px;
-    font-weight: bold;
+
+    padding: 14px 10px;
+    font-size: 13px;
+    font-weight: 600;
+
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
 }
 
 .admin-login-info i {
-    font-size: 22px;
+    font-size: 28px;
+    color: #d9eaf4;
 }
+
+/* 로그인 상태 표시 */
+.admin-login-info::after {
+    content: "";
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+
+    width: 8px;
+    height: 8px;
+
+    background-color: #4ade80;
+    border-radius: 50%;
+
+    box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+}
+
+/* =========================
+   로그아웃 버튼
+========================= */
 
 .logout-link {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    padding: 12px;
-    background-color: rgba(255, 255, 255, 0.12);
-    border-radius: 6px;
+
+    padding: 13px;
+    border-radius: 9px;
+
     color: white;
     text-decoration: none;
     font-size: 14px;
-    font-weight: bold;
-    transition: all 0.2s ease;
+    font-weight: 600;
+
+    background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.15),
+        rgba(255, 255, 255, 0.05)
+    );
+
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+
+    transition: all 0.25s ease;
 }
 
 .logout-link:hover {
-    background-color: white;
-    color: #17658a;
+    background: linear-gradient(145deg, #e05b5b, #c83c3c);
+    border-color: #e05b5b;
+    color: white;
+
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
 }
 
-/* 오른쪽 본문 영역 */
+.logout-link:active {
+    transform: translateY(2px);
+    box-shadow: none;
+}
+
+/* =========================
+   오른쪽 본문 영역
+========================= */
+
 #mycontent {
     margin-left: 260px;
     min-height: 100vh;
@@ -122,24 +355,62 @@ body {
     box-sizing: border-box;
 }
 
-/* 반응형 */
+/* =========================
+   반응형
+========================= */
+
 @media (max-width: 768px) {
+
     .admin-sidebar {
         width: 200px;
         padding: 20px 12px;
     }
 
     .admin-title {
-        font-size: 20px;
+        font-size: 17px;
+        gap: 8px;
+    }
+
+    .admin-title i {
+        width: 32px;
+        height: 32px;
+        font-size: 16px;
+    }
+
+    .admin-title::after {
+        left: 45px;
+        font-size: 9px;
+        letter-spacing: 1px;
     }
 
     .nav-left a {
+        font-size: 13px;
+        padding: 10px 7px;
+        gap: 8px;
+    }
+
+    .nav-left a i {
+        width: 28px;
+        height: 28px;
         font-size: 14px;
-        padding: 13px 10px;
+    }
+
+    .admin-login-info {
+        font-size: 11px;
     }
 
     #mycontent {
         margin-left: 200px;
         padding: 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body {
+        animation: none;
+    }
+
+    .admin-sidebar a {
+        transition: none;
     }
 }

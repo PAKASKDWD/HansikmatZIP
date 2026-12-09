@@ -56,14 +56,16 @@
         <script th:inline="javascript">
             /*<![CDATA[*/
             $(function() {
-                let currentUrl = window.location.pathname;
+            	const currentPath = window.location.pathname;
 
                 $(".admin-menu").each(function() {
-                    let menuUrl = new URL($(this).attr("href"), window.location.origin).pathname;
 
-                    if (currentUrl === menuUrl) {
+                    const menuPath = new URL(this.href).pathname;
+
+                    if (currentPath === menuPath) {
                         $(this).addClass("active");
                     }
+
                 });
             });
             

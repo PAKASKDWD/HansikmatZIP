@@ -1048,7 +1048,9 @@
         <div class="right-actions">
           <button type="button" class="tembutton" onclick="recipeRegister(1)">저장하기</button>
           <button type="button" class="btn-primary" onclick="recipeRegister(2)">무료 공개하기</button>
+          <th:block sec:authorize="hasRole('CHEF')">
           <button type="button" class="btn-paid " onclick="recipeRegister(3)">유료 공개하기</button>
+          </th:block>
         </div>
       </footer>
     </form>

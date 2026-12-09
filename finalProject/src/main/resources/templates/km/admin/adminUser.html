@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/layout_admin_main :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div.container-fluid})}"
+      lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!--/* ::title 은   현재 페이지의 title   태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 첫번째 파라미터로 전달한다. */-->
+<!--/* ::link  는   현재 페이지의 link    태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 두번째 파라미터로 전달한다. */--> 
+<!--/* ::style 은   현재 페이지의 style   태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 세번째 파라미터로 전달한다. */-->
+<!--/* ::script 는  현재 페이지의 script  태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 네번째 파라미터로 전달한다. */-->
+<!--/* ::section 은 현재 페이지의 section 태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 다섯번째 파라미터로 전달한다. */-->
+<!--/* 타임리프는 백엔드 서버에서 HTML을 동적으로 렌더링하는 용도로 사용된다. */-->
+
+<head>
+<meta charset="UTF-8">
+<title>회원관리페이지</title>
+
+<link rel="stylesheet" type="text/css" th:href="@{/css/km/adminUser.css}">
+
+<style type="text/css">
+
+
+</style>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+	
+	const JWT = JSON.parse(localStorage.getItem("JWT")) || {}; // JWT 토큰이 저장된 곳
+	const jwttoken = JWT.accessToken;
+	const userseq = JWT.userseq??'';
+	
+    const token = $("meta[name='_csrf']").attr("content");
+	const header = $("meta[name='_csrf_header']").attr("content");
+	
+	$(function(){
+		const contextPath = /*[[@{/}]]*/ '';
+		
+		// 검색 버튼 클릭
+	    $("button.user-search-btn").on("click", function(){
+	        goSearch();
+	    });
+		
+		$('button.user-search-btn').on('keyup', function(e){
+    		if(e.keyCode == 13){    // 엔터
+    			goSearch();
+    		}
+    	});
+
+	
+	});// end of $(function(){
+	
+	// 닉네임 검색
+	function goSearch() {
+
+	    const searchWord = $("#searchWord").val().trim();
+
+	    const frm = document.searchFrm;
+
+	    frm.searchWord.value = searchWord;
+	    frm.method = "GET";
+	    frm.submit();
+	}
+
+	// 검색 초기화
+	function resetSearch() {
+
+	    location.href = window.location.pathname;
+
+	}
+	
+	// 모달창 띄우기
+	function userDetail(obj) {
+
+	    const name = $(obj).attr("data-name");
+	    const nickname = $(obj).attr("data-nickname");
+	    const mobile = $(obj).attr("data-mobile");
+	    const email = $(obj).attr("data-email");
+	    const summary = $(obj).attr("data-summary");
+	    const profile = $(obj).attr("data-profile");
+	
+	    $("#detailProfileName").text(name);
+	    $("#detailProfileNickname").text(nickname);
+	
+	    $("#detailName").text(name);
+	    $("#detailNickname").text(nickname);
+	    $("#detailMobile").text(mobile || "미등록");
+	    $("#detailEmail").text(email || "미등록");
+	    $("#detailSummary").text(summary || "자기소개가 없습니다.");
+	
+	    $("#detailProfile").attr("src",
+	        profile
+	            ? "/file_profileimage/" + encodeURIComponent(profile)
+	            : "/images/default_profile.png"
+	    );
+	
+	    $("#userDetailModal").modal("show");
+	}
+	
+/*]]>*/
+</script>
+
+</head>
+<body>
+
+<div class="container-fluid py-4 px-5">
+	
+	<div class="user-heading">
+	    <h3 class="user-title">회원 관리</h3>
+	    <p class="user-subtitle">
+	        회원을 확인할 수 있습니다.
+	    </p>
+	</div>
+
+	<!-- 닉네임 검색 -->
+	<div class="user-search-wrap">
+	    <form name="searchFrm" 
+	          class="user-search-form">
+	
+	        <input type="text"
+	               name="searchWord"
+	               id="searchWord"
+	               class="user-search-input"
+	               placeholder="닉네임을 입력하세요."
+	               th:value="${searchWord}"
+	               autocomplete="off">
+	
+	        <button type="button" class="user-search-btn">
+	            검색
+	        </button>
+	
+	        <button type="button"
+	                class="user-reset-btn"
+	                onclick="resetSearch()">
+	            초기화
+	        </button>
+	
+	    </form>
+	</div>
+
+	<div class="user-table-wrap">
+
+	    <table class="table user-table">
+	
+	        <thead>
+	            <tr>
+	                <th>회원번호</th>
+	                <th>회원아이디</th>
+	                <th>이름</th>
+	                <th>닉네임</th>
+	                <th>내활동가기</th>
+	                <th>상세페이지</th>
+	            </tr>
+	        </thead>
+	
+	        <tbody>
+	            <tr th:each="user : ${userList}">
+	
+	                <td th:text="${user.userseq}"></td>
+	
+	                <td th:text="${user.userid}"></td>
+	
+	                <td class="user-name"
+	                    th:text="${user.name}"></td>
+	
+	                <td th:text="${user.nickname}"></td>
+					
+					<td>
+					    <a th:href="@{/user/home(userseq=${user.userseq})}"
+					       class="user-home-btn"
+					       target="_blank"
+					       rel="noopener noreferrer">
+					       내활동 가기
+					    </a>
+					</td>
+					
+					<td>
+	                    <div class="user-actions">
+	
+	                        <button type="button"
+	                                class="user-btn user-detail"
+	                                th:data-userseq="${user.userseq}"
+							        th:data-name="${user.name}"
+							        th:data-nickname="${user.nickname}"
+							        th:data-mobile="${user.mobile}"
+							        th:data-email="${user.email}"
+							        th:data-summary="${user.summary}"
+							        th:data-profile="${user.profile_sysfilename}"
+	                                onclick="userDetail(this)">
+	                            상세보기
+	                        </button>
+	
+	                    </div>
+	                </td>
+	
+	            </tr>
+	
+	            <tr th:if="${userList == null or userList.isEmpty()}">
+	                <td colspan="6" class="user-empty">
+	                    회원이 없습니다.
+	                </td>
+	            </tr>
+	
+	        </tbody>
+	
+	    </table>
+	
+	</div>
+    
+    <!-- 페이지바 -->
+    <div align="center"
+         style="border: solid 0px gray; width: 80%; margin: 30px auto;">
+
+        <th:block th:utext="${pageBar}"></th:block>
+
+    </div>
+    
+    <!-- 레시피 반려 모달창 -->
+    <div class="modal fade"
+         id="userDetailModal"
+         tabindex="-1"
+         aria-labelledby="userDetailLabel"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title" id="userDetailLabel">
+                        회원
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="닫기">
+                    </button>
+
+                </div><!-- modal-header -->
+
+                <div class="modal-body">
+					
+					<!-- 프로필 사진 및 이름 -->
+				    <div class="user-detail-profile">
+				
+				        <img id="detailProfile"
+				             class="user-detail-img"
+				             alt="프로필 사진">
+				
+				        <h4 id="detailProfileName"></h4>
+				
+				        <span id="detailProfileNickname"></span>
+				
+				    </div>
+				
+				    <!-- 회원 상세정보 -->
+				    <div class="user-detail-info">
+				
+				        <div class="user-detail-row">
+				            <span class="user-detail-label">이름</span>
+				            <span id="detailName"></span>
+				        </div>
+				
+				        <div class="user-detail-row">
+				            <span class="user-detail-label">닉네임</span>
+				            <span id="detailNickname"></span>
+				        </div>
+				
+				        <div class="user-detail-row">
+				            <span class="user-detail-label">전화번호</span>
+				            <span id="detailMobile"></span>
+				        </div>
+				
+				        <div class="user-detail-row">
+				            <span class="user-detail-label">이메일</span>
+				            <span id="detailEmail"></span>
+				        </div>
+				
+				    </div>
+				
+				    <!-- 자기소개 -->
+				    <div class="user-detail-summary">
+				
+				        <h6>자기소개</h6>
+				
+				        <div id="detailSummary"></div>
+				
+				    </div>
+				
+				</div>
+				
+				<div class="modal-footer">
+				    <button type="button"
+				            class="user-modal-close"
+				            data-bs-dismiss="modal">
+				        닫기
+				    </button>
+				</div>
+
+                </div><!-- modal-body -->
+
+            </div><!-- modal-content -->
+
+        </div><!-- modal-dialog -->
+
+    </div><!-- rejectModal -->
+
+</div>
+
+</body>
+</html>
