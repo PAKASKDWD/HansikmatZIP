@@ -27,6 +27,49 @@ public interface AdminDAO {
 	List<Map<String, Object>> revealrecipe(String currentShowPageNo);
 
 	// 총 검수 할 레시피 건수 (totalCount)
-	int getTotalCount();
+	int getTotalRecipeCount();
+
+	// 승인시
+	int recipeReveal(Map<String,String> map);
+
+	// reveal 테이블에 추가
+	int insertReveal(Map<String, String> map);
+
+	// 알림 테이블에 추가
+	int insertnotice(Map<String, String> map);
+
+	// 반려시
+	int recipeRejectReveal(Map<String, String> map);
+
+	// 반려시 reveal 테이블에 추가
+	int insertRejectReveal(Map<String, String> map);
+
+	// 반려시 알림 테이블에 추가
+	int insertRejectnotice(Map<String, String> map);
+
+	// 차트 그리기
+	List<Map<String, Object>> recipeCategoryChart();
+
+	// 총 검수할 쉐프 건수
+	int getTotalChefCount();
+
+	// 검수할 쉐프 보여주기
+	List<Map<String, Object>> revealchef(String currentShowPageNo);
+
+	// 권한 테이블에 insert 해주기
+	int chefReveal(String fk_userseq);
+
+	// 쉐프 신청목록 테이블에 update 해주기
+	int updateReveal(String fk_userseq);
+
+	// 알림 테이블에 insert 해주기
+	int chefNotice(String fk_userseq);
+
+	// 쉐프 신청 목록 업데이트 해주기
+	int updateRejectReveal(Map<String, String> map);
+
+	// 쉐프 반려 알림 테이블 넣어주기
+	int chefRejectNotice(Map<String, String> map);
+	
 	
 }

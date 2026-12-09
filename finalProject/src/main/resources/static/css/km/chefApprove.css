@@ -1,0 +1,168 @@
+@charset "UTF-8";
+
+/* 페이지 제목 */
+.chef-heading {
+    margin-bottom: 25px;
+}
+
+.chef-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: #17658a;
+    margin-bottom: 8px;
+}
+
+.chef-subtitle {
+    font-size: 14px;
+    color: #84909c;
+    margin: 0;
+}
+
+/* 테이블 외부 영역 */
+.chef-table-wrap {
+    background-color: #fff;
+    border: 1px solid #e3e8ed;
+    border-radius: 14px;
+    overflow-x: auto;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+/* 테이블 */
+.chef-table {
+    width: 100%;
+    margin-bottom: 0;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+/* 테이블 제목 영역 */
+.chef-table thead th {
+    background-color: #f1f5f9;
+    color: #475569;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 20px 12px;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+/* 테이블 내용 */
+.chef-table tbody td {
+    padding: 18px 12px;
+    font-size: 14px;
+    color: #475569;
+    vertical-align: middle;
+    border-bottom: 1px solid #edf0f3;
+    transition: background-color 0.2s;
+}
+
+/* 마우스를 올렸을 때 */
+.chef-table tbody tr:hover td {
+    background-color: #f5f9fc;
+}
+
+.chef-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* 프로필 사진 */
+.chef-profile {
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #e2e8f0;
+    background-color: #f1f5f9;
+}
+
+/* 회원 이름 */
+.chef-table .chef-name {
+    font-weight: 700;
+    color: #263747;
+}
+
+/* 신청일시 */
+.chef-table .chef-date {
+    font-size: 13px;
+    color: #84909c;
+}
+
+/* 승인, 반려 버튼 묶음 */
+.chef-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+
+/* 버튼 공통 */
+.chef-btn {
+    width: 65px;
+    height: 34px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+/* 승인 버튼 */
+.chef-approve {
+    background-color: #e7f5ec;
+    color: #198754;
+    border-color: #c5e7d1;
+}
+
+.chef-approve:hover {
+    background-color: #198754;
+    color: #fff;
+    border-color: #198754;
+}
+
+/* 반려 버튼 */
+.chef-reject {
+    background-color: #fcebed;
+    color: #dc3545;
+    border-color: #f5c6cb;
+}
+
+.chef-reject:hover {
+    background-color: #dc3545;
+    color: #fff;
+    border-color: #dc3545;
+}
+
+/* 신청 회원이 없는 경우 */
+.chef-table .chef-empty {
+    padding: 60px 0;
+    color: #94a3b8;
+    font-size: 15px;
+}
+
+.chef-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+
+.chef-home-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 7px;
+    background-color: #e8f1f6;
+    color: #17658a;
+    border: 1px solid #c5dce8;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.chef-home-btn:hover {
+    background-color: #17658a;
+    color: #fff;
+}

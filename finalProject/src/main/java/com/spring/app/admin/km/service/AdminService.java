@@ -24,7 +24,31 @@ public interface AdminService {
 	List<Map<String, Object>> revealrecipe(String currentShowPageNo);
 
 	// 총 검수 할 레시피 건수 (totalCount)
-	int getTotalCount();
+	int getTotalRecipeCount();
+
+	// 승인시
+	int recipeReveal(Map<String, String> map);
+
+	// 반려시
+	int recipeRejectReveal(Map<String, String> map);
+
+	// 차트그리기
+	List<Map<String, Object>> recipeCategoryChart();
+
+	// 총 검수할 쉐프 건수
+	int getTotalChefCount();
+
+	// 검수할 쉐프 보여주기
+	List<Map<String, Object>> revealchef(String currentShowPageNo);
+
+	// 승인시
+	int chefReveal(String fk_userseq);
+
+	// 쉐프 반려시
+	int chefRejectReveal(Map<String, String> map);
+
+	
+	
 
 
 }
