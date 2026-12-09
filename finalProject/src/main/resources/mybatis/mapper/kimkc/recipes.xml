@@ -109,38 +109,74 @@
 	
 	
 	<!-- 레시피 댓글 목록 갖고오기 -->
-	<select id="getCommentList" parameterType="String" resultType="kkc_RecipeCommentDTO">
-		SELECT 
-		    LEVEL AS depth, 
-		    A.commentseq,
-		    A.fk_recipeseq,
-		    A.fk_userseq,
-		    A.parent_commentseq,
-		    A.comment_content,
-		    A.comment_created_at,
-		    B.nickname,
-		    B.profile_sysfilename
-		FROM tbl_recipe_comment A join tbl_user B
-		ON A.fk_userseq = B.userseq
-		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
-		START WITH parent_commentseq IS NULL 
-		CONNECT BY PRIOR commentseq = parent_commentseq 
-		ORDER SIBLINGS BY comment_created_at ASC
+	<select id="getCommentList" parameterType="HashMap" resultType="kkc_RecipeCommentDTO">
+		WITH paged_root AS (
+		        SELECT commentseq
+		        FROM tbl_recipe_comment
+		        WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		          AND parent_commentseq IS NULL
+		        ORDER BY comment_created_at ASC
+		        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+	    )
+	    SELECT 
+	        LEVEL AS depth, 
+	        A.commentseq,
+	        A.fk_recipeseq,
+	        A.fk_userseq,
+	        A.parent_commentseq,
+	        A.comment_content,
+	        A.comment_created_at,
+	        B.nickname,
+	        B.profile_sysfilename
+	    FROM tbl_recipe_comment A
+	    JOIN tbl_user B ON A.fk_userseq = B.userseq
+	    WHERE A.fk_recipeseq = TO_NUMBER(#{recipeseq})
+	    START WITH A.commentseq IN (SELECT commentseq FROM paged_root)
+	    CONNECT BY PRIOR A.commentseq = A.parent_commentseq
+	    ORDER SIBLINGS BY A.comment_created_at ASC
 	</select>
 	
 	
 	<!-- 레시피 리뷰 목록 갖고오기 -->
-	<select id="getReviewList" parameterType="String" resultType="kkc_RecipeReviewDTO">
+	<select id="getReviewList" parameterType="HashMap" resultType="kkc_RecipeReviewDTO">
 		SELECT
-			A.reviewseq, A.fk_recipeseq, A.fk_userseq, A.review_rating,
-			A.review_content, A.review_origin_file_name, A.review_file_name, 
-			A.review_reply_content, A.review_reply_created_at, A.review_created_at,
-			B.nickname, B.profile_sysfilename
-		FROM tbl_recipe_review A JOIN tbl_user B
-		ON A.fk_userseq = B.userseq
-		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
-		ORDER BY reviewseq DESC
+	        A.reviewseq, A.fk_recipeseq, A.fk_userseq, A.review_rating,
+	        A.review_content, A.review_origin_file_name, A.review_file_name, 
+	        A.review_reply_content, A.review_reply_created_at, A.review_created_at,
+	        B.nickname, B.profile_sysfilename
+	    FROM tbl_recipe_review A
+	    JOIN tbl_user B ON A.fk_userseq = B.userseq
+	    WHERE A.fk_recipeseq = TO_NUMBER(#{recipeseq})
+	    ORDER BY A.reviewseq DESC
+	    OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
 	</select>
+	
+	<!-- 댓글 총 개수 구하기 -->
+	<select id="getAllCommentCount" parameterType="String">
+		SELECT COUNT(*)
+		FROM tbl_recipe_comment
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	
+	<!-- 최상위 댓글 개수 구하기 -->
+	<select id="getRootCommentTotalCount" parameterType="String">
+		SELECt COUNT(*)
+		FROM tbl_recipe_comment
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		AND parent_commentseq IS NULL
+	</select>
+	
+	<!-- 리뷰 총 개수 구하기 -->
+	<select id="getReviewTotalCount" parameterType="String">
+		SELECT COUNT(*)
+		FROM tbl_recipe_review
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	
+	
+	
+	
+	
 	
 	
 	<!-- 레시피 스크랩 수 갖고오기 -->
@@ -347,7 +383,52 @@
 		WHERE reviewseq = TO_NUMBER(#{reviewseq})
 	</delete>
 	
+
+
+	<!-- 리뷰 긍정 비율 구하기 -->
+	<select id="getReviewPositiveRate" parameterType="Long" resultType="double">
+		SELECT
+		NVL(ROUND(COUNT(CASE WHEN review_rating >= 4 THEN 1 END) / NULLIF(COUNT(*), 0) * 100, 1), 0) AS positiveRate
+		FROM tbl_recipe_review
+		WHERE fk_recipeseq = #{fk_recipeseq}
+	</select>
 	
+	
+	<!-- 최근 리뷰 30개 정보 갖고오기(리뷰 요약) -->
+	<select id="getRecentReviewsForAi" parameterType="Long" resultType="kkc_RecipeReviewDTO">
+		SELECT
+			review_rating, review_content
+		FROM
+			tbl_recipe_review
+		WHERE
+			fk_recipeseq = #{recipeseq}
+	</select>
+	
+	
+	<!-- 리뷰 요약 저장하기 -->
+	<insert id="updateAiReviewSummary" parameterType="HashMap">
+		MERGE INTO tbl_recipe_ai_summary target
+    	USING DUAL
+       	ON (target.fk_recipeseq = #{recipeseq})
+     	WHEN MATCHED THEN
+         	UPDATE SET 
+         		target.ai_review        = #{summary},
+                target.ai_positive_rate = #{positiveRate},
+             	target.ai_review_count  = #{totalCount},
+                target.ai_updated_at    = SYSDATE
+     	WHEN NOT MATCHED THEN
+          	INSERT (fk_recipeseq, ai_review, ai_positive_rate, ai_review_count, ai_updated_at)
+          	VALUES (#{recipeseq}, #{summary}, #{positiveRate}, #{totalCount}, SYSDATE)
+	</insert>
+	
+	
+	<!-- 리뷰 요약 가져오기 -->
+	<select id="getReviewSummary" parameterType="String" resultType="kkc_AiReviewSummaryDTO">
+		SELECT
+			fk_recipeseq, ai_review, ai_positive_rate, ai_review_count, ai_updated_at
+		FROM tbl_recipe_ai_summary
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
 	
 </mapper>
 

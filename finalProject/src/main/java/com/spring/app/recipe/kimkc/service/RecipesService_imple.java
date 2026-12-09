@@ -8,11 +8,15 @@ import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import com.spring.app.ai.kimkc.service.AiReviewService;
 import com.spring.app.kimkc.entity.Recipe;
+import com.spring.app.recipe.kimkc.domain.AiReviewSummaryDTO;
 import com.spring.app.recipe.kimkc.domain.CookOrderDTO;
 import com.spring.app.recipe.kimkc.domain.FinishedImageDTO;
 import com.spring.app.recipe.kimkc.domain.IngredientBundleDTO;
@@ -31,6 +35,8 @@ public class RecipesService_imple implements RecipesService{
 	
 	private final JPAQueryFactory jPAQueryFactory;
 	private final RecipesDAO recipesDao;
+	
+	private final AiReviewService aiReviewService;
 	
 	@Override
 	@Transactional(readOnly = true)
@@ -139,8 +145,8 @@ public class RecipesService_imple implements RecipesService{
 	
 	// 레시피 댓글 목록 갖고오기
 	@Override
-	public List<RecipeCommentDTO> getCommentList(String recipeseq) {
-		List<RecipeCommentDTO> commentList = recipesDao.getCommentList(recipeseq);
+	public List<RecipeCommentDTO> getCommentList(Map<String, Object> paraMap) {
+		List<RecipeCommentDTO> commentList = recipesDao.getCommentList(paraMap);
 		return commentList;
 	}
 
@@ -148,11 +154,32 @@ public class RecipesService_imple implements RecipesService{
 
 	// 레시피 리뷰 목록 갖고오기
 	@Override
-	public List<RecipeReviewDTO> getReviewList(String recipeseq) {
-		List<RecipeReviewDTO> reviewList = recipesDao.getReviewList(recipeseq);
+	public List<RecipeReviewDTO> getReviewList(Map<String, Object> reviewParaMap) {
+		List<RecipeReviewDTO> reviewList = recipesDao.getReviewList(reviewParaMap);
 		return reviewList;
 	}
 
+	// ========================================================================================================================
+	
+	// 댓글 총 개수 구하기
+	@Override
+	public int getAllCommentCount(String recipeseq) {
+		return recipesDao.getAllCommentCount(recipeseq);
+	}
+
+	// 최상위 댓글만 개수 구하기
+	@Override
+	public int getRootCommentTotalCount(String recipeseq) {
+		return recipesDao.getRootCommentTotalCount(recipeseq);
+	}
+
+	// 리뷰 총 개수 구하기
+	@Override
+	public int getReviewTotalCount(String recipeseq) {
+		return recipesDao.getReviewTotalCount(recipeseq);
+	}
+
+	
 	// ========================================================================================================================
 	
 	// 레시피 스크랩 수 갖고오기
@@ -269,9 +296,30 @@ public class RecipesService_imple implements RecipesService{
 	
 	// 리뷰 등록하기
 	@Override
+	@Transactional
 	public boolean addReview(RecipeReviewDTO dto) {
+		
 		int n = recipesDao.addReview(dto);
-		return n == 1 ? true : false;
+		if(n != 1) {
+			return false;
+		}
+		// 총 리뷰 개수 및 긍정 비율 구하기
+		Map<String, Object> stats = getReviewStats(dto.getFk_recipeseq());
+		System.out.println("stats:" + stats);
+        int totalCount = ((Number) stats.get("TOTALCOUNT")).intValue();
+        double positiveRate = ((Number) stats.get("POSITIVERATE")).doubleValue();
+		
+        // 3. 5개, 10개, 15개... 달성 시 DB 커밋 후 비동기 요약 실행
+        if (totalCount >= 5 && totalCount % 5 == 0) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    aiReviewService.summarizeReviewsAsync(dto.getFk_recipeseq(), totalCount, positiveRate);
+                }
+            });
+        }
+        
+		return true;
 	}
 
 
@@ -304,6 +352,33 @@ public class RecipesService_imple implements RecipesService{
 		int n = recipesDao.deleteReview(reviewseq);
 		return n == 1 ? true : false;
 	}
+
+
+	
+	//=========================================================================================================
+	
+	// 총 리뷰 개수 및 긍정 비율 구하기
+	private Map<String, Object> getReviewStats(Long fk_recipeseq) {
+		Map<String, Object> stats = new HashMap<>();
+		int count = recipesDao.getReviewTotalCount(String.valueOf(fk_recipeseq));		
+		double rating = recipesDao.getReviewPositiveRate(fk_recipeseq);
+		stats.put("TOTALCOUNT", count);
+		stats.put("POSITIVERATE", rating);
+		return stats;
+	}
+
+
+	
+	// 리뷰 요약 갖고오기
+	@Override
+	public AiReviewSummaryDTO getReviewSummary(String recipeseq) {
+		AiReviewSummaryDTO dto = recipesDao.getReviewSummary(recipeseq);
+		return dto;
+	}
+
+
+	
+
 
 
 

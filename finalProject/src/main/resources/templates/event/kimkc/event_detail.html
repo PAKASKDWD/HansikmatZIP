@@ -7,17 +7,13 @@
 <meta charset="UTF-8">
 <title th:text="${event != null ? event.event_subject + ' - 한식맛ZIP' : '한식맛ZIP 공모전 - 한식맛ZIP'}"></title>
 
-<!--/* Bootstrap CSS */--> 
-<!-- <link rel="stylesheet" type="text/css" th:href="@{/bootstrap-5.3.8-dist/css/bootstrap.min.css}"> -->
 
 <!--/* 커스텀 CSS */-->
 <link rel="stylesheet" type="text/css" th:href="@{/css/kimkc/event/event_detail.css}">
 
 <style type="text/css"></style>
 
-<!--/* Optional JavaScript */-->
-<!-- <script type="text/javascript" th:src="@{/js/jquery-4.0.0.js}"></script> -->
-<!-- <script type="text/javascript" th:src="@{/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js}"></script> -->
+
 
 <script th:inline="javascript">
 /*<![CDATA[*/
@@ -345,7 +341,7 @@ function filterMyRecipes() {
 </head>
 
 <body>
-<div class="container py-4" style="max-width: 1040px;">
+<div class="container my-4 p-4 bg-white" style="max-width: 1040px; border-radius: 16px;">
 
     <!--/* 1. 상단 Breadcrumb */-->
     <nav aria-label="breadcrumb" class="mb-3">
@@ -439,7 +435,7 @@ function filterMyRecipes() {
             <div class="bg-light border rounded-4 p-4 p-md-5 mb-3">
                 <ul class="list-unstyled mb-0 d-flex flex-column gap-3 fs-5">
                    <li th:each="win : ${winners}" class="d-flex flex-wrap align-items-center gap-3">
-                        <a th:href="@{'/kimkc/recipe/test/' + ${win.fk_recipeseq}}"
+                        <a th:href="@{'/kimkc/recipe/detail/' + ${win.fk_recipeseq}}"
                            class="fw-bold text-dark text-decoration-underline"
                            th:text="'- ' + ${win.r_subject}">- 마라맛 호빵 만들기</a>
                         <span class="fs-6 text-secondary" th:text="'By ' + ${win.nickname}">By 마라러버</span>
@@ -464,7 +460,7 @@ function filterMyRecipes() {
 		<div id="entryListContainer" th:fragment="entrySectionFragment">
 	        <div class="row row-cols-2 row-cols-md-4 g-4 px-2 px-md-3" id="entryRecipeGrid">
 	            <div class="col" th:each="entry : ${entryList}">
-	                <a th:href="@{'/kimkc/recipe/test/' + ${entry.fk_recipeseq}}" class="text-decoration-none text-dark d-block">
+	                <a th:href="@{'/kimkc/recipe/detail/' + ${entry.fk_recipeseq}}" class="text-decoration-none text-dark d-block">
 	                    <div class="recipe-thumb mb-2">
 			                <img th:if="${!#strings.isEmpty(entry.r_imgname)}"
 			                     th:src="@{'/recipeimage/' + ${entry.r_imgname}}"
@@ -473,7 +469,7 @@ function filterMyRecipes() {
 			            </div>
 	                    <h6 class="fw-bold text-truncate mb-1" th:text="${entry.r_subject}">요리 제목</h6>
 	                    <div class="d-flex align-items-center gap-2">
-	                        <img th:src="${entry.profile_sysfilename != null ? '/images/profile/' + entry.profile_sysfilename : '/images/default_profile.png'}"
+	                        <img th:src="${entry.profile_sysfilename != null ? '/profileimage/' + entry.profile_sysfilename : '/profileimage/' + 'default_profile.png'}"
 	                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');"
 	                             class="rounded-circle object-fit-cover" style="width: 24px; height: 24px;" alt="프로필">
 	                        <span class="rounded-circle bg-secondary bg-opacity-25 d-inline-block d-none" style="width: 24px; height: 24px;"></span>
@@ -514,7 +510,7 @@ function filterMyRecipes() {
                         <div class="modal-search-box d-flex align-items-center pb-2">
                             <input type="text"
                                    id="myRecipeSearchInput"
-                                   class="form-control border-0 bg-transparent px-1 fs-6"
+                                   class="form-control border bg-transparent px-1 fs-6"
                                    placeholder="레시피 명을 입력해주세요.">
                             <button type="button" id="btnSearchMyRecipe" class="btn btn-primary btn-sm px-3 py-1 rounded-2 text-nowrap">
                                 검색

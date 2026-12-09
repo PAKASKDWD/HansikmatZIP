@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.apache.ibatis.annotations.Mapper;
 
+import com.spring.app.recipe.kimkc.domain.AiReviewSummaryDTO;
 import com.spring.app.recipe.kimkc.domain.CookOrderDTO;
 import com.spring.app.recipe.kimkc.domain.FinishedImageDTO;
 import com.spring.app.recipe.kimkc.domain.IngredientBundleDTO;
@@ -40,10 +41,19 @@ public interface RecipesDAO {
 	List<RecipeTagDTO> getTagList(String recipeseq);
 
 	// 레시피 댓글 목록 갖고오기
-	List<RecipeCommentDTO> getCommentList(String recipeseq);
+	List<RecipeCommentDTO> getCommentList(Map<String, Object> paraMap);
 
 	// 레시피 리뷰 목록 갖고오기
-	List<RecipeReviewDTO> getReviewList(String recipeseq);
+	List<RecipeReviewDTO> getReviewList(Map<String, Object> reviewParaMap);
+	
+	// 총 댓글 개수 구하기
+	int getAllCommentCount(String recipeseq);
+	
+	// 최상위 댓글 개수만 구하기
+	int getRootCommentTotalCount(String recipeseq);
+
+	// 총 리뷰 개수 구하기
+	int getReviewTotalCount(String recipeseq);
 
 	// 레시피 스크랩 수 갖고오기
 	Long getScrapCount(String recipeseq);
@@ -104,6 +114,27 @@ public interface RecipesDAO {
 
 	// 리뷰 삭제하기
 	int deleteReview(String reviewseq);
+
+
+	// 리뷰 긍정 비율 구하기
+	double getReviewPositiveRate(Long fk_recipeseq);
+
+
+
+	// 최근 리뷰 30개 정보 갖고오기 (리뷰 요약용)
+	List<RecipeReviewDTO> getRecentReviewsForAi(Long recipeSeq);
+
+	// 리뷰 요약 저장하기
+	void updateAiReviewSummary(Map<String, Object> paraMap);
+
+	// 리뷰 요약 갖고오기
+	AiReviewSummaryDTO getReviewSummary(String recipeseq);
+
+
+
+
+
+
 
 	
 

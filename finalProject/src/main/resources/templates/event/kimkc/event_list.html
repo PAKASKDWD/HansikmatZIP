@@ -8,13 +8,7 @@
 <meta charset="UTF-8">
 <title>한식맛ZIP</title>
 
-<!--/* Bootstrap CSS */--> 
-<!-- <link rel="stylesheet" type="text/css" th:href="@{/bootstrap-5.3.8-dist/css/bootstrap.min.css}"> -->
 
-<!--/* Optional JavaScript */-->
-<!-- <script type="text/javascript" th:src="@{/js/jquery-4.0.0.js}"></script>
-  
-<script type="text/javascript" th:src="@{/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js}"></script> -->
 
 <!-- 커스텀 css -->
 <link rel="stylesheet" type="text/css" th:href="@{/css/kimkc/event/event_list.css}"> 
@@ -39,38 +33,30 @@
 		// 탭 메뉴 전환 버튼
 		$(document).on('click', 'button.event-tab-btn',  function(e) {
 			
-			// 진행중 or 종료된 이벤트 구분
-			const status = $(e.target).data('status');
 			
-			// 버튼 전환
-			$('button.event-tab-btn').removeClass('active')
-					.removeClass('btn-primary')
-					.addClass('bg-transparent');
-			$('button.event-tab-btn').parent()
-					.removeClass('border-bottom')
-					.removeClass('border-primary')
-			
-			$(e.target).addClass('active')
-					.addClass('btn-primary')
-					.removeClass('bg-transparent');
-			$(e.target).parent()
-					.addClass('border-bottom')
-					.addClass('border-primary')
-			
-			// 탭 콘텐츠 영역 전환
+			const $btn = $(e.currentTarget);
+	        const status = $btn.data('status');
+	        
+	        // 이미 활성화된 탭을 다시 누른 경우 불필요한 동작 방지
+	        if ($btn.hasClass('active')) return;
+	        
+	        // 1. 버튼 활성화 상태 전환 (심플해짐!)
+	        $('button.event-tab-btn').removeClass('active');
+	        $btn.addClass('active');
+	        
+	        // 2. 탭 콘텐츠 영역 전환
 	        $('.event-tab-pane').addClass('d-none');
 	        const $targetPane = $(`#tab-content-${status}`);
 	        $targetPane.removeClass('d-none');
-			
+	        
+	        // 3. 비어있을 경우 Ajax 호출
 	        if ($targetPane.children().length === 0) {
-                loadEventTab(1, status);
-            }
+	            loadEventTab(1, status);
+	        }
+			
 			
 		});
 		
-		
-		
-		// 
 		
 	}); 
 	
@@ -98,26 +84,26 @@
 
 </head>
 <body>
-    <div class="container my-5">
+    <div class="container my-4 p-4 bg-white" style="border-radius: 16px;">
     
     	<!-- 상단 타이틀 -->
-    	<h3 class="fw-bold mb-3">이벤트</h3>
+    	<h3 class="fw-bold mb-3 text-primary">이벤트</h3>
     	<hr class="mb-4 border-0">
     
     	<!-- 탭 메뉴 영역 -->
-	    <div class="row g-0 text-center event-tab-wrapper mb-4 border-bottom border-primary" id="eventTab">
-	        <div class="col-6 border-bottom border-primary border-2">
-	            <button type="button" class="btn event-tab-btn btn-primary active" data-status="ongoing">
-	                진행중인 이벤트
-	            </button>
-	        </div>
-	        <div class="col-6 border-2">
-	            <button type="button" class="btn event-tab-btn bg-transparent" data-status="ended">
-	                종료된 이벤트
-	            </button>
-	        </div>
-	    </div>
-    
+		<ul class="nav nav-tabs event-custom-tabs mb-4 nav-fill" id="eventTab" role="tablist">
+		    <li class="nav-item" role="presentation">
+		        <button type="button" class="nav-link event-tab-btn active text-dark" data-status="ongoing">
+		            진행중인 이벤트
+		        </button>
+		    </li>
+		    <li class="nav-item" role="presentation">
+		        <button type="button" class="nav-link event-tab-btn text-dark" data-status="ended">
+		            종료된 이벤트
+		        </button>
+		    </li>
+		</ul>
+
 	    <!-- 탭 콘텐츠 영역 (각 탭이 독립된 영역을 가짐) -->
 	    <div id="tab-content-ongoing" class="event-tab-pane">
 	        <!-- 초기 로딩 시 '진행중인 이벤트' 1페이지 조각 끼워넣기 -->

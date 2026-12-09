@@ -28,25 +28,10 @@ public class ClassifyController {
 	@GetMapping("list")
 	public ModelAndView list(ModelAndView mav,
 							@RequestParam Map<String, String> map,
-							@RequestParam(name="pageno", defaultValue = "1") String currentShowPageNo,
+							@RequestParam(name="currentShowPageNo", defaultValue = "1") String currentShowPageNo,
 							HttpServletRequest request) {
 		
-		// referer
-		/*
-		 * String referer = request.getHeader("referer"); if(referer == null) {
-		 * mav.setViewName("redirect:/index"); return mav; }
-		 */
-		/*
-		System.out.println("종류별:" + map.get("cf_type"));
-		System.out.println("주재료별:" + map.get("cf_main"));
-		System.out.println("상황별:" + map.get("cf_situation"));
-		System.out.println("방법별:" + map.get("cf_recipe"));
-		System.out.println("조리시간:" + map.get("cf_time"));
-		System.out.println("난이도:" + map.get("cf_level"));
-		System.out.println("인원수:" + map.get("cf_people"));
-		System.out.println("멤버십:" + map.get("cf_membership"));
-		System.out.println("정렬기준:" + map.get("cf_sort"));
-		*/
+
 		int sizePerPage = 4;		// 한 페이지당 20개
 		int totalPage = 0;			// 검색한 레시피 총 페이지수
 		long totalDataCount = 0;	// 웹에 뿌려줄 검색 레시피 총 개수
@@ -71,15 +56,8 @@ public class ClassifyController {
 		
 		// 해당 페이지의 레시피 목록 갖고오기
 		List<RecipeDTO> recipeList = service.getRecipeList(map);
+
 		
-		/*
-		for(RecipeDTO dto : recipeList) { 
-			 System.out.println("레시피번호:" + dto.getRecipeseq()); 
-			 System.out.println("레시피명:" +dto.getR_subject());
-			 System.out.println("작성자:" + dto.getNickname());
-			 System.out.println("조회수" + dto.getR_views());
-		}
-		 */
 		mav.addObject("recipeList", recipeList);
 		mav.addObject("resultMap", map);
 		
@@ -141,23 +119,24 @@ public class ClassifyController {
               30                    21 = ((30 - 1)/10) * 10 + 1
      */
         
-        pageBar = "<ul style='list-style:none;'>";
+        //pageBar = "<ul style='list-style:none;'>";
+        pageBar = "<ul class='pagination pagination-sm mb-0'>";
         String ctxPath = request.getContextPath();
         String url = ctxPath + "/classify/list";
         
         // === [맨처음][이전] 만들기 === //	
         if(pageno != 1) {
-           pageBar += "<li style='display:inline-block; width:70px; font-size:12pt;'><a href='"+url+"?pageno=1'>[맨처음]</a></li>";
-           pageBar += "<li style='display:inline-block; width:50px; font-size:12pt;'><a href='"+url+"?pageno="+(pageno-1)+"'>[이전]</a></li>"; 
+           pageBar += "<li class='page-item'><a class='page-link text-dark' href='javascript:goSearch(1)'>[맨처음]</a></li>";
+           pageBar += "<li class='page-item'><a class='page-link text-dark' href='javascript:goSearch("+(pageno-1)+")'>[이전]</a></li>"; 
         }
         
         while( !(loop > blockSize || pageno > totalPage) ) {
            
            if(pageno == currentShowPageNo_int) {
-              pageBar += "<li style='display:inline-block; width:30px; font-size:12pt; border:solid 1px gray; color:red; padding:2px 4px;'>"+pageno+"</li>";
+              pageBar += "<li class='page-item active'><a class='page-link bg-dark border-dark'>"+pageno+"</a></li>";
            }
            else {
-              pageBar += "<li style='display:inline-block; width:30px; font-size:12pt;'><a href='"+url+"?pageno="+pageno+"'>"+pageno+"</a></li>"; 
+              pageBar += "<li class='page-item'><a class='page-link text-dark' href='javascript:goSearch("+pageno+")'>"+pageno+"</a></li>"; 
            }
            
            loop++;
@@ -166,8 +145,8 @@ public class ClassifyController {
         
         // === [다음][마지막] 만들기 === //
         if(pageno <= totalPage) {
-           pageBar += "<li style='display:inline-block; width:50px; font-size:12pt;'><a href='"+url+"?pageno="+pageno+"'>[다음]</a></li>";
-           pageBar += "<li style='display:inline-block; width:70px; font-size:12pt;'><a href='"+url+"?pageno="+totalPage+"'>[마지막]</a></li>"; 
+           pageBar += "<li class='page-item'><a class='page-link text-dark' href='javascript:goSearch("+pageno+")'>[다음]</a></li>";
+           pageBar += "<li class='page-item'><a class='page-link text-dark' href='javascript:goSearch("+totalPage+")'>[마지막]</a></li>"; 
         }
         
         pageBar += "</ul>";
@@ -178,16 +157,7 @@ public class ClassifyController {
         // ============= 페이지바 만들기 끝 ================//
 		
 		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
+
 		
 		
 		

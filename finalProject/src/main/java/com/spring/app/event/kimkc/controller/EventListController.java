@@ -163,26 +163,26 @@ public class EventListController {
 	// ===============================================================================================================================================================
 	
 	// 이벤트 리스트 페이지바 만드는 메소드
-	private String makePageBar_eventList(int currentShowPageNo, int sizePerPage, int totalPage , String status, String ctxPath) {
+	private String makePageBar_eventList(int currentShowPageNo, int sizePerPage, int totalPage, String status, String ctxPath) {
 		
 		String pageBar = "";
 		int blockSize = 10;
 		int loop = 1;
 		int pageno = ((currentShowPageNo - 1) / blockSize) * blockSize + 1;
 
-		pageBar = "<ul style='list-style:none;'>";
+		pageBar = "<ul class='pagination pagination-sm mb-0'>";
 
 		// === [맨처음][이전] 만들기 === //	
 		if (pageno != 1) {
-		    pageBar += "<li style='display:inline-block; width:70px; font-size:12pt; cursor:pointer;' onclick=\"loadEventTab(1, '" + status + "')\">[맨처음]</li>";
-		    pageBar += "<li style='display:inline-block; width:50px; font-size:12pt; cursor:pointer;' onclick=\"loadEventTab(" + (pageno - 1) + ", '" + status + "')\">[이전]</li>"; 
+		    pageBar += "<li class='page-item'><a class='page-link text-dark' href='javascript:void(0);' onclick=\"loadEventTab(1, '" + status + "')\">[맨처음]</a></li>";
+		    pageBar += "<li class='page-item'><a class='page-link text-dark' href='javascript:void(0);' onclick=\"loadEventTab(" + (pageno - 1) + ", '" + status + "')\">[이전]</a></li>"; 
 		}
 
 		while (!(loop > blockSize || pageno > totalPage)) {
 		    if (pageno == currentShowPageNo) {
-		        pageBar += "<li style='display:inline-block; width:30px; font-size:12pt; border:solid 1px gray; color:red; padding:2px 4px;'>" + pageno + "</li>";
+		        pageBar += "<li class='page-item active'><a class='page-link bg-dark border-dark'>" + pageno + "</a></li>";
 		    } else {
-		        pageBar += "<li style='display:inline-block; width:30px; font-size:12pt; cursor:pointer;' onclick=\"loadEventTab(" + pageno + ", '" + status + "')\">" + pageno + "</li>"; 
+		        pageBar += "<li class='page-item'><a class='page-link text-dark' href='javascript:void(0);' onclick=\"loadEventTab(" + pageno + ", '" + status + "')\">" + pageno + "</a></li>"; 
 		    }
 		    loop++;
 		    pageno++;
@@ -190,8 +190,8 @@ public class EventListController {
 
 		// === [다음][마지막] 만들기 === //
 		if (pageno <= totalPage) {
-		    pageBar += "<li style='display:inline-block; width:50px; font-size:12pt; cursor:pointer;' onclick=\"loadEventTab(" + pageno + ", '" + status + "')\">[다음]</li>";
-		    pageBar += "<li style='display:inline-block; width:70px; font-size:12pt; cursor:pointer;' onclick=\"loadEventTab(" + totalPage + ", '" + status + "')\">[마지막]</li>"; 
+		    pageBar += "<li class='page-item'><a class='page-link text-dark' href='javascript:void(0);' onclick=\"loadEventTab(" + pageno + ", '" + status + "')\">[다음]</a></li>";
+		    pageBar += "<li class='page-item'><a class='page-link text-dark' href='javascript:void(0);' onclick=\"loadEventTab(" + totalPage + ", '" + status + "')\">[마지막]</a></li>"; 
 		}
 
 		pageBar += "</ul>";

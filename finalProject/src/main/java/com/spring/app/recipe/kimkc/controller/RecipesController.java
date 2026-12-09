@@ -7,6 +7,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.spring.app.common.FileManager;
 import com.spring.app.member.kth.domain.CustomUserDetails_kth;
+import com.spring.app.recipe.kimkc.domain.AiReviewSummaryDTO;
 import com.spring.app.recipe.kimkc.domain.CookOrderDTO;
 import com.spring.app.recipe.kimkc.domain.FinishedImageDTO;
 import com.spring.app.recipe.kimkc.domain.IngredientBundleDTO;
@@ -34,6 +36,7 @@ import com.spring.app.recipe.kimkc.service.RecipesService;
 import lombok.RequiredArgsConstructor;
 
 @Controller
+@EnableAsync  // 비동기 실행 활성화
 @RequestMapping(value="/kimkc/recipe/")       // value 제거해도 상관 없음
 @RequiredArgsConstructor
 public class RecipesController {
@@ -47,7 +50,7 @@ public class RecipesController {
 	
 	
 	
-	@GetMapping("test/{recipeseq}")
+	@GetMapping("detail/{recipeseq}")
 	public String test(Model model,
 						@PathVariable("recipeseq") String recipeseq,
 						@AuthenticationPrincipal CustomUserDetails_kth loginuser
@@ -70,24 +73,7 @@ public class RecipesController {
 			}
 		}
 				
-				
-		
-		// TODO: 재료별 칼로리 계산 방식
-		/*
-			1. 해당 레시피 상세페이지 *전 서버 최초 진입 시* 1회 계산 후 저장 
-			2. *레시피 등록 시* 1회 계산 후 저장
-		*/
-		
-		// TODO: 댓글, 리뷰 페이징
-		// 원글 기준 각각 5개씩?
-		// 댓글같은 경우, 원글기준 5개니까 그 5개에 달린 답글들도 한 페이지에 같이 넣어주는 식?
-		
-		
-		
-		
-		
-		
-		
+
 		// 조회수 증가 처리
 	    // 조건: 레시피가 존재하고 && 로그인 상태이며 && 작성자 ID와 로그인 유저 ID가 다를 때
 	    if (recipe != null && loginuser != null) {
@@ -117,14 +103,42 @@ public class RecipesController {
 		// 레시피 태그 갖고오기
 		List<RecipeTagDTO> tagList = recipesService.getTagList(recipeseq);
 		
-		// 레시피 댓글 목록 갖고오기
-		List<RecipeCommentDTO> commentList = recipesService.getCommentList(recipeseq);
-		model.addAttribute("commentCount", commentList.size()); // 댓글 수
+		
+		// 리뷰 요약 갖고오기
+		AiReviewSummaryDTO reviewSummary = recipesService.getReviewSummary(recipeseq);
+		model.addAttribute("reviewSummary", reviewSummary);
+		
+
 		
 		// 레시피 리뷰 목록 갖고오기
-		List<RecipeReviewDTO> reviewList = recipesService.getReviewList(recipeseq);
-		model.addAttribute("reviewCount", reviewList.size()); // 댓글 수
-	
+		int pageSize = 5;	// 한 페이지당 5개
+		
+		// 1) 댓글: 탭에 표시할 전체 댓글(답글 포함) 총 개수만 우선 조회 (목록은 댓글 탭 클릭 시 Ajax 로드)
+		int totalCommentCount = recipesService.getAllCommentCount(recipeseq);
+		model.addAttribute("commentCount", totalCommentCount);
+
+		
+		// 2) 리뷰: 최초 진입 시 1페이지(5개) 목록 + 전체 리뷰 개수 + 총 페이지 수 전달
+		Map<String, Object> reviewParaMap = new HashMap<>();
+		reviewParaMap.put("recipeseq", recipeseq);
+		reviewParaMap.put("offset", 0);
+		reviewParaMap.put("size", pageSize);
+
+		// 리뷰 목록 (1페이지)
+		List<RecipeReviewDTO> reviewList = recipesService.getReviewList(reviewParaMap);
+		
+		// 총 리뷰 수
+		int totalReviewCount = recipesService.getReviewTotalCount(recipeseq);
+		
+		// 리뷰 총 페이지 수
+		int reviewTotalPage = (int) Math.ceil((double) totalReviewCount / pageSize);
+
+		model.addAttribute("reviewCount", totalReviewCount);
+		model.addAttribute("reviewList", reviewList);
+		model.addAttribute("reviewTotalPage", reviewTotalPage);
+
+		
+		
 		// 레시피 스크랩 수 갖고오기
 		Long scrapCount = recipesService.getScrapCount(recipeseq);
 		
@@ -145,7 +159,7 @@ public class RecipesController {
 		model.addAttribute("cookOrderList", cookOrderList);
 		model.addAttribute("ingredientBundleList", ingredientBundleList);
 		model.addAttribute("tagList", tagList);
-		model.addAttribute("commentList", commentList);
+		//model.addAttribute("commentList", commentList);
 		model.addAttribute("reviewList", reviewList);
 		model.addAttribute("scrapCount", scrapCount);
 		
@@ -202,10 +216,64 @@ public class RecipesController {
 	
 	
 	// 댓글 목록 갖고오기(Ajax)
+	// =========================================================================
+	// 2. 댓글 목록 갖고오기 (Ajax 페이징) - 기존 getComments 교체
+	// =========================================================================
 	@GetMapping("comments")
 	@ResponseBody
-	public List<RecipeCommentDTO> getComments(@RequestParam(name="recipeseq")String recipeseq) {
-		return recipesService.getCommentList(recipeseq);
+	public Map<String, Object> getComments(
+	        @RequestParam(name = "recipeseq") String recipeseq,
+	        @RequestParam(name = "page", defaultValue = "1") int page) {
+
+	    int size = 5;
+	    int offset = (page - 1) * size;
+
+	    Map<String, Object> paraMap = new HashMap<>();
+	    paraMap.put("recipeseq", recipeseq);
+	    paraMap.put("offset", offset);
+	    paraMap.put("size", size);
+
+	    List<RecipeCommentDTO> list = recipesService.getCommentList(paraMap);
+	    int rootTotalCount = recipesService.getRootCommentTotalCount(recipeseq); // 페이징 블록 계산용 (원글 기준)
+	    int allCommentCount = recipesService.getAllCommentCount(recipeseq);       // 탭 숫자 표기용 (원글+답글 전체)
+	    int totalPage = (int) Math.ceil((double) rootTotalCount / size);
+
+	    Map<String, Object> result = new HashMap<>();
+	    result.put("list", list);
+	    result.put("totalCount", allCommentCount);
+	    result.put("currentPage", page);
+	    result.put("totalPage", totalPage);
+	    return result;
+	}
+
+
+	// =========================================================================
+	// 3. 리뷰 목록 갖고오기 (Ajax 페이징) - 신규 추가
+	// =========================================================================
+	@GetMapping("reviews")
+	@ResponseBody
+	public Map<String, Object> getReviews(
+	        @RequestParam(name = "recipeseq") String recipeseq,
+	        @RequestParam(name = "page", defaultValue = "1") int page) {
+
+	    int size = 5;
+	    int offset = (page - 1) * size;
+
+	    Map<String, Object> paraMap = new HashMap<>();
+	    paraMap.put("recipeseq", recipeseq);
+	    paraMap.put("offset", offset);
+	    paraMap.put("size", size);
+
+	    List<RecipeReviewDTO> list = recipesService.getReviewList(paraMap);
+	    int totalCount = recipesService.getReviewTotalCount(recipeseq);
+	    int totalPage = (int) Math.ceil((double) totalCount / size);
+
+	    Map<String, Object> result = new HashMap<>();
+	    result.put("list", list);
+	    result.put("totalCount", totalCount);
+	    result.put("currentPage", page);
+	    result.put("totalPage", totalPage);
+	    return result;
 	}
 	
 	// =============================================================================================
@@ -297,7 +365,7 @@ public class RecipesController {
 		dto.setFk_userseq(loginUserseq);
 		
 		// 이미지 파일이 있다면 업로드 먼저하기
-		if (!dto.getReviewImage().isEmpty()) {
+		if (!dto.getReviewImage().isEmpty() && !dto.getReviewImage().isEmpty()) {
 			
 			try {
 				
@@ -314,6 +382,8 @@ public class RecipesController {
 				e.printStackTrace();
 			}
 		}
+		
+		
 		
 		// 리뷰 등록하기
 		boolean ok = recipesService.addReview(dto);
