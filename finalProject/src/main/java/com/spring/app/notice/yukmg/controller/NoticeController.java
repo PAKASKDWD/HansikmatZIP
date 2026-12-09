@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,51 +26,35 @@ public class NoticeController {
 	
 	private final NoticeService noticeService;
 	
-	@GetMapping(value="/notice_list")
-	public String noticeList() {
-		
-		return "yukmg/notice_list";
-	}
-	
-	// 1. 알림 페이지 초기 로딩 (신규/읽음 분리 전달)
-    @GetMapping("/list")
+	// 1. 알림 목록 화면 조회
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/notice_list")
     public String noticeList(Model model /*, @AuthenticationPrincipal CustomUserDetails user */) {
-        // TODO: Spring Security 로그인 유저의 userseq 꺼내오기
-        int loginUserseq = 1; // 테스트용 임시값
+        // 실제 프로젝트의 시큐리티 인증 객체에서 로그인한 유저 번호(userseq) 추출
+        int loginUserseq = 1; // 예시: user.getUserseq();
 
         List<NoticeDTO> allList = noticeService.getFollowNoticeList(loginUserseq);
 
         // view_status == 0 (신규), view_status == 1 (읽음) 분리
         List<NoticeDTO> unreadList = allList.stream()
                 .filter(n -> n.getView_status() == 0)
-                .collect(Collectors.toList());
+                .toList();
 
         List<NoticeDTO> readList = allList.stream()
                 .filter(n -> n.getView_status() == 1)
-                .collect(Collectors.toList());
+                .toList();
 
         model.addAttribute("unreadList", unreadList);
         model.addAttribute("readList", readList);
 
-        return "notice/yukmg/notice"; // 실제 Thymeleaf 경로에 맞게 수정
+        return "notice/yukmg/notice_list";
     }
 
-    // 2. '확인' 버튼 클릭 시 읽음 처리 (Ajax)
+    // 2. '확인' 버튼 클릭 시 DB 읽음 처리 (Ajax)
     @PostMapping("/read")
     @ResponseBody
     public Map<String, Object> readNotice(@RequestParam("noticeseq") int noticeseq) {
-        int result = noticeService.markNoticeAsRead(noticeseq);
-
-        Map<String, Object> map = new HashMap<>();
-        map.put("success", result > 0);
-        return map;
-    }
-
-    // 3. (선택) Ajax로 신규 알림 목록 JSON 조회 시 사용
-    @GetMapping("/api/list")
-    @ResponseBody
-    public List<NoticeDTO> getNoticeListJson(/* @AuthenticationPrincipal ... */) {
-        int loginUserseq = 1; // 테스트용 임시값
-        return noticeService.getFollowNoticeList(loginUserseq);
+        int n = noticeService.markNoticeAsRead(noticeseq);
+        return Map.of("success", n > 0);
     }
 }
