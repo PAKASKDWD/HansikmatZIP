@@ -1,0 +1,631 @@
+@charset "UTF-8";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+  background-color: #f8f9fa;
+  color: #333;
+  padding: 40px 20px;
+}
+
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #fff;
+  padding: 32px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+h1.page-title {
+  font-size: 20px;
+  font-weight: bold;
+  margin-bottom: 24px;
+}
+
+.section-heading {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1b263b;
+  margin: 0 0 16px 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: bold;
+  margin-bottom: 12px;
+}
+
+.form-section {
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 20px 24px 24px;
+    margin-bottom: 24px;
+    background-color: #ffffff;
+  }
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #222;
+}
+
+input[type="text"],
+input[type="url"],
+input[type="number"],
+textarea,
+select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 14px;
+  background-color: #fff;
+}
+
+textarea {
+  resize: vertical;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 8px 16px;
+  font-size: 14px;
+  background-color: #f1f3f5;
+  transition: background-color 0.2s;
+}
+
+button:hover {
+  background-color: #e9ecef;
+}
+
+/* 1. 상단 기본 정보 & 썸네일 영역 */
+.top-body {
+  display: flex;
+  gap: 24px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.top-left {
+  flex: 1.4 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.top-left > div {
+  width: 100%;
+  min-width: 0;
+}
+
+.top-left input,
+.top-left textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+.top-right {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.top-right .upload-box {
+  flex: 1;
+  min-height: 155px;
+  border: 2px dashed #bbb;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f8f9fa;
+  color: #666;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 0;
+}
+
+.upload-box:hover {
+  border-color: #888;
+  background-color: #f1f3f5;
+}
+
+/* 2. 카테고리 7개 가로 배열 영역 */
+.category-section {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+}
+
+/* 3. 재료 꾸러미 영역 */
+.bundle-box {
+  border: 1px solid #e0e0e0;
+  padding: 20px;
+  border-radius: 4px;
+  background-color: #fafafa;
+  margin-bottom: 12px;
+}
+
+.bundle-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 55%;
+  margin-bottom: 16px;
+}
+
+.bundle-handle {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  background-color: #f1f3f5;
+  color: #495057;
+  font-size: 14px;
+  cursor: grab;
+  user-select: none;
+}
+
+.bundle-handle:hover {
+  background-color: #e9ecef;
+  color: #212529;
+}
+
+.bundle-handle:active {
+  cursor: grabbing;
+}
+
+.bundle-header input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.btn-remove-bundle {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #fff;
+  color: #d9534f;
+  border: 1px solid #d9534f;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.btn-remove-bundle:hover {
+  background-color: #d9534f;
+  color: #fff;
+}
+
+.btn-remove-addcook {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #fff;
+    color: #d9534f;
+    border: 1px solid #d9534f;
+    border-radius: 4px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-remove-addcook:hover {
+    background-color: #d9534f;
+    color: #fff;
+}
+
+.step-card {
+    position: relative;
+}
+
+.ingredient-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ingredient-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ingredient-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.drag-handle {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  background-color: #f8f9fa;
+  color: #6c757d;
+  font-size: 12px;
+  line-height: 1;
+  cursor: grab;
+}
+
+.drag-handle:hover {
+  background-color: #e9ecef;
+  color: #212529;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.btn-remove {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #fff;
+  color: #d9534f;
+  border: 1px solid #d9534f;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.btn-remove:hover {
+  background-color: #d9534f;
+  color: #fff;
+}
+
+.bundle-placeholder {
+  height: 100px;
+  border: 2px dashed #0d6efd;
+  background-color: #eaf2ff;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.ingredient-placeholder {
+  height: 40px;
+  border: 1px dashed #adb5bd;
+  border-radius: 4px;
+  background-color: #f8f9fa;
+}
+
+.center-btn-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.btn-wide {
+  width: 55%;
+  padding: 10px;
+  font-weight: bold;
+}
+
+/* 4. 요리 순서 영역 */
+.step-card {
+  position: relative;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 16px;
+  background-color: #fafafa;
+  margin-bottom: 12px;
+}
+
+.btn-remove-step {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  background-color: #fff;
+  color: #495057;
+  font-weight: 700;
+}
+
+.btn-remove-step:hover {
+  background-color: #fff5f5;
+  border-color: #fa5252;
+  color: #c92a2a;
+}
+
+.step-desc {
+  margin-bottom: 12px;
+}
+
+.step-photo-box {
+  width: 100px;
+  height: 110px;
+  border: 2px dashed #e67e22;
+  background-color: #fff5eb;
+  color: #d35400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: bold;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+
+.step-sub-inputs {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.step-tip-input {
+  flex: 1.5;
+  border-color: #2e7d32 !important;
+}
+
+.step-timer-group {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #2e7d32;
+  border-radius: 4px;
+  padding: 4px 10px;
+  background-color: #fff;
+}
+
+.step-timer-group input[type="number"] {
+  width: 100%;
+  min-width: 45px;
+  padding: 5px 4px;
+  border: 1px solid #ddd;
+  text-align: center;
+  font-size: 14px;
+}
+
+.step-timer-group span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2e7d32;
+  white-space: nowrap;
+}
+
+/* 5. 요리 완성 사진 영역 */
+.complete-photos {
+  display: flex;
+  gap: 16px;
+}
+
+.complete-photo-box {
+  width: 110px;
+  height: 120px;
+  border: 2px dashed #e67e22;
+  background-color: #fff5eb;
+  color: #d35400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  font-weight: bold;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+/* 7. 하단 버튼 바 */
+.bottom-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
+}
+
+.right-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-primary {
+  background-color: #1864ab;
+  color: #fff;
+  border-color: #1864ab;
+  font-weight: bold;
+}
+
+.btn-primary:hover {
+  background-color: #1971c2;
+}
+
+.btn-paid {
+  background-color: #0b7285;
+  color: #fff;
+  border-color: #0b7285;
+  font-weight: bold;
+}
+
+.btn-paid:hover {
+  background-color: #0c8599;
+}
+
+/* 모바일 대응 */
+@media (max-width: 768px) {
+  .top-body {
+    flex-direction: column;
+  }
+
+  .category-section {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .bundle-header,
+  .btn-wide {
+    width: 100%;
+  }
+
+  .step-sub-inputs {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .bottom-actions {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .right-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+
+  .section-heading {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1b263b;
+    margin: 0 0 16px 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #edf2f7;
+  }
+
+  .step-card .bundle-handle {
+    cursor: grab;
+    user-select: none;
+  }
+
+  .step-card .bundle-handle:active {
+    cursor: grabbing;
+  }
+  
+  /* 요리 완성 사진 */
+.complete-photos {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 0;
+}
+
+.complete-photo-item {
+    width: 160px;
+}
+
+.complete-photo-box {
+    width: 160px;
+    height: 160px;
+    border: 2px dashed #ccc;
+    border-radius: 10px;
+    background-color: #fafafa;
+
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+    overflow: hidden;
+
+    color: #777;
+    text-align: center;
+}
+
+.complete-photo-box:hover {
+    border-color: #888;
+    background-color: #f2f2f2;
+}
+
+.photo-placeholder {
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.complete-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.photo-remove {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+
+    width: 26px;
+    height: 26px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: rgba(0, 0, 0, 0.65);
+    color: white;
+
+    cursor: pointer;
+}
+
+.thumb-photo-box,
+.step-photo-box {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.thumb-photo-box .complete-preview,
+.step-photo-box .complete-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.thumb-photo-box .photo-remove,
+.step-photo-box .photo-remove {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 5;
+}
