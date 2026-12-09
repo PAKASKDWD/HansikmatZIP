@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.spring.app.recipes.jungyj.model.RefrigeratorMapper">
+
+    <!-- 회원별 저장된 냉장고 재료 조회 -->
+    <select id="selectIngredientsByUserseq" parameterType="long" resultType="string">
+        SELECT r_ingredient_name
+        FROM tbl_refrigerator
+        WHERE fk_userseq = #{userseq}
+        ORDER BY r_ingredientseq ASC
+    </select>
+
+    <!-- 회원별 냉장고 재료 전체 삭제 (저장 전 동기화용) -->
+    <delete id="deleteIngredientsByUserseq" parameterType="long">
+        DELETE FROM tbl_refrigerator
+        WHERE fk_userseq = #{userseq}
+    </delete>
+
+    <!-- 냉장고 재료 1건 저장 -->
+    <insert id="insertIngredient">
+        INSERT INTO tbl_refrigerator (
+            r_ingredientseq,
+            fk_userseq,
+            r_ingredient_name
+        ) VALUES (
+            seq_r_ingredientseq.NEXTVAL,
+            #{userseq},
+            #{ingredientName}
+        )
+    </insert>
+
+</mapper>

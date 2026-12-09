@@ -9,6 +9,8 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,7 +21,9 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.spring.app.member.kth.domain.CustomUserDetails_kth;
 import com.spring.app.recipes.jungyj.service.RecipeService;
+import com.spring.app.recipes.jungyj.service.RefrigeratorService;
 import com.spring.app.recipes.jungyj.service.recipeEmbedSyncService;
 
 import lombok.RequiredArgsConstructor;
@@ -35,9 +39,12 @@ public class AIRecipeController {
     
 	private final recipeEmbedSyncService recipeEmbedSyncService;
 	
+	private final RefrigeratorService refrigeratorService;
+	
 	@Value("${ai.server.url}")
 	private String aiServerUrl;
 	
+	@PreAuthorize("isAuthenticated()")
     @GetMapping("ingredientView")
     public String handleRecipes() {
         // 재료를 이용한 추천 메인 화면
@@ -104,11 +111,39 @@ public class AIRecipeController {
         	throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "AI 서버 연결 중 오류가 발생했습니다.", e);
         }
-        
-    	
 
     }
 
+    
+    // 페이지 로드시 로그인한 회원의 저장된 냉장고 재료를 불러오기 위함
+    // @AuthenticationPrincipal로 현재 회원의 userseq를 꺼내 조회
+    // JSON 문자열 배열(["소고기", "양파", ...]) 반환
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("fridge")
+    @ResponseBody
+    public List<String> getFridge(@AuthenticationPrincipal CustomUserDetails_kth userDetails) {
+        return refrigeratorService.getFridgeIngredients(userDetails.getUserseq());
+    }
+
+    // 프론트에서 '냉장고 저장' 클릭 시 현재 선택된 재료 목록을 DB에 반영하기 위함
+    // 요청 본문에서 ingredients 리스트를 꺼내 트랜잭션으로 동기화 저장 후 결과 반환
+    // 저장된 개수(savedCount)와 저장 목록(ingredients)을 JSON으로 응답
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping("fridge")
+    @ResponseBody
+    public Map<String, Object> saveFridge(
+            @AuthenticationPrincipal CustomUserDetails_kth userDetails,
+            @RequestBody Map<String, List<String>> request) {
+
+        List<String> ingredients = request.get("ingredients");
+        List<String> saved = refrigeratorService.saveFridgeIngredients(userDetails.getUserseq(), ingredients);
+
+        return Map.of(
+                "savedCount", saved.size(),
+                "ingredients", saved
+        );
+    }
+    
     @GetMapping("embed-sync")
     @ResponseBody
     public String handleEmbedSync(@RequestParam(defaultValue = "15") int limit) {
