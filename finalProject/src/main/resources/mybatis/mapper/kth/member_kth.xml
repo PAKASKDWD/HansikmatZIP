@@ -77,7 +77,7 @@
         resultType="com.spring.app.member.kth.domain.MemberDTO_kth">
 
     SELECT userseq, userid, passwd, name, nickname,
-           email, mobile, email_checked
+           email, mobile, email_checked, social_userid
     FROM tbl_user
     WHERE userid = #{userid}
 
@@ -181,6 +181,40 @@
 
 </update>
 
+
+<!-- 카카오 고유 ID로 회원 조회 -->
+<select id="findBySocialUserid"
+        parameterType="String"
+        resultType="String">
+
+    SELECT userid
+    FROM tbl_user
+    WHERE social_userid = #{socialUserid}
+
+</select>
+
+
+<!-- 이메일로 기존 회원 조회 -->
+<select id="findByEmail"
+        parameterType="String"
+        resultType="String">
+
+    SELECT userid
+    FROM tbl_user
+    WHERE email = #{email}
+      AND email_checked = 1
+
+</select>
+
+<!-- 기존 계정 카카오 연동 -->
+<update id="linkKakaoAccount" parameterType="Map">
+    UPDATE tbl_user
+    SET social_userid = #{socialUserid}
+    WHERE userseq = #{userseq}
+      AND email = #{email}
+      AND email_checked = 1
+      AND social_userid IS NULL
+</update>
 
 
 </mapper>

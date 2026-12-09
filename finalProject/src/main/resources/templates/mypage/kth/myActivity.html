@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+ th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::.mypage-wrap})}">
+<head>
+<meta charset="UTF-8">
+<title>마이페이지 | 한식맛ZIP</title>
+<link rel="stylesheet" th:href="@{/css/kth/mypage.css}">
+<style></style>
+<script th:inline="javascript">
+ document.addEventListener('DOMContentLoaded', function () {
+   const root = document.querySelector('.mypage-activity');
+   if (!root) return;
+   
+   const icon = root.querySelector('.mp-empty-icon');
+   const primary = icon.firstElementChild;
+   if (!getComputedStyle(primary, '::before').content || ['none','normal','""'].includes(getComputedStyle(primary, '::before').content)) icon.classList.add('use-fallback');
+   const tabs = root.querySelectorAll('.mp-tabs button');
+   const toolbar = root.querySelector('.mp-toolbar');
+   const create = root.querySelector('.mp-create');
+   const search = root.querySelector('.mp-search');
+   const title = root.querySelector('.mp-empty h1');
+   const desc = root.querySelector('.mp-empty p');
+   function select(button, group) { group.forEach(b => { b.classList.toggle('active', b === button); b.setAttribute('aria-pressed', String(b === button)); }); }
+   tabs.forEach(button => button.addEventListener('click', () => {
+     select(button, tabs);
+     const recipe = button.dataset.tab === 'recipe';
+     toolbar.hidden = !recipe; create.hidden = !recipe; search.hidden = !recipe;
+     title.textContent = recipe ? '아직 등록된 레시피가 없어요!' : button.dataset.tab === 'review' ? '아직 작성한 요리후기가 없어요!' : '아직 작성한 댓글이 없어요!';
+     desc.innerHTML = recipe ? '나만의 레시피를 등록하고<br>다른 회원들과 맛있는 아이디어를 나눠보세요.' : '새로운 활동을 시작해 보세요.';
+   }));
+   root.querySelectorAll('.mp-filters, .mp-sort').forEach(group => {
+     const buttons = group.querySelectorAll('button');
+     buttons.forEach(button => button.addEventListener('click', () => select(button, buttons)));
+   });
+ });
+</script>
+</head>
+<body>
+<section class="mypage-wrap">
+  <main class="mypage-activity">
+  
+    <nav class="mp-tabs" aria-label="내 활동">
+      <button type="button" class="active" data-tab="recipe" aria-pressed="true"><i class="fa-solid fa-utensils"></i> 레시피</button>
+      <button type="button" data-tab="review" aria-pressed="false"><i class="fa-regular fa-star"></i> 요리후기</button>
+      <button type="button" data-tab="comment" aria-pressed="false"><i class="fa-regular fa-comment-dots"></i> 댓글</button>
+     <button type="button" data-tab="comment" aria-pressed="false"><i class="fa-solid fa-bookmark"></i> 스크랩</button>
+    </nav>
+    
+    <div class="mp-toolbar">
+      <div class="mp-filters"><button type="button" class="active" aria-pressed="true">공개중</button><button type="button" aria-pressed="false">작성중</button></div>
+      <div class="mp-sort"><button type="button" class="active" aria-pressed="true"><i class="fa-regular fa-clock"></i> 최신순</button><button type="button" aria-pressed="false"><i class="fa-regular fa-eye"></i> 조회순</button></div>
+    </div>
+    
+    <div class="mp-empty">
+      <div class="mp-empty-icon" aria-hidden="true"><i class="fa-sharp fa-solid fa-utensils-slash"></i><i class="fa-solid fa-utensils mp-icon-fallback"></i></div>
+      <h1>아직 등록된 레시피가 없어요!</h1>
+      <p>나만의 레시피를 등록하고<br>다른 회원들과 맛있는 아이디어를 나눠보세요.</p>
+      <button type="button" class="mp-create" disabled title="레시피 등록 연결 예정"><i class="fa-solid fa-plus"></i> 레시피 등록하기</button>
+    </div>
+    
+    <div class="mp-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" aria-label="레시피 검색" placeholder="레시피 제목, 재료, 태그로 검색해보세요">
+    </div>
+    
+  </main>
+   <aside th:replace="~{layout/kth/layout_mypage_kth :: sidebar}">
+    </aside>
+  
+</section>
+</body>
+</html>

@@ -57,18 +57,22 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 			class="dropdown-menu mypage-menu"
 			aria-labelledby="mypageDropdown">
 		
-		        <!-- 프로필 영역 -->
-		        <a class="dropdown-item mypage-profile" href="#">
-		            <i class="fa-solid fa-circle-user"></i>
-		            <span sec:authentication="principal.nickname"></span>
-		        </a>
+			<!-- 프로필 영역 -->
+			<a class="dropdown-item mypage-profile" href="#">
+			    <i class="fa-solid fa-circle-user"></i>
+
+			    <span sec:authentication="principal.nickname"
+			          th:classappend="${#strings.length(#authentication.principal.nickname) >= 8 ? 'nickname-long' :
+			                          (#strings.length(#authentication.principal.nickname) >= 6 ? 'nickname-medium' : '')}">
+			    </span>
+			</a>
 		
 		        <div class="mypage-divider"></div>
 		
 		        <!-- 메뉴 영역 -->
 		        <div class="mypage-menu-list">
 		
-		            <a class="dropdown-item" th:href="@{/}">내 활동</a>
+		            <a class="dropdown-item" th:href="@{/myActivity}">내 활동</a>
 		
 		            <a class="dropdown-item" th:href="@{/}">노트</a>
 		
@@ -76,7 +80,7 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 		
 		            <a class="dropdown-item" th:href="@{/}">나만의 냉장고</a>
 		
-		            <a class="dropdown-item" th:href="@{/}">멤버십</a>
+		            <a class="dropdown-item" th:href="@{/membership}">멤버십</a>
 		
 		            <a class="dropdown-item" th:href="@{/}">회원정보수정</a>
 		

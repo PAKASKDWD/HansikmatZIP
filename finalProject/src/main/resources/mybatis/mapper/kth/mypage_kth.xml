@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="mypage_kth">
+
+    
+    <!-- 회원의 기존 프로필 사진 정보 조회 -->
+   <select id="getProfile"
+        parameterType="long"
+        resultType="com.spring.app.member.kth.domain.MemberDTO_kth">
+
+    SELECT userseq
+         , profile_orgfilename
+         , profile_sysfilename
+    FROM tbl_user
+    WHERE userseq = #{userseq}
+    FOR UPDATE
+
+   </select>
+
+
+    <!-- 프로필 사진 등록 및 변경 -->
+    <update id="updateProfile" parameterType="Map">
+
+        UPDATE tbl_user
+        SET profile_orgfilename = #{profile_orgfilename}
+          , profile_sysfilename = #{profile_sysfilename}
+        WHERE userseq = #{userseq}
+
+    </update>
+
+
+    <!-- 기본 프로필로 변경 -->
+    <update id="deleteProfile" parameterType="long">
+
+        UPDATE tbl_user
+        SET profile_orgfilename = NULL
+          , profile_sysfilename = NULL
+        WHERE userseq = #{userseq}
+
+    </update>
+
+	<!-- 화면 출력용 프로필 사진 조회 -->
+	<select id="getProfileFilename"
+	        parameterType="long"
+	        resultType="String">
+	
+	    SELECT profile_sysfilename
+	    FROM tbl_user
+	    WHERE userseq = #{userseq}
+	
+	</select>
+
+
+  <!-- 소개글 조회 -->
+    <select id="getSummary" parameterType="long" resultType="String">
+        SELECT summary FROM tbl_user WHERE userseq = #{userseq}
+    </select>
+
+    <update id="updateSummary" parameterType="Map">
+        UPDATE tbl_user
+        SET summary = #{summary,jdbcType=NVARCHAR}
+        WHERE userseq = #{userseq}
+    </update>
+
+     <!-- 레시피 개수 조회 -->
+    <select id="getRecipeCount" parameterType="long" resultType="int">
+        SELECT COUNT(*) FROM tbl_recipe
+        WHERE fk_userseq = #{userseq}
+        AND view_check IN ('공개')
+    </select>
+
+    <!-- 팔로워 수 조회 -->
+    <select id="getFollowerCount" parameterType="long" resultType="int">
+        SELECT COUNT(*) 
+        FROM tbl_follow 
+        WHERE following_userseq = #{userseq}
+    </select>
+
+    <!-- 팔로잉 수 조회 -->
+    <select id="getFollowingCount" parameterType="long" resultType="int">
+        SELECT COUNT(*) 
+        FROM tbl_follow 
+        WHERE follower_userseq = #{userseq}
+    </select>
+    
+    
+    
+    
+    
+    
+    
+    
+</mapper>
