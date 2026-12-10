@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>1:1 문의 내역</title>
+
+    <!-- 분리한 커스텀 CSS -->
+    <!--/* Bootstrap CSS */--> 
+	<link rel="stylesheet" type="text/css" th:href="@{/bootstrap-5.3.8-dist/css/bootstrap.min.css}">
+	
+	<!--/* Font Awesome 6 Icons */-->
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+	
+	<!-- /* 초기화 CSS */ -->
+	<link rel="stylesheet" th:href="@{/css/reset.css}">
+
+    <link rel="stylesheet" type="text/css" th:href="@{/css/jungyj/qna/qna.css}">
+    <style type="text/css"></style>
+    
+    <!--/* Optional JavaScript */-->
+	<script type="text/javascript" th:src="@{/js/jquery-4.0.0.js}"></script>
+	  
+	<script type="text/javascript" th:src="@{/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js}"></script>
+	    
+</head>
+
+<body>
+
+<div class="container mt-5">
+    <div class="qna-wrapper mx-auto">
+
+        <!-- 상단 제목 및 문의 등록 버튼 -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="fw-bold mb-0">1:1 문의 내역</h4>
+            <a th:href="@{/qna/register}" class="btn btn-primary">문의 등록</a>
+        </div>
+
+        <!-- 목록이 비어있을 때 -->
+        <div th:if="${#lists.isEmpty(qnaDtoList)}" class="text-center py-5 text-muted border rounded-3">
+            등록된 문의 내역이 없습니다.
+        </div>
+
+        <!-- 문의내역 아코디언 -->
+        <div class="accordion" id="inquiryAccordion" th:if="${not #lists.isEmpty(qnaDtoList)}">
+
+            <div class="accordion-item" th:each="item : ${qnaDtoList}">
+                <h2 class="accordion-header" th:id="'heading' + ${item.qnaseq}">
+                    <button class="accordion-button collapsed" type="button"
+                            data-bs-toggle="collapse"
+                            th:data-bs-target="'#collapse' + ${item.qnaseq}"
+                            aria-expanded="false"
+                            th:aria-controls="'collapse' + ${item.qnaseq}">
+
+                        <div class="row w-100 align-items-center me-3">
+                            <!-- 상태 뱃지 -->
+                            <div class="col-auto">
+                                <span class="badge rounded-pill"
+                                      th:classappend="${#strings.isEmpty(item.answer)} ? 'bg-secondary' : 'bg-primary'"
+                                      th:text="${#strings.isEmpty(item.answer)} ? '답변대기' : '답변완료'">
+                                    답변대기
+                                </span>
+                            </div>
+
+                            <!-- 문의 제목 -->
+                            <div class="col text-truncate fw-bold" th:text="${item.qna_subject}">
+                                문의 제목
+                            </div>
+
+                            <!-- 작성자 (본인 문의만 보여주는 페이지라면 이 div는 삭제해도 무방합니다) -->
+                            <div class="col-auto text-muted small" th:text="${item.nickname}">
+                                작성자명
+                            </div>
+
+                            <!-- 문의 일시 -->
+                            <div class="col-auto text-muted small"
+                                 th:text="${#temporals.format(item.question_date, 'yyyy-MM-dd HH:mm')}">
+                                2026-11-18 14:30
+                            </div>
+                        </div>
+                    </button>
+                </h2>
+
+                <div th:id="'collapse' + ${item.qnaseq}"
+                     class="accordion-collapse collapse"
+                     th:aria-labelledby="'heading' + ${item.qnaseq}"
+                     data-bs-parent="#inquiryAccordion">
+
+                    <div class="accordion-body">
+                        <!-- 문의 상세 내용 -->
+                        <div class="mb-3">
+                            <p class="mb-0" style="white-space: pre-line;" th:text="${item.qna_content}">
+                                상세 문의 내용
+                            </p>
+                        </div>
+                        
+                        <!-- 첨부 이미지 -->
+						<div class="d-flex gap-2 mt-3"
+						     th:if="${not #strings.isEmpty(item.qna_sysfilename1) or not #strings.isEmpty(item.qna_sysfilename2)}">
+						    <img th:if="${not #strings.isEmpty(item.qna_sysfilename1)}"
+						         th:src="@{/qnaimage/{file}(file=${item.qna_sysfilename1})}"
+						         alt="첨부 이미지 1"
+						         class="img-thumbnail"
+						         style="max-width: 400px; max-height: 400px; object-fit: cover;"
+						         data-bs-toggle="modal"
+     							 data-bs-target="#imageModal">
+     							 
+						    <img th:if="${not #strings.isEmpty(item.qna_sysfilename2)}"
+						         th:src="@{/qnaimage/{file}(file=${item.qna_sysfilename2})}"
+						         alt="첨부 이미지 2"
+						         class="img-thumbnail"
+						         style="max-width: 400px; max-height: 400px; object-fit: cover;"
+						         data-bs-toggle="modal"
+     							 data-bs-target="#imageModal">
+     							 
+						</div>
+
+                        <hr>
+
+                        <!-- 답변 대기 상태일 때 -->
+                        <div th:if="${#strings.isEmpty(item.answer)}" class="bg-light p-3 rounded-3 text-muted small">
+                            아직 답변이 등록되지 않았습니다. 확인 후 빠르게 답변드리겠습니다.
+                        </div>
+
+                        <!-- 답변 완료 상태일 때: 등록된 답변 표시 -->
+                        <div th:unless="${#strings.isEmpty(item.answer)}" class="bg-light p-3 rounded-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-semibold text-primary small">관리자 답변</span>
+                                <span class="text-muted small"
+                                      th:text="${#temporals.format(item.answer_date, 'yyyy-MM-dd HH:mm')}">
+                                    2026-11-19 10:00
+                                </span>
+                            </div>
+                            <p class="mb-0" style="white-space: pre-line;" th:text="${item.answer}">
+                                답변 내용
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 페이지네이션 -->
+            <div class="mt-5" th:utext="${pageBar}"></div>
+        </div>
+
+    </div>
+</div>
+
+</body>
+
+<!-- 이미지 확대 보기 모달 -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-transparent border-0">
+            <div class="modal-body text-center p-0 position-relative">
+                <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-2"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+                <img id="modalPreviewImg" src="" alt="확대 이미지" class="img-fluid rounded">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('imageModal').addEventListener('show.bs.modal', function (event) {
+        const clickedImg = event.relatedTarget; // 클릭한 <img> 요소
+        document.getElementById('modalPreviewImg').src = clickedImg.src;
+    });
+</script>
+</html>
