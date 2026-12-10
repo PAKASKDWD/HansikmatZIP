@@ -63,4 +63,18 @@ public class NoticeController {
         int n = noticeService.markNoticeAsRead(noticeseq);
         return Map.of("success", n > 0);
     }
+    
+    // 3. 안 읽은 알림 개수 조회 (헤더 점 표시용 Ajax)
+    @GetMapping("/unread-count")
+    @ResponseBody
+    public Map<String, Object> getUnreadCount(java.security.Principal principal) {
+        if (principal == null) {
+            return Map.of("unreadCount", 0);
+        }
+        String userid = principal.getName();
+        int loginUserseq = chefService.getUserseqByUserid(userid).intValue();
+        int unreadCount = noticeService.getUnreadNoticeCount(loginUserseq);
+        
+        return Map.of("unreadCount", unreadCount);
+    }
 }

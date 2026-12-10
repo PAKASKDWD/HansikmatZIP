@@ -8,4 +8,5 @@ public interface NoticeService {
 	public int createFollowNotice(int targetUserseq, int followerUserseq);
 	public List<NoticeDTO> getFollowNoticeList(int loginUserseq);
 	public int markNoticeAsRead(int noticeseq);
+	public int getUnreadNoticeCount(int loginUserseq);
 }

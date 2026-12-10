@@ -34,4 +34,9 @@ public class NoticeService_imple implements NoticeService {
     public int markNoticeAsRead(int noticeseq) {
         return noticeMapper.updateNoticeRead(noticeseq);
     }
+    
+    @Override
+    public int getUnreadNoticeCount(int loginUserseq) {
+        return noticeMapper.selectUnreadNoticeCount(loginUserseq);
+    }
 }

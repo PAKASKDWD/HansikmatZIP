@@ -48,6 +48,14 @@
         UPDATE tbl_notice
            SET view_status = 1
          WHERE noticeseq = #{noticeseq}
-    </update>    
+    </update>   
+    
+     <!-- 4. 안 읽은 알림 개수 조회 (헤더 빨간 점 표시용) -->
+	<select id="selectUnreadNoticeCount" parameterType="int" resultType="int">
+	    SELECT COUNT(*)
+	      FROM tbl_notice
+	     WHERE fk_userseq = #{loginUserseq}
+	       AND view_status = 0
+	</select>
 </mapper>
 
