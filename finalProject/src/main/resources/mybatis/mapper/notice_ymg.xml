@@ -13,7 +13,7 @@
             fk_followerseq,
             view_status
         ) VALUES (
-            seq_notice.nextval,
+            seq_noticeseq.nextval,
             #{fk_userseq},      <!-- 알림 받는 사람 (팔로우 당한 유저) -->
             #{notice_contents},
             #{fk_followerseq},  <!-- 팔로우 건 사람 -->

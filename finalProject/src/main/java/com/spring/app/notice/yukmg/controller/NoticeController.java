@@ -1,5 +1,6 @@
 package com.spring.app.notice.yukmg.controller;
 
+import java.security.Principal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import com.spring.app.chef.yukmg.service.ChefService;
 import com.spring.app.notice.yukmg.domain.NoticeDTO;
 import com.spring.app.notice.yukmg.service.NoticeService;
 
@@ -25,13 +27,17 @@ import lombok.RequiredArgsConstructor;
 public class NoticeController {
 	
 	private final NoticeService noticeService;
+	private final ChefService chefService;
 	
 	// 1. 알림 목록 화면 조회
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/notice_list")
-    public String noticeList(Model model /*, @AuthenticationPrincipal CustomUserDetails user */) {
-        // 실제 프로젝트의 시큐리티 인증 객체에서 로그인한 유저 번호(userseq) 추출
-        int loginUserseq = 1; // 예시: user.getUserseq();
+    public String noticeList(Model model, Principal principal /*, @AuthenticationPrincipal CustomUserDetails user */) {
+    	// 1. 로그인한 사용자의 userid 추출
+        String userid = principal.getName();
+        
+        // 2. userid로 실제 DB의 userseq 조회 (int loginUserseq = 1; 대신 사용!)
+        int loginUserseq = chefService.getUserseqByUserid(userid).intValue();
 
         List<NoticeDTO> allList = noticeService.getFollowNoticeList(loginUserseq);
 
