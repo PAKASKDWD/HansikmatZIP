@@ -12,6 +12,11 @@ public class NoticeDTO {
     private Integer fk_recipeseq;
     private int view_status;        // 0: 안읽음, 1: 읽음
 
+    // JOIN 컬럼 매핑용 필드
+    private String nickname;
+    private String profile_sysfilename;
+    private String notice_date;
+    
     // 어떤 FK가 들어있는지에 따라 클릭 시 이동할 경로 반환
     public String getTargetUrl() {
         if (fk_recipeseq != null) {
