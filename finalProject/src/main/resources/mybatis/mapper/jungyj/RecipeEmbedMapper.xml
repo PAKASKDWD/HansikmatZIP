@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.spring.app.recipes.jungyj.model.RecipeEmbedMapper">
+	
+	<!-- 공개·무료 레시피 기본 정보 조회 -->
+    <select id="selectPublicFreeRecipes" parameterType="int" resultType="com.spring.app.recipes.jungyj.domain.RecipeEmbedDto">
+        SELECT *
+        FROM (
+            SELECT recipeseq               AS recipeSeq,
+                   r_subject               AS subject,
+                   r_imgname               AS imgName,
+                   r_intro                 AS intro,
+                   r_time                  AS cookTime,
+                   r_level                 AS cookLevel,
+                   people                  AS people,
+                   NVL(tip_caution, '')    AS tipCaution,
+                   situation_ca            AS situationCa,
+                   type_ca                 AS typeCa,
+                   main_ca                 AS mainCa,
+                   recipe_ca               AS recipeCa
+            FROM tbl_recipe
+            WHERE paid_check = '무료'
+              AND view_check = '공개'
+            ORDER BY recipeseq ASC
+        )
+        WHERE ROWNUM &lt;= #{limit}
+    </select>
+
+	<!-- 레시피별 재료명 조회 -->
+    <select id="selectIngredientsByRecipeSeq" resultType="string">
+        SELECT i.ingredient_name
+        FROM tbl_ingredient_bundle b
+        JOIN tbl_ingredient i
+          ON b.ingredient_bundleseq = i.fk_ingredient_bundleseq
+        WHERE b.fk_recipeseq = #{recipeSeq}
+        ORDER BY b.ingredient_bundle_order, i.ingredient_order
+    </select>
+    
+    <!-- 레시피별 태그명 조회 -->
+    <select id="selectTagsByRecipeSeq" resultType="string">
+        SELECT tag_name
+        FROM tbl_recipe_tag
+        WHERE fk_recipeseq = #{recipeSeq}
+        ORDER BY tag_name
+    </select>
+    
+    
+</mapper>
