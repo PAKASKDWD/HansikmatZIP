@@ -65,6 +65,15 @@
     background: #f1f7ff;
 }
 	
+.category-legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: bold;
+}
 </style>
 
 <script th:inline="javascript">
@@ -74,34 +83,35 @@
 	// const JWT = JSON.parse(localStorage.getItem("JWT")) || {};// JWT 토큰이 저장된 곳 
 	// const name = JWT.name??'';
 		
-	
+	const token = $("meta[name='_csrf']").attr("content");
+	const header = $("meta[name='_csrf_header']").attr("content");
     
 	$(function(){
 		const contextPath = /*[[@{/}]]*/ '';
 		
 		// ▣ CSRF AJAX 사용시 설정 및 실행하기 
 	    // templates/layout/layout_main.html 파일의 meta 태그 안에있는 content를 가져와서 AJAX  beforeSend(데이터를 전송하기전) 에 HTTP Header 를 SET 해야 한다.
-	    // const token = $("meta[name='_csrf']").attr("content");
-	    // const header = $("meta[name='_csrf_header']").attr("content");
 	    
-		// const JWT = JSON.parse(localStorage.getItem("JWT")) || {}; // JWT 토큰이 저장된 곳
-	    // const jwttoken = JWT.accessToken;
+	    
+		const JWT = JSON.parse(localStorage.getItem("JWT")) || {}; // JWT 토큰이 저장된 곳
+	    const jwttoken = JWT.accessToken;
+		
 		
 		// 오늘 멤버쉽 수 읽어오기
 		$.ajax({
               url: /*[[@{/km/admin/todaymembership}]]*/"",
               type: "get",
-       //     headers: {
-       //        "Authorization": `Bearer ${jwttoken}`
-       //     },
+              headers: {
+                 "Authorization": `Bearer ${jwttoken}`
+              },
        //     data: $("form[name=addFrm]").serialize(),
               dataType: "json",
             
               // ▣ CSRF AJAX 사용시 설정 및 실행하기
-      //        beforeSend: function(xhr) {  
-      //         xhr.setRequestHeader(header, csrftoken);
+              beforeSend: function(xhr) {  
+              xhr.setRequestHeader(header, token);
                  // 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
-      //        },
+              },
               
                 success: function(json) {
                  //  console.log(JSON.stringify(json));
@@ -134,17 +144,17 @@
         $.ajax({
               url: /*[[@{/km/admin/todaywriterecipe}]]*/"",
               type: "get",
-       //     headers: {
-       //        "Authorization": `Bearer ${jwttoken}`
-       //     },
+              headers: {
+                 "Authorization": `Bearer ${jwttoken}`
+              },
        //     data: $("form[name=addFrm]").serialize(),
               dataType: "json",
             
               // ▣ CSRF AJAX 사용시 설정 및 실행하기
-      //        beforeSend: function(xhr) {  
-      //         xhr.setRequestHeader(header, csrftoken);
+              beforeSend: function(xhr) {  
+              xhr.setRequestHeader(header, token);
                  // 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
-      //        },
+              },
               
                 success: function(json) {
                   // console.log(JSON.stringify(json));
@@ -184,10 +194,10 @@
                 dataType: "json",
               
                 // ▣ CSRF AJAX 사용시 설정 및 실행하기
-        //        beforeSend: function(xhr) {  
-        //         xhr.setRequestHeader(header, csrftoken);
+                beforeSend: function(xhr) {  
+                xhr.setRequestHeader(header, token);
                    // 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
-        //        },
+               },
                 
                   success: function(json) {
                     // console.log(JSON.stringify(json));
@@ -227,10 +237,10 @@
                   dataType: "json",
                 
                   // ▣ CSRF AJAX 사용시 설정 및 실행하기
-          //        beforeSend: function(xhr) {  
-          //         xhr.setRequestHeader(header, csrftoken);
-                     // 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
-          //        },
+                  beforeSend: function(xhr) {  
+                  xhr.setRequestHeader(header, token);
+                   // 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
+                  },
                   
                     success: function(json) {
                     // console.log(JSON.stringify(json));
@@ -240,12 +250,20 @@
     					$.each(json, function(index, item){
     				      const qna_subject = item.qna_subject;
                           const nickname = item.nickname;
+                          const question_date = item.question_date;
+                          const qna_status = item.qna_status;
                           
                           v_html += `<tr>
                           			     <td>${qna_subject}</td>
                           			     <td>${nickname}</td>  
                           			     <td>${question_date}</td>
-                          			     <td>${qna_status}</td>
+			                        	 <td>
+			                        	   <span class="qna-status ${qna_status === '답변완료'
+			                        	                              ? 'status-complete'
+			                        	                              : 'status-wait'}">
+			                        	        ${qna_status}
+			                        	    </span>
+			                        	 </td>
     			                     </tr>`; 
     		              
     					}); // end of $.each(json, function(index, item{}))-------------------------------
@@ -289,10 +307,10 @@
                     dataType: "json",
                   
                     // ▣ CSRF AJAX 사용시 설정 및 실행하기
-            //        beforeSend: function(xhr) {  
-            //         xhr.setRequestHeader(header, csrftoken);
+                    beforeSend: function(xhr) {  
+                    xhr.setRequestHeader(header, token);
                        // 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
-            //        },
+                    },
                     
                       success: function(json) {
                       // console.log(JSON.stringify(json));
@@ -345,55 +363,97 @@
       				   alert("code: "+request.status+"\n"+"message: "+request.responseText+"\n"+"error: "+error);
       			  }
                 });// end of $.ajax({
-		
-            	// hichart 그리기
-                const text =
-                    'Chapter 1. Down the Rabbit-Hole ' +
-                    'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: ' +
-                    'once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations ' +
-                    'in it, \'and what is the use of a book,\' thought Alice \'without pictures or conversation?\'' +
-                    'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy ' +
-                    'and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking ' +
-                    'the daisies, when suddenly a White Rabbit with pink eyes ran close by her.',
-                lines = text.replace(/[():'?0-9]+/g, '').split(/[,\. ]+/g),
-                data = lines.reduce((arr, word) => {
-                    let obj = Highcharts.find(arr, obj => obj.name === word);
-                    if (obj) {
-                        obj.weight += 1;
-                    } else {
-                        obj = {
-                            name: word,
-                            weight: 1
-                        };
-                        arr.push(obj);
-                    }
-                    return arr;
-                }, []);
+		                  
+             // 카테고리별 전체 레시피 차트
+                $.ajax({
 
-            Highcharts.chart('container', {
-                accessibility: {
-                    screenReaderSection: {
-                        beforeChartFormat: '<h5>{chartTitle}</h5>' +
-                            '<div>{chartSubtitle}</div>' +
-                            '<div>{chartLongdesc}</div>' +
-                            '<div>{viewTableButton}</div>'
+                    url: /*[[@{/km/admin/recipeCategoryChart}]]*/ "",
+                    type: "get",
+                    dataType: "json",
+
+                    headers: {
+                        "Authorization": `Bearer ${jwttoken}`
+                    },
+
+                    success: function(json) {
+
+                        const data = [];
+
+                        // 카테고리별 색상 지정
+                        const categoryColors = {
+                            "종류": "#17658a",
+                            "상황": "#9566bc",
+                            "주재료": "#29966e",
+                            "방법": "#d88a32"
+                        };
+
+                        $.each(json, function(index, item) {
+
+                            data.push({
+                                name: item.category,
+                                weight: Number(item.cnt),
+                                color: categoryColors[item.category_type],
+                                category_type: item.category_type
+                            });
+
+                        });
+
+                        Highcharts.chart('container', {
+
+                            chart: {
+                                backgroundColor: 'transparent',
+                                height: 400
+                            },
+
+                            series: [{
+                                type: 'wordcloud',
+                                data: data,
+                                name: '레시피 수',
+
+                                minFontSize: 10,
+                                maxFontSize: 45,
+
+                                rotation: {
+                                    from: 0,
+                                    to: 0,
+                                    orientations: 1
+                                }
+                            }],
+
+                            title: {
+                                text: null
+                            },
+
+                            tooltip: {
+                                headerFormat: '',
+                                pointFormat:
+                                    '<b>{point.name}</b><br>' +
+                                    '카테고리 : {point.category_type}<br>' +
+                                    '레시피 수 : {point.weight}개'
+                            },
+
+                            credits: {
+                                enabled: false
+                            },
+
+                            exporting: {
+                                enabled: false
+                            }
+
+                        });
+
+                    },
+
+                    error: function(request, status, error) {
+
+                        console.log("code: " + request.status);
+                        console.log("message: " + request.responseText);
+                        console.log("error: " + error);
+
                     }
-                },
-                series: [{
-                    type: 'wordcloud',
-                    data,
-                    name: 'Occurrences'
-                }],
-                title: {
-                    text: 'Wordcloud of Alice\'s Adventures in Wonderland'
-                },
-                subtitle: {
-                    text: 'An excerpt from chapter 1: Down the Rabbit-Hole  '
-                },
-                tooltip: {
-                    headerFormat: '<span style="font-size: 16px"><b>{point.key}</b></span><br>'
-                }
-            });
+
+                });
+                
 
 		
 	});// end of $(function(){});
@@ -441,30 +501,30 @@
             <div class="today-item">
                 <div class="today-info">
                     멤버십 신규 가입 수<br>
-                    : <span id="newmembershipcount"></span> 명
+                    <span id="newmembershipcount"></span> 명
                 </div>
                 <div class="today-icon">
-                    멤버십<br>아이콘
+                    <i class="fa-solid fa-crown"></i>
                 </div>
             </div>
 
             <div class="today-item">
                 <div class="today-info">
                     레시피 신규 등록 수<br>
-                    : <span id="newrecipecount"></span> 개
+                    <span id="newrecipecount"></span> 개
                 </div>
                 <div class="today-icon">
-                    레시피<br>아이콘
+                    <i class="fa-solid fa-book-open"></i>
                 </div>
             </div>
 
             <div class="today-item">
                 <div class="today-info">
                     쉐프 신규 신청자 수<br>
-                    : <span id="newshefcount"></span> 명
+                    <span id="newshefcount"></span> 명
                 </div>
                 <div class="today-icon">
-                    쉐프<br>아이콘
+                    <i class="fa-solid fa-user-plus"></i>
                 </div>
             </div>
 
@@ -483,12 +543,10 @@
 
             <div class="section-header">
                 <span style="font-size: 25px !important; font-weight: bold !important; color: #17658a;">마감임박 이벤트</span>
-                <button type="button" class="more-btn">더보기</button> <!-- 이벤트 페이지 url연결 -->
             </div>
 
             <div class="event-list">
 
-               <!-- 카테고리좀 들어오면 추후 ajax로 데이터 삽입 예정 -->
             </div>
         </div>
 
@@ -500,15 +558,18 @@
                 카테고리 별 레시피 수
             </div>
 
-            <figure class="highcharts-figure">
-			    <div id="container"></div>
-			    <p class="highcharts-description">
-			        Word clouds are used to visualize how often each word in a
-			        text occurs. This example uses an excerpt from the book
-			        Alice's Adventures in Wonderland. Words that appear often will appear
-			        larger.
-			    </p>
-			</figure>
+             <figure class="highcharts-figure">
+
+		        <div id="container"></div>
+		
+		        <div class="category-legend">
+			        <span style="color:#17658a;">● 종류</span>
+			        <span style="color:#9566bc;">● 상황</span>
+			        <span style="color:#29966e;">● 주재료</span>
+			        <span style="color:#d88a32;">● 방법</span>
+			    </div>
+		
+		    </figure>
 
         </div>
 

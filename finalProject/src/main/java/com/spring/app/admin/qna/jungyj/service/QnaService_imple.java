@@ -37,6 +37,8 @@ public class QnaService_imple implements QnaService {
 	
 	// 전체 문의사항 조회(페이징처리)
 	@Override
+	@Transactional(readOnly = true)   // 이거 왜 달아야 함? 삽입 수정 삭제 쓰는 Transaction 아닌가 조회인데 왜 사용
+	// ???
 	public Page<QnaDTO> getPageQna(String status, int currentShowPageNo, int sizePerPage) {
 		Page<QnaDTO> page = Page.empty();      // 기본값으로 내용이 없는 빈 페이지. null이 아니기에 안전함
 		try {
