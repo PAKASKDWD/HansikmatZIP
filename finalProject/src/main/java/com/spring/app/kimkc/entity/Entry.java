@@ -46,7 +46,7 @@ public class Entry {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_userseq", nullable = false)
-    private User user;
+    private KKCUser user;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_recipeseq", nullable = false)

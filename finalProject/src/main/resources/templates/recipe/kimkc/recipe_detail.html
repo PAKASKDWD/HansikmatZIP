@@ -1219,7 +1219,7 @@
                     <div th:if="${recipe.paid_check == '유료'}" class="paid-badge-triangle" title="유료 프리미엄 레시피">
                         <i class="bi bi-star-fill"></i>
                     </div>
-                    <img th:src="${'/recipeimage/' + recipe.r_imgname != null ? recipe.r_imgname : '/images/no-image.png'}"
+                    <img th:src="@{${'/recipeimage/' + (recipe.r_imgname != null ? recipe.r_imgname : '/images/no-image.png')}}"
                          alt="레시피 메인 이미지" class="w-100 h-100 object-fit-cover">
                          
                     <!-- 우하단 조회수 배지 -->
@@ -1406,7 +1406,7 @@
 			            <!-- 우측 사진 영역: DB에 파일명이 있을 때만 렌더링, col-md-auto로 내용물 크기만큼만 차지하고 오른쪽 끝에 밀착 -->
 			            <div class="col-12 col-md-auto d-flex justify-content-end" th:if="${hasStepImg}">
 			                <div class="step-img-wrap">
-			                    <img th:src="@{'/recipeimage/' + ${step.cook_stored_filename}}"
+			                    <img th:src="@{'/cookorderimage/' + ${step.cook_stored_filename}}"
 			                         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
 			                         alt="조리 과정 사진"
 			                         class="rounded border step-img zoomable-img">

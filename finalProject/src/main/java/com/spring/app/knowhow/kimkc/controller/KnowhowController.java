@@ -93,7 +93,7 @@ public class KnowhowController {
       */
 		
 		totalPage = pageKnowhow.getTotalPages(); // 전체 페이지 개수
-		System.out.println("전체 페이지 수: " + totalPage);
+		//System.out.println("전체 페이지 수: " + totalPage);
 		
 		if(totalPage > 0 && currentShowPageNo_int > totalPage) {
 			currentShowPageNo_int = totalPage;

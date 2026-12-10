@@ -1,7 +1,7 @@
 package com.spring.app.knowhow.kimkc.service;
 
 import static com.spring.app.kimkc.entity.QRecipe.recipe;
-import static com.spring.app.kimkc.entity.QUser.user;
+import static com.spring.app.kimkc.entity.QKKCUser.kKCUser;
 
 import java.util.List;
 
@@ -57,7 +57,7 @@ public class KnowhowService_imple implements KnowhowService {
 		// 노하우 리스트 갖고오기
 		List<Recipe> knowhowList = jPAQueryFactory
 				.selectFrom(recipe)
-				.join(recipe.user, user).fetchJoin()
+				.join(recipe.user, kKCUser).fetchJoin()
 				.where(condition)
 				.offset(pageable.getOffset())
 				.limit(pageable.getPageSize())
@@ -68,7 +68,7 @@ public class KnowhowService_imple implements KnowhowService {
 		Long total = jPAQueryFactory
         		.select(recipe.count())
         		.from(recipe)
-                .join(recipe.user, user)
+                .join(recipe.user, kKCUser)
                 .where(condition)
                 .fetchOne();
 				

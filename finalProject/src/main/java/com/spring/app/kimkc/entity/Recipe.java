@@ -42,7 +42,7 @@ public class Recipe {
  // 연관관계 매핑으로 교체
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_userseq", nullable = false, updatable=false)
-    private User user;
+    private KKCUser user;
 
     @Column(name = "r_subject", nullable = false, length = 100)
     private String rSubject;
