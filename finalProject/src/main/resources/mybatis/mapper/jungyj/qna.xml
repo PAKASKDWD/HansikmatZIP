@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- ==== 루트 엘리먼트 & 네임스페이스 설정(프로젝트 전체내에서 유일해야 한다.) ==== -->
+<mapper namespace="com.spring.app.user.qna.jungyj.model.UserQnaDAO">
+
+	<!-- 1. 문의글 등록 (insert 후 qnaDto.qnaseq에 방금 딴 시퀀스 번호가 담김) -->
+	<insert id="insertQna" parameterType="com.spring.app.qna.jungyj.domain.QnaDTO">
+		<!-- order: BEFORE 는 INSERT(태그) SQL문이 동작하기 이전에 작동하는 것
+			 order: AFTER 는 INSERT(태그) SQL문이 동작한 이후에 작동하는 것 
+			
+			 keyProperty 는 DTO에 할당되어야 하므로 필드명을 동일하게 작성	 
+		-->
+	    <selectKey keyProperty="qnaseq" resultType="Integer" order="BEFORE">
+	        SELECT seq_qnaseq.nextval FROM dual
+	    </selectKey>
+	    INSERT INTO tbl_qna (
+	        qnaseq, fk_userseq, qna_subject, qna_content, qna_status, question_date
+	    ) VALUES (
+	        #{qnaseq}, #{fk_userseq}, #{qna_subject}, #{qna_content}, '접수', sysdate
+	    )
+	</insert>
+	
+	<!-- 2. tbl_qna_images 테이블에 채번해온 값을 이용해 Insert -->
+	<insert id="insertQnaImage" parameterType="com.spring.app.qna.jungyj.domain.QnaImagesDTO">
+		INSERT INTO tbl_qna_images(
+			qna_imgseq, fk_qnaseq, qna_orgfilename, qna_sysfilename
+		) VALUES (
+			seq_qna_imgseq.nextval, #{fk_qnaseq}, #{qna_orgfilename}, #{qna_sysfilename}
+		) 
+	</insert>
+	
+	<!-- 스케줄링을 위한 서버에 저장된 파일명 조회 -->
+	<select id="findAllUsedQnaImageFilenames" resultType="string">
+		SELECT qna_sysfilename
+	    FROM tbl_qna_images
+	    WHERE qna_sysfilename IS NOT NULL
+	</select>
+	
+	<!-- qna 총 개수 -->
+	<select id="getTotalCount" parameterType="HashMap" resultType="Integer">
+		SELECT COUNT(*)
+		FROM tbl_qna
+		WHERE fk_userseq = #{userseq}
+	</select>
+	
+	<!-- 문의글 조회(페이징 처리) -->
+	<select id="getPageQna" parameterType="HashMap" resultType="com.spring.app.qna.jungyj.domain.QnaDTO">
+		SELECT qnaseq
+	         , fk_userseq
+	         , qna_subject
+	         , qna_content
+	         , qna_status
+	         , answer
+	         , answer_date
+	         , question_date
+	    FROM tbl_qna
+	    WHERE fk_userseq = #{userseq}
+	    ORDER BY qnaseq DESC
+	    OFFSET (#{currentShowPageNo} - 1) * #{sizePerPage} ROWS
+	    FETCH NEXT #{sizePerPage} ROWS ONLY
+	</select>
+	
+	<!-- 특정 문의글의 이미지 파일명 목록 조회 -->
+	<select id="getQnaImages" parameterType="int" resultType="String">
+	    SELECT qna_sysfilename
+	    FROM tbl_qna_images
+	    WHERE fk_qnaseq = #{qnaseq}
+	    ORDER BY qna_imgseq ASC
+	</select>
+	
+</mapper>
+
