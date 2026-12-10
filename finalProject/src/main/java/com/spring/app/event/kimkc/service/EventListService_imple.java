@@ -1,7 +1,7 @@
 package com.spring.app.event.kimkc.service;
 
-import static com.spring.app.kimkc.entity.QEvent.event;
-import static com.spring.app.kimkc.entity.QEntry.entry;
+import static com.spring.app.kimkc.entity.QKKCEntry.kKCEntry;
+import static com.spring.app.kimkc.entity.QKKCEvent.kKCEvent;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -20,8 +20,8 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import com.spring.app.event.kimkc.domain.EntryDTO;
 import com.spring.app.event.kimkc.domain.EventListDTO;
 import com.spring.app.event.kimkc.model.EventListDAO;
-import com.spring.app.kimkc.entity.Entry;
-import com.spring.app.kimkc.entity.Event;
+import com.spring.app.kimkc.entity.KKCEntry;
+import com.spring.app.kimkc.entity.KKCEvent;
 import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 
 import lombok.RequiredArgsConstructor;
@@ -37,10 +37,10 @@ public class EventListService_imple implements EventListService {
 	
 	// 기본 페이지인 [진행중인 이벤트] 탭의 1페이지 이벤트 리스트 갖고오기
 	@Override
-	public Page<Event> getPageEvent(int currentShowPageNo, int sizePerPage, String status) {
+	public Page<KKCEvent> getPageEvent(int currentShowPageNo, int sizePerPage, String status) {
 
 		
-		Page<Event> page = Page.empty();
+		Page<KKCEvent> page = Page.empty();
 		
 		Pageable pageable = PageRequest.of(currentShowPageNo-1, sizePerPage, Sort.by(Sort.Direction.DESC, "eventseq"));
 		
@@ -51,26 +51,26 @@ public class EventListService_imple implements EventListService {
 		BooleanExpression condition = Expressions.TRUE;
 		if(status.equals("ongoing")) {
 			// status 가 ongoing 이면 "진행중"인것만
-			condition = condition.and(event.eventEnddate.goe(today));
+			condition = condition.and(kKCEvent.eventEnddate.goe(today));
 		}
 		else {
-			condition = condition.and(event.eventEnddate.lt(today));
+			condition = condition.and(kKCEvent.eventEnddate.lt(today));
 		}
 		
 		
 		// 이벤트 리스트 불러오기
-		List<Event> eventList = jPAQueryFactory
-				.selectFrom(event)
+		List<KKCEvent> eventList = jPAQueryFactory
+				.selectFrom(kKCEvent)
 				.where(condition)
 				.offset(pageable.getOffset())
 				.limit(pageable.getPageSize())
-				.orderBy(event.eventSeq.desc())
+				.orderBy(kKCEvent.eventSeq.desc())
 				.fetch();
 		
 		// 진행 또는 종료 이벤트 수
 		Long total = jPAQueryFactory
-				.select(event.count())
-				.from(event)
+				.select(kKCEvent.count())
+				.from(kKCEvent)
 				.where(condition)
 				.fetchOne();
 				
@@ -104,30 +104,30 @@ public class EventListService_imple implements EventListService {
 	
 	// 페이지 별로 이벤트 참여 레시피 목록 갖고오기
 	@Override
-	public Page<Entry> getPageEntry(int pageNo, int sizePerPage, int eventseq) {
+	public Page<KKCEntry> getPageEntry(int pageNo, int sizePerPage, int eventseq) {
 		
-		Page<Entry> page = Page.empty();
+		Page<KKCEntry> page = Page.empty();
 		
 		Pageable pageable = PageRequest.of(pageNo-1, sizePerPage, Sort.by(Sort.Direction.DESC, "entryseq"));
 		
 		BooleanExpression condition = Expressions.TRUE;
-		condition = condition.and(entry.event.eventSeq.eq(Long.valueOf(eventseq)));
+		condition = condition.and(kKCEntry.event.eventSeq.eq(Long.valueOf(eventseq)));
 		
 		// 참여 레시피 리스트 불러오기
-		List<Entry> entryList = jPAQueryFactory
-				.selectFrom(entry)
-				.join(entry.user).fetchJoin()
-				.join(entry.recipe).fetchJoin()
+		List<KKCEntry> entryList = jPAQueryFactory
+				.selectFrom(kKCEntry)
+				.join(kKCEntry.user).fetchJoin()
+				.join(kKCEntry.recipe).fetchJoin()
 				.where(condition)
 				.offset(pageable.getOffset())
 				.limit(pageable.getPageSize())
-				.orderBy(entry.entrySeq.desc())
+				.orderBy(kKCEntry.entrySeq.desc())
 				.fetch();
 		
 		// 총 참여 레시피 수
 		Long total = jPAQueryFactory
-				.select(entry.count())
-				.from(entry)
+				.select(kKCEntry.count())
+				.from(kKCEntry)
 				.where(condition)
 				.fetchOne();
 

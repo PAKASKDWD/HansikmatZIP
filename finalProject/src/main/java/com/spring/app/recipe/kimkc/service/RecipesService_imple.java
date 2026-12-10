@@ -52,6 +52,11 @@ public class RecipesService_imple implements RecipesService{
 				.where(condition)
 				.fetchOne();
 		
+		// 조회된게 없으면 null을 반환
+		if (rcp == null) {
+			return null;
+		}
+		
 		// 리뷰 평점 구하기
 		Double avg_rating = recipesDao.getAvgRating(recipeseq);
 		
@@ -293,6 +298,14 @@ public class RecipesService_imple implements RecipesService{
 
 
 	// ========================================================================================================================
+
+	// 이미 리뷰를 작성했는지 검사
+	@Override
+	public boolean hasWrittenReview(String recipeseq, long userseq) {
+		int n = recipesDao.hasWrittenReview(recipeseq, userseq);
+		return n >= 1;
+	}
+	
 	
 	// 리뷰 등록하기
 	@Override
@@ -349,8 +362,26 @@ public class RecipesService_imple implements RecipesService{
 	// 리뷰 삭제하기
 	@Override
 	public boolean deleteReview(String reviewseq) {
+		// 삭제 전 해당 리뷰가 속한 레시피 번호 확보
+	    RecipeReviewDTO originReview = recipesDao.getReviewBySeq(Long.parseLong(reviewseq));
+	    if (originReview == null) {
+	        return false;
+	    }
+	    long fk_recipeseq = originReview.getFk_recipeseq();
+		
+	    // 리뷰를 삭제
 		int n = recipesDao.deleteReview(reviewseq);
-		return n == 1 ? true : false;
+		if (n != 1) {
+	        return false;
+	    }
+		
+		// 삭제 후 남은 리뷰 개수 확인 -> 5개 미만이면 기존 AI 요약 데이터 제거
+	    int remainingCount = recipesDao.getReviewTotalCount(String.valueOf(fk_recipeseq));
+	    if (remainingCount < 5) {
+	        recipesDao.deleteReviewSummary(fk_recipeseq); // DELETE FROM tbl_recipe_ai_summary WHERE fk_recipeseq = #{fk_recipeseq}
+	    }
+
+	    return true;
 	}
 
 
@@ -375,6 +406,9 @@ public class RecipesService_imple implements RecipesService{
 		AiReviewSummaryDTO dto = recipesDao.getReviewSummary(recipeseq);
 		return dto;
 	}
+
+
+
 
 
 	

@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
-import com.spring.app.kimkc.entity.Recipe;
 import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 import com.spring.app.search.kimkc.service.SearchService;
 
@@ -41,30 +40,13 @@ public class SearchController {
 		
 		
 		// 검색한 레시피 리스트 갖고오기
-		Page<Recipe> pageRecipes = service.getPageRecipes(currentShowPageNo_int, sizePerPage, keyword, cf_sort);
-		
-		
+		Page<RecipeDTO> pageRecipes = service.getPageRecipes(currentShowPageNo_int, sizePerPage, keyword, cf_sort);
+
 		totalPage = pageRecipes.getTotalPages();
-		
 		totalDataCount = pageRecipes.getTotalElements();
 		mav.addObject("totalDataCount", totalDataCount);
 		
-		
-		List<Recipe> recipeList = pageRecipes.getContent();
-		
-		List<RecipeDTO> recipeDtoList = recipeList.stream()
-				.map(entity -> RecipeDTO.builder()
-						.recipeseq(entity.getRecipeSeq())
-						.r_subject(entity.getRSubject())
-						.fk_userseq(entity.getUser().getUserseq())
-						.nickname(entity.getUser().getNickname())
-						.profile_sysfilename(entity.getUser().getProfileSysfilename())
-						.r_imgname(entity.getRImgName())
-						.r_views(entity.getRViews())
-						.paid_check(entity.getPaidCheck())
-						.build())
-				.toList();
-		
+		List<RecipeDTO> recipeDtoList = pageRecipes.getContent();
 		mav.addObject("recipeDtoList", recipeDtoList);
 		
 		

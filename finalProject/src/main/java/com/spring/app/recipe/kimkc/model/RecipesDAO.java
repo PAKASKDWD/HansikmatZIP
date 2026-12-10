@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import com.spring.app.recipe.kimkc.domain.AiReviewSummaryDTO;
 import com.spring.app.recipe.kimkc.domain.CookOrderDTO;
@@ -100,6 +101,11 @@ public interface RecipesDAO {
 	int deleteRecipeComment(Map<String, Object> paraMap);
 
 	
+	
+
+	// 이미 리뷰를 작성했는지 검사하기
+	int hasWrittenReview(@Param("recipeseq") String recipeseq, @Param("userseq") long userseq);
+	
 	// 리뷰 등록하기
 	int addReview(RecipeReviewDTO dto);
 
@@ -129,6 +135,13 @@ public interface RecipesDAO {
 
 	// 리뷰 요약 갖고오기
 	AiReviewSummaryDTO getReviewSummary(String recipeseq);
+
+
+	// AI 리뷰요약 삭제하기
+	void deleteReviewSummary(long fk_recipeseq);
+
+
+
 
 
 

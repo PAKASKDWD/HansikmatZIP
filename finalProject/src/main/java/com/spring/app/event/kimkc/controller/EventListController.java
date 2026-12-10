@@ -24,8 +24,8 @@ import org.springframework.web.servlet.ModelAndView;
 import com.spring.app.event.kimkc.domain.EntryDTO;
 import com.spring.app.event.kimkc.domain.EventListDTO;
 import com.spring.app.event.kimkc.service.EventListService;
-import com.spring.app.kimkc.entity.Entry;
-import com.spring.app.kimkc.entity.Event;
+import com.spring.app.kimkc.entity.KKCEntry;
+import com.spring.app.kimkc.entity.KKCEvent;
 import com.spring.app.member.kth.domain.CustomUserDetails_kth;
 import com.spring.app.recipe.kimkc.domain.RecipeDTO;
 
@@ -54,7 +54,7 @@ public class EventListController {
 		int currentShowPageNo = 1;
 		int sizePerPage = 5;
 		int totalPage = 0;
-		Page<Event> pageEvent = service.getPageEvent(currentShowPageNo, sizePerPage, status);
+		Page<KKCEvent> pageEvent = service.getPageEvent(currentShowPageNo, sizePerPage, status);
 
 		
 		totalPage = pageEvent.getTotalPages(); // 전체 페이지 개수
@@ -66,7 +66,7 @@ public class EventListController {
 		}
 		
 		
-		List<Event> eventList = pageEvent.getContent();
+		List<KKCEvent> eventList = pageEvent.getContent();
 		
 		// 엔티티를 DTO로 변환
 		List<EventListDTO> eventDtoList = eventList.stream()
@@ -113,7 +113,7 @@ public class EventListController {
 		int sizePerPage = 5;
 		int pageno = Integer.parseInt(currentShowPageNo);
 		int totalPage = 0;
-		Page<Event> pageEvent = service.getPageEvent(pageno, sizePerPage, status);
+		Page<KKCEvent> pageEvent = service.getPageEvent(pageno, sizePerPage, status);
 		
 		totalPage = pageEvent.getTotalPages(); // 전체 페이지 개수
 		//System.out.println("전체 페이지 수: " + totalPage);
@@ -124,7 +124,7 @@ public class EventListController {
 		}
 		
 		
-		List<Event> eventList = pageEvent.getContent();
+		List<KKCEvent> eventList = pageEvent.getContent();
 		
 		// 엔티티를 DTO로 변환
 		List<EventListDTO> eventDtoList = eventList.stream()
@@ -225,7 +225,7 @@ public class EventListController {
 		int totalPage = 0;
 		
 		// 페이지별로 참여레시피 목록 갖고오기
-		Page<Entry> entryPage = service.getPageEntry(currentShowPageNo, sizePerPage, eventseq);
+		Page<KKCEntry> entryPage = service.getPageEntry(currentShowPageNo, sizePerPage, eventseq);
 		
 		Long entryTotalCount = entryPage.getTotalElements();
 		totalPage = entryPage.getTotalPages();
@@ -237,7 +237,7 @@ public class EventListController {
 		}
 		
 		
-		List<Entry> entryList = entryPage.getContent();
+		List<KKCEntry> entryList = entryPage.getContent();
 		
 		// 엔티티를 DTO로 변환
 		List<EntryDTO> entryDtoList = entryList.stream()
@@ -305,7 +305,7 @@ public class EventListController {
 		int totalPage = 0;
 		int eventseq = Integer.parseInt(seq);
 		
-		Page<Entry> entryPage = service.getPageEntry(currentShowPageNo, sizePerPage, eventseq);
+		Page<KKCEntry> entryPage = service.getPageEntry(currentShowPageNo, sizePerPage, eventseq);
 		
 		//Long entryTotalCount = entryPage.getTotalElements();
 		totalPage = entryPage.getTotalPages();
@@ -317,7 +317,7 @@ public class EventListController {
 		}
 		
 		
-		List<Entry> entryList = entryPage.getContent();
+		List<KKCEntry> entryList = entryPage.getContent();
 		
 		// 엔티티를 DTO로 변환
 		List<EntryDTO> entryDtoList = entryList.stream()

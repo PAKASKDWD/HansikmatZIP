@@ -320,6 +320,15 @@
 	
 	
 	
+	<!-- 이미 리뷰를 작성했는지 검사 -->
+	<select id="hasWrittenReview" resultType="int">
+		SELECT COUNT(*)
+		FROM tbl_recipe_review
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		AND fk_userseq = #{userseq}
+	</select>	
+	
+	
 	<!-- 리뷰 등록하기 -->
 	<insert id="addReview" parameterType="kkc_RecipeReviewDTO">
 		INSERT INTO tbl_recipe_review
@@ -429,6 +438,17 @@
 		FROM tbl_recipe_ai_summary
 		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
 	</select>
+	
+	
+	
+	
+	<!-- 리뷰 요약 삭제하기 -->
+	<delete id="deleteReviewSummary" parameterType="long">
+		DELETE FROM tbl_recipe_ai_summary
+		WHERE fk_recipeseq = #{fk_recipeseq}
+	</delete>
+	
+	
 	
 </mapper>
 

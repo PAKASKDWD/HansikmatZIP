@@ -1,7 +1,5 @@
 package com.spring.app.kimkc.entity;
 
-import java.time.LocalDateTime;
-
 import org.hibernate.annotations.ColumnDefault;
 
 import jakarta.persistence.Column;

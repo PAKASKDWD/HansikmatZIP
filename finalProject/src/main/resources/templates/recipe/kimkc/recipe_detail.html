@@ -53,28 +53,30 @@
 	function renderPagination($targetUl, currentPage, totalPage, callbackFnName) {
 	    $targetUl.empty();
 	    if (!totalPage || totalPage <= 1) return;
-
+	
 	    const blockSize = 5;
 	    const startPage = Math.floor((currentPage - 1) / blockSize) * blockSize + 1;
 	    const endPage = Math.min(startPage + blockSize - 1, totalPage);
-
+	    const showNavBtns = totalPage > blockSize; // 6페이지 이상일 때만 화살표 버튼 노출
+	
 	    let html = '';
-
-	    // 1. 처음(<<) : 1페이지일 때 비활성화
-	    const isFirstPage = currentPage <= 1;
-	    html += `<li class="page-item ${isFirstPage ? 'disabled' : ''}">
-	                <a class="page-link ${isFirstPage ? 'text-muted' : 'text-dark'}" href="javascript:void(0);"
-	                   ${isFirstPage ? 'tabindex="-1" aria-disabled="true"' : `onclick="${callbackFnName}(1)"`} title="처음">&laquo;</a>
-	             </li>`;
-
-	    // 2. 이전(<) : 1페이지일 때 비활성화 (1페이지씩 이전 이동, 5페이지 단위 이동을 원하면 Math.max(1, startPage - 1) 사용)
-	    const prevTarget = currentPage - 1;
-	    html += `<li class="page-item ${isFirstPage ? 'disabled' : ''}">
-	                <a class="page-link ${isFirstPage ? 'text-muted' : 'text-dark'}" href="javascript:void(0);"
-	                   ${isFirstPage ? 'tabindex="-1" aria-disabled="true"' : `onclick="${callbackFnName}(${prevTarget})"`} title="이전">&lt;</a>
-	             </li>`;
-
-	    // 3. 페이지 번호
+	
+	    // 1. 처음(<<) & 이전(<) : 전체 페이지가 blockSize(5) 초과일 때만 렌더링
+	    if (showNavBtns) {
+	        const isFirstPage = currentPage <= 1;
+	        html += `<li class="page-item ${isFirstPage ? 'disabled' : ''}">
+	                    <a class="page-link ${isFirstPage ? 'text-muted' : 'text-dark'}" href="javascript:void(0);"
+	                       ${isFirstPage ? 'tabindex="-1" aria-disabled="true"' : `onclick="${callbackFnName}(1)"`} title="처음">&laquo;</a>
+	                 </li>`;
+	
+	        const prevTarget = currentPage - 1;
+	        html += `<li class="page-item ${isFirstPage ? 'disabled' : ''}">
+	                    <a class="page-link ${isFirstPage ? 'text-muted' : 'text-dark'}" href="javascript:void(0);"
+	                       ${isFirstPage ? 'tabindex="-1" aria-disabled="true"' : `onclick="${callbackFnName}(${prevTarget})"`} title="이전">&lt;</a>
+	                 </li>`;
+	    }
+	
+	    // 2. 페이지 번호
 	    for (let p = startPage; p <= endPage; p++) {
 	        if (p === currentPage) {
 	            html += `<li class="page-item active">
@@ -86,21 +88,22 @@
 	                     </li>`;
 	        }
 	    }
-
-	    // 4. 다음(>) : 마지막 페이지일 때 비활성화
-	    const isLastPage = currentPage >= totalPage;
-	    const nextTarget = currentPage + 1;
-	    html += `<li class="page-item ${isLastPage ? 'disabled' : ''}">
-	                <a class="page-link ${isLastPage ? 'text-muted' : 'text-dark'}" href="javascript:void(0);"
-	                   ${isLastPage ? 'tabindex="-1" aria-disabled="true"' : `onclick="${callbackFnName}(${nextTarget})"`} title="다음">&gt;</a>
-	             </li>`;
-
-	    // 5. 마지막(>>) : 마지막 페이지일 때 비활성화
-	    html += `<li class="page-item ${isLastPage ? 'disabled' : ''}">
-	                <a class="page-link ${isLastPage ? 'text-muted' : 'text-dark'}" href="javascript:void(0);"
-	                   ${isLastPage ? 'tabindex="-1" aria-disabled="true"' : `onclick="${callbackFnName}(${totalPage})"`} title="마지막">&raquo;</a>
-	             </li>`;
-
+	
+	    // 3. 다음(>) & 마지막(>>) : 전체 페이지가 blockSize(5) 초과일 때만 렌더링
+	    if (showNavBtns) {
+	        const isLastPage = currentPage >= totalPage;
+	        const nextTarget = currentPage + 1;
+	        html += `<li class="page-item ${isLastPage ? 'disabled' : ''}">
+	                    <a class="page-link ${isLastPage ? 'text-muted' : 'text-dark'}" href="javascript:void(0);"
+	                       ${isLastPage ? 'tabindex="-1" aria-disabled="true"' : `onclick="${callbackFnName}(${nextTarget})"`} title="다음">&gt;</a>
+	                 </li>`;
+	
+	        html += `<li class="page-item ${isLastPage ? 'disabled' : ''}">
+	                    <a class="page-link ${isLastPage ? 'text-muted' : 'text-dark'}" href="javascript:void(0);"
+	                       ${isLastPage ? 'tabindex="-1" aria-disabled="true"' : `onclick="${callbackFnName}(${totalPage})"`} title="마지막">&raquo;</a>
+	                 </li>`;
+	    }
+	
 	    $targetUl.html(html);
 	}
 
@@ -772,13 +775,35 @@
 
 		// 후기 작성 모달 열기
 		$('#btnOpenReviewModal').on('click', function() {
-            const currentJwt = func_getJwt();
-       	    if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+            
+       	    if (!jwt || !jwt.accessToken || !loginUserSeq) {
        	        alert("로그인이 필요한 서비스입니다.");
        	        location.href = ctxPath + "login"; 
        	        return;
        	    }
-		    $('#reviewWriteModal').modal('show');
+       	 	$.ajax({
+             	url: ctxPath + 'kimkc/recipe/review/check',
+             	type: 'GET',
+             	headers: {
+                 	"Authorization": jwt.grantType + " " + jwt.accessToken
+             	},
+             	data: { recipeseq: recipeseq },
+             	success: function(res) {
+                 	if (res === "duplicate") {
+                     	alert("이미 후기를 작성하신 레시피입니다.\n작성하신 후기의 수정 또는 삭제만 가능합니다.");
+                     	return;
+                 	}
+                 	$('#reviewWriteModal').modal('show');
+             	},
+             	error: function(xhr) {
+                 	if (xhr.status === 401 || xhr.status === 403) {
+                     	alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+                     	location.href = ctxPath + "login";
+                 	} else {
+                     	alert("요청 처리 중 오류가 발생했습니다.");
+                 	}
+             	}
+         	});
 		});
 				
         // 후기 작성 모달: 별점 클릭 선택
@@ -1273,7 +1298,7 @@
                 <div class="d-flex justify-content-center flex-wrap gap-2 mb-4">
                 <!-- /recipe/list(keyword=${tag}) -->
                     <a th:each="tag : ${tagList}"
-                       th:href="@{''}"
+                       th:href="@{/search/list(keyword=${tag.tag_name})}"
                        class="badge bg-light text-dark border text-decoration-none px-3 py-2 fw-normal"
                        th:text="'#' + ${tag.tag_name}">#태그</a>
                 </div>
@@ -1340,7 +1365,7 @@
 									</td>
                                     <td class="py-2 text-muted small" style="width: 24%;" th:text="${item.ing_note}">비고1</td>
                                     <td class="py-2 text-end" style="width: 12%;">
-                                        <a th:href="@{'https://shopping.naver.com/search/all?query=' + ${item.ingredient_name}}"
+                                        <a th:href="@{'https://www.coupang.com/np/search?q=' + ${item.ingredient_name}}"
                                            target="_blank"
                                            class="btn btn-outline-secondary btn-sm py-0 px-2">구매</a>
                                     </td>
@@ -1555,8 +1580,8 @@
                                     리뷰 요약 내용
                                 </p>
                             </div>
-                            <div class="text-end mt-1">
-                                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                            <div class="text-end mt-3">
+                                <span class="badge bg-success-subtle text-success border border-success-subtle fs-6">
                                     긍정 리뷰 <strong th:text="${reviewSummary.ai_positive_rate} + '%'">00%</strong>
                                 </span>
                             </div>

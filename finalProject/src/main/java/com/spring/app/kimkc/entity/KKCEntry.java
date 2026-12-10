@@ -1,9 +1,5 @@
 package com.spring.app.kimkc.entity;
 
-import java.time.LocalDateTime;
-
-import org.hibernate.annotations.ColumnDefault;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -32,7 +28,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Entry {
+public class KKCEntry {
 
 	@Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "SEQ_ENTRYSEQ_GENERATOR")
@@ -42,7 +38,7 @@ public class Entry {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_eventseq", nullable = false)
-    private Event event;
+    private KKCEvent event;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fk_userseq", nullable = false)

@@ -56,26 +56,56 @@ public class RecipesController {
 						@AuthenticationPrincipal CustomUserDetails_kth loginuser
 						) {
 		
+		// 숫자가 아닌 값이 URL로 들어온 경우 방어
+	    if (!recipeseq.matches("^[0-9]+$")) {
+	        model.addAttribute("message", "잘못된 접근입니다.");
+	        model.addAttribute("loc", "/"); // 메인이나 목록 페이지로 이동
+	        return "msg";
+	    }
 		
 		// 레시피 정보 갖고오기
 		RecipeDTO recipe = recipesService.getRecipeDetail(recipeseq);
-
-		// 접속자가 해당 레시피를 작성했는지 여부
-		boolean isWriter = (loginuser != null && loginuser.getUserseq() == recipe.getFk_userseq());
 		
-		// 유료 레시피는 멤버십이 활성화 된 유저만 볼 수 있다.
-		// T작성자 본인은 멤버십 상관 없이 진입 가능
-		if(  "유료".equals(recipe.getPaid_check()) && !isWriter ) {
-			if(loginuser == null || !recipesService.isMembershipActive(loginuser.getUserseq())) {
-				model.addAttribute("message", "유료 레시피는 멤버십 가입 회원만 열람할 수 있습니다.");
-		        model.addAttribute("loc", "javascript:history.back()"); // 또는 멤버십 가입 페이지 URL
-		        return "msg"; // 상세 페이지로 가지 않고 즉시 리턴
-			}
-		}
+		// 조회된 레시피가 없는 경우 (삭제되었거나 존재하지 않는 번호)
+	    if (recipe == null) {
+	        model.addAttribute("message", "존재하지 않거나 삭제된 레시피입니다.");
+	        model.addAttribute("loc", "javascript:history.back()");
+	        return "msg";
+	    }
+		
+
+		// 작성자 본인 여부 & 관리자 여부 판별
+	    boolean isWriter = (loginuser != null && loginuser.getUserseq() == recipe.getFk_userseq());
+	    boolean isAdmin = (loginuser != null && loginuser.getAuthorities().stream()
+	            .anyMatch(auth -> "ROLE_ADMIN".equals(auth.getAuthority()) || "ADMIN".equals(auth.getAuthority())));
+	    
+	    // 작성자나 관리자는 모든 제한(임시저장 or 검수대기 or 유료 레시피)을 통과함
+	    boolean hasFullAccess = isWriter || isAdmin;
+	    
+	    // 게시 상태 검증 ('공개'가 아닌 경우: '임시저장', '검수대기')
+	    // -> 멤버십 여부와 상관없이 작성자 본인과 관리자만 열람 가능
+	    if (!"공개".equals(recipe.getView_check()) && !hasFullAccess) {
+	        model.addAttribute("message", "비공개 또는 검수 중인 레시피입니다.");
+	        model.addAttribute("loc", "javascript:history.back()");
+	        return "msg";
+	    }	
+	    
+	    // 유료 레시피 검증 ('공개' 상태인 유료 레시피)
+	    // -> 작성자, 관리자, 또는 멤버십 활성 회원만 열람 가능
+	    if ("유료".equals(recipe.getPaid_check()) && !hasFullAccess) {
+	        if (loginuser == null || !recipesService.isMembershipActive(loginuser.getUserseq())) {
+	            model.addAttribute("message", "유료 레시피는 멤버십 가입 회원만 열람할 수 있습니다.");
+	            model.addAttribute("loc", "javascript:history.back()");
+	            return "msg";
+	        }
+	    }
+
 				
 
+	    
+	    
 		// 조회수 증가 처리
-	    // 조건: 레시피가 존재하고 && 로그인 상태이며 && 작성자 ID와 로그인 유저 ID가 다를 때
+	    // 레시피가 존재하고  로그인 상태이며  작성자와 로그인 유저가 다를 때
 	    if (recipe != null && loginuser != null) {
 	        
 	        Long loginUserseq = loginuser.getUserseq(); 
@@ -142,7 +172,7 @@ public class RecipesController {
 		// 레시피 스크랩 수 갖고오기
 		Long scrapCount = recipesService.getScrapCount(recipeseq);
 		
-		// 로그인한 유저가 작성자를 팔로우 중인지 검사하기
+		// 로그인한 유저가 작성자를 팔로우 중인지 검사하기  
 		boolean isFollowing = false;
 		// loginuser 검사해서 null이면 그냥 false로
 		// 아니면 팔로우 여부 검사해서 넘기기
@@ -353,6 +383,21 @@ public class RecipesController {
 	
 	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	
+	// 이미 리뷰를 작성했는지 검사하기
+	@PreAuthorize("isAuthenticated()")
+	@GetMapping("review/check")
+	@ResponseBody	
+	public ResponseEntity<String> checkReviewDuplicate(@RequestParam(name="recipeseq") String recipeseq,
+            											@AuthenticationPrincipal CustomUserDetails_kth loginuser) {
+		
+		// 이미 작성한 리뷰가 있으면 "duplicate", 없으면 "ok" 반환
+		boolean exists = recipesService.hasWrittenReview(recipeseq, loginuser.getUserseq());
+		return ResponseEntity.ok(exists ? "duplicate" : "ok");
+	}
+	
+	
+	// ================================================================================================================
 	
 	// 리뷰 작성하기
 	@PreAuthorize("isAuthenticated()")

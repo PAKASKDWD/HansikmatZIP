@@ -84,6 +84,10 @@ public interface RecipesService {
 
 	
 	
+	
+	// 이미 작성한 리뷰가 있는지 검사
+	boolean hasWrittenReview(String recipeseq, long userseq);
+	
 	// 리뷰 등록하기
 	boolean addReview(RecipeReviewDTO dto);
 
@@ -107,6 +111,8 @@ public interface RecipesService {
 
 	// 리뷰 요약 갖고오기
 	AiReviewSummaryDTO getReviewSummary(String recipeseq);
+
+
 
 	
 
