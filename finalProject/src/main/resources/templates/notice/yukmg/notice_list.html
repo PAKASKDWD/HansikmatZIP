@@ -25,16 +25,14 @@
 	<script th:inline="javascript">
 	 /*<![CDATA[*/ 
 	 	$(document).ready(function() {
-	    // 초기 로드 시 탭 카운트 맞추기
 	    updateNoticeCount();
 	
-	    // '확인' 버튼 클릭 이벤트
+	    // 1. '확인' 버튼 클릭 이벤트 (신규 -> 읽음)
 	    $(document).on("click", "#unread-pane .btnConfirm", function() {
 	        const $btn = $(this);
 	        const $item = $btn.closest(".accordion-item");
 	        const noticeseq = $item.data("noticeseq");
 	        
-	        // 더미 데이터(noticeseq 없음)는 서버 호출 없이 화면에서만 이동
 	        if (!noticeseq) {
 	            moveItemToRead($item, $btn);
 	            return;
@@ -66,7 +64,51 @@
 	        });
 	    });
 
-	    // '자세히' 버튼 클릭 이벤트
+	    // 2. '삭제' 버튼 클릭 이벤트 (읽음 탭에서 완전 삭제)
+	    $(document).on("click", "#read-pane .btnDelete", function() {
+	        if (!confirm("해당 알림을 삭제하시겠습니까?")) {
+	            return;
+	        }
+
+	        const $btn = $(this);
+	        const $item = $btn.closest(".accordion-item");
+	        const noticeseq = $item.data("noticeseq");
+
+	        // 더미 데이터일 경우 화면에서만 제거
+	        if (!noticeseq) {
+	            $item.remove();
+	            updateNoticeCount();
+	            return;
+	        }
+
+	        const token = $("meta[name='_csrf']").attr("content");
+	        const header = $("meta[name='_csrf_header']").attr("content");
+
+	        $.ajax({
+	            url: /*[[@{/notice/delete}]]*/ '/notice/delete',
+	            type: "POST",
+	            data: { noticeseq: noticeseq },
+	            beforeSend: function(xhr) {
+	                if (token && header) {
+	                    xhr.setRequestHeader(header, token);
+	                }
+	            },
+	            success: function(res) {
+	                if (res.success) {
+	                    $item.remove();
+	                    updateNoticeCount();
+	                } else {
+	                    alert("알림 삭제에 실패했습니다.");
+	                }
+	            },
+	            error: function(xhr) {
+	                console.error(xhr);
+	                alert("알림 삭제 중 오류가 발생했습니다.");
+	            }
+	        });
+	    });
+
+	    // 3. '자세히' 버튼 클릭 이벤트
 	    $(document).on("click", ".goDetail", function() {
 	        const url = $(this).data("url");
 	        if (url && url !== "#") {
@@ -75,15 +117,19 @@
 	    });
 	});
 	
-	// UI 이동 공통 함수
+	// UI 이동 공통 함수 (신규 -> 읽음 이동 시 '확인' 버튼을 '삭제' 버튼으로 교체)
  	function moveItemToRead($item, $btn) {
+ 	    const $btnWrap = $btn.closest(".btnWrap");
+ 	    
  	    $item.find(".accordion-button").addClass("collapsed").attr("aria-expanded", "false");
  	    $item.find(".accordion-collapse").removeClass("show");
- 	    $item.prependTo("#read-pane .accordion");
- 	    $btn.remove();
- 	    updateNoticeCount();
  	    
- 		// 헤더의 빨간 점 상태도 즉시 갱신
+ 	    $btn.remove();
+ 	    $btnWrap.append('<button type="button" class="btnDelete btn btn-sm btn-outline-danger rounded-pill">삭제</button>');
+ 	    
+ 	    $item.prependTo("#read-pane .accordion");
+ 	    updateNoticeCount();
+
  	    if (typeof checkUnreadNotice === "function") {
  	        checkUnreadNotice();
  	    }
@@ -91,11 +137,8 @@
 
 	// 신규 및 읽음 탭의 알림 개수 갱신 함수
 	function updateNoticeCount() {
-	    const unreadCnt = $("#unread-pane .accordion-item").length;
-	    const readCnt = $("#read-pane .accordion-item").length;
-	
-	    $("#unreadCount").text(unreadCnt);
-	    $("#readCount").text(readCnt);
+	    $("#unreadCount").text($("#unread-pane .accordion-item").length);
+	    $("#readCount").text($("#read-pane .accordion-item").length);
 	}
 	 /*]]>*/	
 	</script>
@@ -122,253 +165,7 @@
 	<div class="tab-content p-3" id="noticeContent">
 	  <div class="tab-pane fade show active" id="unread-pane" role="tabpanel" aria-labelledby="unread-tab" tabindex="0">
 	    <!-- /* 알람 리스트 */ -->
-	    <div class="accordion">
-	    
-    		<!-- /* 알람 항목 */ -->
-			<div class="accordion-item">
-			  <h4 class="accordion-header">
-			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse1" aria-expanded="false" aria-controls="collapse1">
-					<span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
-						<i class="fa-solid fa-comment"></i>
-					</span>
-			      	
-					<span class="summary">
-						<span class="date">2026.12.07 15:19:12</span>
-						<span class="eventTit d-block mt-1">쉐프박춘식님이 내 레시피에 댓글을 남겼어요.</span>
-					</span>
-			    </button>
-			  </h4>
-			  <div id="collapse1" class="accordion-collapse collapse">
-			    <div class="accordion-body">
-			    	<p class="p-0 m-0 msg">
-			    		<em>쉐프박춘식</em>: 레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.	      			
-			    	</p>
-			    	<div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			    		<button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill">자세히</button>
-			    		<button type="button" class="btnConfirm btn btn-sm btn-primary rounded-pill">확인</button>
-			    	</div>			    	
-			    </div>
-			  </div>
-			</div>
-		  		  
-		  	<!-- /* 알람 항목 */ -->
-			<div class="accordion-item">
-			  <h4 class="accordion-header">
-			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse2" aria-expanded="false" aria-controls="collapse2">
-			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
-			      		<i class="fa-solid fa-comment"></i>
-			      </span>
-			      
-	      			<span class="summary">
-				      	<span class="date">2026.12.07 15:19:12</span>
-						<span class="eventTit d-block mt-1">남궁황보독고제갈선우사공서문동방초코송이바나나우유딸기스무디치즈케이크아메리카노에스프레소마키아토님이 내 레시피에 후기를 남겼어요.</span>
-		     		</span>
-			    </button>
-			  </h4>
-			  <div id="collapse2" class="accordion-collapse collapse">
-			    <div class="accordion-body">
-			    	<p class="p-0 m-0 msg">
-			    		<em>남궁황보독고제갈선우사공서문동방초코송이바나나우유딸기스무디치즈케이크아메리카노에스프레소마키아토</em>: 레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.	      			
-			    	</p>
-			    	<div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			    		<button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill">자세히</button>
-			    		<button type="button" class="btnConfirm btn btn-sm btn-primary rounded-pill">확인</button>
-			    	</div>	
-			    </div>
-			  </div>
-			</div>
-			
-			<!-- /* 알람 항목 */ -->
-			<div class="accordion-item">
-			  <h4 class="accordion-header">
-			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse3" aria-expanded="false" aria-controls="collapse3">
-			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
-			      	<i class="fa-solid fa-comments"></i>
-			      </span>
-			      
-				      <span class="summary">
-				      	<span class="date">2026.12.07 15:19:12</span>
-						<span class="eventTit d-block mt-1">남궁황보독고제갈선우사공서문동방초코송이바나나우유딸기스무디치즈케이크아메리카노에스프레소마키아토님이 내 댓글에 대댓글을 남겼어요.</span>
-		     		</span>
-			    </button>
-			  </h4>
-			  <div id="collapse3" class="accordion-collapse collapse">
-			    <div class="accordion-body">
-			    	<p class="p-0 m-0 msg">
-			    		<em>남궁황보독고제갈선우사공서문동방초코송이바나나우유딸기스무디치즈케이크아메리카노에스프레소마키아토</em>: 레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.	      			
-			    	</p>
-			    	<div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			    		<button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill">자세히</button>
-			    		<button type="button" class="btnConfirm btn btn-sm btn-primary rounded-pill">확인</button>
-			    	</div>	
-			    </div>
-			  </div>
-			</div>
-			
-			<!-- /* 알람 항목 */ -->
-			<div class="accordion-item">
-			  <h4 class="accordion-header">
-			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse4" aria-expanded="false" aria-controls="collapse4">
-			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
-			      	<i class="fa-solid fa-comments"></i>
-			      </span>
-			      
-			      	<span class="summary">
-				      	<span class="date">2026.12.07 15:19:12</span>
-						<span class="eventTit d-block mt-1">남궁황보독고제갈선우사공서문동방초코송이바나나우유딸기스무디치즈케이크아메리카노에스프레소마키아토님이 내 후기에 답글을 남겼어요.</span>			      
-			     	</span>
-			    </button>
-			  </h4>
-			  <div id="collapse4" class="accordion-collapse collapse">
-			    <div class="accordion-body">
-			    	<p class="p-0 m-0 msg">
-			    		<em>남궁황보독고제갈선우사공서문동방초코송이바나나우유딸기스무디치즈케이크아메리카노에스프레소마키아토</em>: 레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.레시피대로 해봤는데, 음식물 쓰레기가 되었습니다. 맞장 신청합니다.	      			
-			    	</p>
-			    	<div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			    		<button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill">자세히</button>
-			    		<button type="button" class="btnConfirm btn btn-sm btn-primary rounded-pill">확인</button>
-			    	</div>	
-			    </div>
-			  </div>
-			</div>
-		  
-		  
-		  	<!-- /* 알람 항목 */ -->
-			<div class="accordion-item">
-			  <h4 class="accordion-header">
-			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse5" aria-expanded="false" aria-controls="collapse5">
-			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
-			      	<i class="fa-solid fa-clipboard-check"></i>
-			      </span>
-			      
-			      	<span class="summary">
-				      	<span class="date">2026.12.07 15:19:12</span>
-						<span class="eventTit d-block mt-1">레시피 공개 요청 결과를 확인하세요.</span>
-		     		</span>
-			    </button>
-			  </h4>
-			  <div id="collapse5" class="accordion-collapse collapse">
-			    <div class="accordion-body">
-			    	<p class="p-0 m-0 msg">
-		    			<em>신청한 레시피가 반려되었습니다.</em><br/>
-		    			사유: 동일한 레시피가 존재합니다.
-			    	</p>
-			    	<div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			    		<button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill">자세히</button>
-			    		<button type="button" class="btnConfirm btn btn-sm btn-primary rounded-pill">확인</button>
-			    	</div>	
-			    </div>
-			  </div>
-			</div>
-			
-			<!-- /* 알람 항목 */ -->
-			<div class="accordion-item">
-			  <h4 class="accordion-header">
-			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse6" aria-expanded="false" aria-controls="collapse6">
-			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
-			      	<i class="fa-solid fa-trophy"></i>
-			      </span>
-			      
-				      <span class="summary">
-				      	<span class="date">2026.12.07 15:19:12</span>
-						<span class="eventTit d-block mt-1">내가 참여한 이벤트 결과를 확인하세요.</span>
-		     		</span>
-			    </button>
-			  </h4>
-			  <div id="collapse6" class="accordion-collapse collapse">
-			    <div class="accordion-body">
-			    	<p class="p-0 m-0 msg">
-		    			<em>[종료] 겨울철 김장 피자 만들기(2026.12.08 ~ 2027.01.31)</em><br/>
-		    			겨울철 김장 피자 만들기 이벤트에 많은 참여를 해주셔서 감사합니다. 
-			    	</p>
-			    	<div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			    		<button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill">자세히</button>
-			    		<button type="button" class="btnConfirm btn btn-sm btn-primary rounded-pill">확인</button>
-			    	</div>
-			    </div>
-			  </div>
-			</div>
-			
-			<!-- /* 알람 항목 */ -->
-			<div class="accordion-item">
-			  <h4 class="accordion-header">
-			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse7" aria-expanded="false" aria-controls="collapse7">
-			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
-			      	<i class="fa-solid fa-person-arrow-up-from-line"></i>
-			      </span>
-			      
-				      <span class="summary">
-				      	<span class="date">2026.12.07 15:19:12</span>
-						<span class="eventTit d-block mt-1">쉐프 신청 결과를 확인하세요.</span>
-		     		</span>
-			    </button>
-			  </h4>
-			  <div id="collapse7" class="accordion-collapse collapse">
-			    <div class="accordion-body">
-			    	<p class="p-0 m-0 msg">
-	    				쉐프로 선정되셨습니다. 진심을 담아 축하드립니다!
-			    	</p>
-			    	<div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			    		<button type="button" class="btnConfirm btn btn-sm btn-primary rounded-pill">확인</button>
-			    	</div>
-			    </div>
-			  </div>
-			</div>
-			
-			<!-- /* 알람 항목 */ -->
-			<div class="accordion-item">
-			  <h4 class="accordion-header">
-			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse8" aria-expanded="false" aria-controls="collapse8">
-					<span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
-						<i class="fa-solid fa-user-pen"></i>
-					</span>
-			      
-			      	<span class="summary">
-				      	<span class="date">2026.12.07 15:19:12</span>
-						<span class="eventTit d-block mt-1">쉐프황춘식님께서 신규 레시피를 등록했습니다!</span>
-		     		</span>
-			    </button>
-			  </h4>
-			  <div id="collapse8" class="accordion-collapse collapse">
-			    <div class="accordion-body">
-			    	<p class="p-0 m-0 msg">
-		    			<em>겨울별미 방어 무국 만들기!</em><br/>
-		    			겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~! 겨울 별미 방어 무국을 소개합니다~!   
-			    	</p>
-			    	<div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			    		<button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill">자세히</button>
-			    		<button type="button" class="btnConfirm btn btn-sm btn-primary rounded-pill">확인</button>
-			    	</div>
-			    </div>
-			  </div>
-			</div>
-			
-			<!-- /* 알람 항목 */ -->
-			<div class="accordion-item">
-			  <h4 class="accordion-header">
-			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse9" aria-expanded="false" aria-controls="collapse9">
-			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
-			      	<i class="fa-solid fa-user-plus"></i>
-			      </span>
-			      
-			      	<span class="summary">
-				      	<span class="date">2026.12.07 15:19:12</span>
-						<span class="eventTit d-block mt-1">쉐프홍길동15님이 나를 팔로우합니다.</span>
-		     		</span>
-			    </button>
-			  </h4>
-			  <div id="collapse9" class="accordion-collapse collapse">
-			    <div class="accordion-body">
-			    	<p class="p-0 m-0 msg">
-	    				자세히 버튼을 눌러 나를 팔로우 하는 유저를 확인하세요. 
-			    	</p>
-			    	<div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			    		<button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill">자세히</button>
-			    		<button type="button" class="btnConfirm btn btn-sm btn-primary rounded-pill">확인</button>
-			    	</div>
-			    </div>
-			  </div>
-			</div>
+	    <div class="accordion">	
 			
 			<!-- 알람 항목 생성자 -->
 			<div class="accordion-item" th:each="notice : ${unreadList}" th:data-noticeseq="${notice.noticeseq}">
@@ -421,6 +218,7 @@
 		          <div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
 		            <button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill"
 		                    th:data-url="@{/chef/profile(userseq=${notice.fk_followerseq})}">자세히</button>
+                    <button type="button" class="btnDelete btn btn-sm btn-outline-danger rounded-pill">삭제</button>
 		          </div>
 		        </div>
 		      </div>

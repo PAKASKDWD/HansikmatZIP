@@ -57,5 +57,12 @@
 	     WHERE fk_userseq = #{loginUserseq}
 	       AND view_status = 0
 	</select>
+	
+	<!-- 5. 읽은 알림 삭제 처리 -->
+	<delete id="deleteNotice" parameterType="com.spring.app.notice.yukmg.domain.NoticeDTO">
+	    DELETE FROM tbl_notice
+	     WHERE noticeseq = #{noticeseq}
+	       AND fk_userseq = #{fk_userseq}
+	</delete>
 </mapper>
 

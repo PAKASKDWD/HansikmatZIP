@@ -39,4 +39,12 @@ public class NoticeService_imple implements NoticeService {
     public int getUnreadNoticeCount(int loginUserseq) {
         return noticeMapper.selectUnreadNoticeCount(loginUserseq);
     }
+    
+    @Override
+    public int removeNotice(int noticeseq, int loginUserseq) {
+        NoticeDTO dto = new NoticeDTO();
+        dto.setNoticeseq(noticeseq);
+        dto.setFk_userseq(loginUserseq);
+        return noticeMapper.deleteNotice(dto);
+    }
 }

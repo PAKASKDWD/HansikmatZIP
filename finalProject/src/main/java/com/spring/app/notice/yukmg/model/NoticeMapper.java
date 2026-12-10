@@ -12,4 +12,5 @@ public interface NoticeMapper {
     List<NoticeDTO> selectFollowNoticeList(int loginUserseq);
     int updateNoticeRead(int noticeseq);
     int selectUnreadNoticeCount(int loginUserseq);
+    int deleteNotice(NoticeDTO noticeDTO);
 }

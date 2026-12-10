@@ -77,4 +77,17 @@ public class NoticeController {
         
         return Map.of("unreadCount", unreadCount);
     }
+    
+    // 4. 알림 삭제 처리 (Ajax)
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping("/delete")
+    @ResponseBody
+    public Map<String, Object> deleteNotice(@RequestParam("noticeseq") int noticeseq,
+                                            java.security.Principal principal) {
+        String userid = principal.getName();
+        int loginUserseq = chefService.getUserseqByUserid(userid).intValue();
+        
+        int n = noticeService.removeNotice(noticeseq, loginUserseq);
+        return Map.of("success", n > 0);
+    }
 }
