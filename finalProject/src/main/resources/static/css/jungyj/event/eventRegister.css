@@ -5,10 +5,17 @@ body {
 }
 
 .event-form-card {
-    max-width: 1140px;
+    max-width: 1280px;
     border: none;
     border-radius: 1rem;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+/* 상단 우측 뱃지 */
+.badge-brand {
+    background-color: rgba(var(--bs-primary-rgb), 0.1);
+    color: var(--bs-primary);
+    font-weight: 600;
 }
 
 .image-upload-box {
@@ -23,7 +30,7 @@ body {
 
 .image-upload-box:hover {
     border-color: var(--bs-primary);
-    background-color: #eff6ff;
+    background-color: rgba(var(--bs-primary-rgb), 0.04);
 }
 
 .custom-input {
@@ -33,5 +40,13 @@ body {
 }
 
 .custom-input:focus {
-    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.12);
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.15);
+}
+
+.error {
+    display: none;
+    color: #DC3545;
+    font-size: 0.85rem;
+    margin-top: 4px;
 }
