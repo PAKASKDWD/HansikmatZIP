@@ -451,7 +451,25 @@ public class RecipesController {
 	@ResponseBody
 	public ResponseEntity<String> deleteReview(@RequestParam(name="reviewseq") String reviewseq) {
 		
+		// 기존 리뷰 조회하기
+		RecipeReviewDTO originReview = recipesService.getReviewBySeq(Long.parseLong(reviewseq));
+		
+		// 일단 db에서 삭제하고
 		boolean ok = recipesService.deleteReview(reviewseq);
+		
+		// 첨부 파일이 있었다면 삭제
+		if (ok) {
+			String fileName = originReview.getReview_file_name();
+			
+			if (fileName != null && !fileName.isEmpty()) {
+                try {
+					fileManager.doFileDelete(originReview.getReview_file_name(), reviewimageDir);
+				} catch (Exception e) {
+					e.printStackTrace();
+				}
+            }
+		}
+		
 	    return ok ? ResponseEntity.ok("success") : ResponseEntity.status(HttpStatus.FORBIDDEN).body("fail");
 	}
 	

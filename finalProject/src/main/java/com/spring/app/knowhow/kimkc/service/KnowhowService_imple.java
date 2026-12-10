@@ -42,9 +42,9 @@ public class KnowhowService_imple implements KnowhowService {
 	       	!!! Page 객체는 일반적으로 Repository의 조회 메서드(findAll(), findBy필드명, 등등)에서 Pageable 객체를 파라미터로 받아서 결과물을 반환할 때 사용된다. !!! 
 	   */
 		
-		System.out.println("전달받은 페이지 번호: " + currentShowPageNo_int);
-		System.out.println("계산된 인덱스: " + (currentShowPageNo_int - 1));
-		System.out.println("페이지 크기: " + sizePerPage);
+		//System.out.println("전달받은 페이지 번호: " + currentShowPageNo_int);
+		//System.out.println("계산된 인덱스: " + (currentShowPageNo_int - 1));
+		//System.out.println("페이지 크기: " + sizePerPage);
 		
 		Pageable pageable = PageRequest.of(currentShowPageNo_int-1, sizePerPage, Sort.by(Sort.Direction.DESC, "recipeseq"));
 		
