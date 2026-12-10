@@ -88,6 +88,7 @@ iconLookup.sort(function (a, b) { return b.word.length - a.word.length; });
  */
 const API = {
     recommend: '/hansikmatzip/recipes/recommend',  // 레시피 추천 요청 URL
+	fridge: '/hansikmatzip/recipes/fridge',        // 내 냉장고 재료 조회/저장 URL
     detail: function (id) { 
     return '/hansikmatzip/recipes/' + encodeURIComponent(id); 
     }   // 레시피 ID(recipe 테이블의 rcp_seq 컬럼의 값임)를 전달받아 상세 조회 요청 URL
@@ -146,6 +147,9 @@ $(function () {
     	selected.clear();  
     	renderSelected();  
     });
+	
+	// 냉장고 저장 버튼 클릭 시 DB 동기화
+	$('button[id="saveFridgeBtn"]').on('click', saveFridgeIngredients);
 
 	// 레시피 추천을 위한 이벤트 발생
 	$('form[id="recipeSearchForm"]').on('submit', function (event) {
@@ -157,6 +161,9 @@ $(function () {
 	$('div[id="quickQuestionList"]').on('click', 'button[data-question]', function () {
 	    $('input[id="recipeSearchInput"]').val($(this).attr('data-question')).trigger('focus');
 	});
+	
+	// 페이지 최초 진입 시 저장된 내 냉장고 재료 불러오기
+	loadFridgeIngredients();
 	
 });// end of $(function () {})=============================================================
 
@@ -496,29 +503,35 @@ function guessEmoji(name) {
            const image = recipe.att_file_no_main ?? '';
            const have = formatIngredients(recipe.haveIngredients);
            const missing = formatIngredients(recipe.missingIngredients);
-           const match = Number(recipe.matchRate ?? 0);
-           const rate = Number.isFinite(match) ? Math.max(0, Math.min(100, match)) : 0;
+
+           // why: AI 서버(8004)가 생성해 준 레시피별 추천 이유(recommendReason)를 화면에 표시하기 위함
+           // how: null/공백 방어 후 trim 처리하고, 출력 시 escapeHtml()로 XSS를 방지함
+           // what we want: 추천 이유가 있을 때만 카드 상단에 강조 박스로 자연스럽게 노출
+           const reason = String(recipe.recommendReason ?? '').trim();
+
+           // why: 사용자 요청에 따라 재료 일치율(%) UI를 숨기고, HTML의 버튼/테마 색상(primary)과 톤을 맞추기 위함
+           // how: 일치율 배지·프로그레스 바를 제거하고, 기존 success(초록) 클래스를 primary 계열로 변경
+           // what we want: 페이지 전체 색감과 이질감 없는 깔끔한 추천 레시피 카드
            const card = `<div class="col-12"><article class="card recipe-card mb-3"><div class="row g-0">
                ${image ? `<div class="col-4"><img src="${escapeHtml(image)}"
                    class="img-fluid rounded-start h-100 recipe-image"
                    style="object-fit:cover;min-height:160px;width:100%;"
                    alt="${escapeHtml(name)}" loading="lazy"></div>` : ''}
                <div class="${image ? 'col-8' : 'col-12'}"><div class="card-body">
-               <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+               <div class="mb-2">
                    <h5 class="card-title mb-0">${escapeHtml(name)}</h5>
-                   <span class="badge rounded-pill text-bg-success flex-shrink-0">일치율 ${rate}%</span></div>
+               </div>
                <p class="card-text text-secondary small mb-3">${escapeHtml(category)}${category && method ? ' · ' : ''}${escapeHtml(method)}</p>
-               <div class="mb-3"><div class="d-flex justify-content-between small mb-1">
-                   <span>재료 일치율</span><span class="fw-semibold">${rate}%</span></div>
-                   <div class="progress" style="height:8px" role="progressbar" aria-label="재료 일치율"
-                       aria-valuenow="${rate}" aria-valuemin="0" aria-valuemax="100">
-                       <div class="progress-bar bg-success" style="width:${rate}%"></div></div></div>
-               <div class="mb-2"><div class="small fw-bold text-success mb-1">✓ 보유 재료</div>
+               ${reason ? `<div class="bg-light border-start border-4 border-primary rounded-end p-2 mb-3">
+                   <div class="small fw-bold text-primary mb-1">AI 추천 이유</div>
+                   <div class="small text-dark">${escapeHtml(reason)}</div>
+               </div>` : ''}
+               <div class="mb-2"><div class="small fw-bold text-primary mb-1">✓ 보유 재료</div>
                    <div class="small">${have ? escapeHtml(have) : '보유 재료 정보가 없습니다.'}</div></div>
                <div class="mb-3"><div class="small fw-bold text-warning mb-1">＋ 부족한 재료</div>
                    <div class="small">${missing ? escapeHtml(missing) : '부족한 재료가 없습니다.'}</div></div>
-				   ${id ? `<a href="${escapeHtml(API.detail(id))}"
-				   class="btn btn-outline-success btn-sm">해당 레시피로 이동하기</a>` : ''}
+               ${id ? `<a href="${escapeHtml(API.detail(id))}"
+                   class="btn btn-outline-primary btn-sm">해당 레시피로 이동하기</a>` : ''}
                </div></div></div></article></div>`;
            $results.append(card);
        });
@@ -526,4 +539,84 @@ function guessEmoji(name) {
        hideBrokenImages($results);
        
    }// end of function renderRecipes(recipes) {}---------------------------------------
+   
+   
+   /**
+    * 페이지 진입 시 로그인한 회원의 저장된 냉장고 재료를 불러와 selected에 복원
+    */
+   function loadFridgeIngredients() {
+       // 새로고침이나 재방문 시 DB에 저장된 냉장고 재료를 자동으로 복원하기 위함
+       // GET /recipes/fridge 호출 후 각 재료명을 selected Map에 채우고 renderSelected()로 UI 갱신
+       // 저장해 둔 재료가 칩과 아이콘 선택 상태에 그대로 표시됨
+       $.ajax({
+           url: API.fridge,
+           type: 'GET',
+           dataType: 'json',
+           success: function (data) {
+               if (!Array.isArray(data)) {
+                   return;
+               }
+               selected.clear();
+               $.each(data, function (_, rawName) {
+                   const name = String(rawName ?? '').trim();
+                   if (!name) {
+                       return;
+                   }
+                   const key = normalize(name);
+                   if (!selected.has(key)) {
+                       selected.set(key, {
+                           key: key,
+                           name: name,
+                           emoji: guessEmoji(name)
+                       });
+                   }
+               });
+               renderSelected();
+           },
+           error: function (xhr) {
+               console.error('냉장고 재료 조회 실패:', xhr);
+           }
+       });
+   }
+
+   /**
+    * 현재 선택된 재료(selected)를 DB에 동기화 저장
+    */
+   function saveFridgeIngredients() {
+       // 사용자가 고른 재료(0개 포함)를 DB의 tbl_refrigerator와 1:1로 동기화하기 위함
+       // Spring Security CSRF 헤더를 포함해 POST /recipes/fridge로 현재 재료 배열 전송
+       // 저장 완료 후 새로고침해도 동일한 냉장고 재료가 유지됨
+       const $btn = $('button[id="saveFridgeBtn"]');
+       const list = Array.from(selected.values()).map(function (item) {
+           return item.name;
+       });
+
+       $btn.prop('disabled', true).text('저장 중...');
+
+       $.ajax({
+           url: API.fridge,
+           type: 'POST',
+           contentType: 'application/json; charset=UTF-8',
+           data: JSON.stringify({ ingredients: list }),
+           dataType: 'json',
+           beforeSend: function (xhr) {
+               xhr.setRequestHeader(header, token);
+           },
+           success: function (res) {
+               const count = res?.savedCount ?? list.length;
+               if (count === 0) {
+                   alert('냉장고가 비워졌습니다.');
+               } else {
+                   alert('내 냉장고에 ' + count + '개의 재료가 저장되었습니다.');
+               }
+           },
+           error: function (xhr) {
+               console.error('냉장고 재료 저장 실패:', xhr);
+               alert('냉장고 재료 저장 중 오류가 발생했습니다.');
+           },
+           complete: function () {
+               $btn.prop('disabled', false).text('냉장고 저장');
+           }
+       });
+   }
      
