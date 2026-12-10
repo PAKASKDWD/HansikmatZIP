@@ -1,5 +1,6 @@
 package com.spring.app.mypage.kth.model;
 
+import java.util.List;
 import java.util.Map;
 
 import com.spring.app.member.kth.domain.MemberDTO_kth;
@@ -32,6 +33,15 @@ public interface MypageDAO_kth {
 	
 	//팔로잉 수
 	int getFollowingCount(long userseq);
+	
+	// 내 레시피 전체 개수
+	int getMyRecipeTotalCount(Map<String, Object> paraMap);
+
+	// 내 레시피 목록 조회
+	List<Map<String, Object>> getMyRecipes(Map<String, Object> paraMap);
+
+	// 게시 상태별 레시피 개수
+	Map<String, Object> getMyRecipeCounts(long userseq);
 
 
 }

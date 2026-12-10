@@ -99,7 +99,7 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 
 			<a sec:authorize="isAuthenticated()"
-			   href="#" class="icon-circle write" aria-label="글쓰기">
+			   th:href="@{/km/recipe/recipeRegister}" class="icon-circle write" aria-label="글쓰기">
 			    <i class="fa-solid fa-pen-to-square"></i>
 			</a>
             

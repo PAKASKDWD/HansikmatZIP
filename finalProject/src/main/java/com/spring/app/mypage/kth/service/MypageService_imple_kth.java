@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.UUID;
 import java.util.Iterator;
+import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 import java.awt.image.BufferedImage;
@@ -366,7 +367,29 @@ public class MypageService_imple_kth implements MypageService_kth {
         return dao.getFollowingCount(userseq);
     }
 
+ // 내 레시피 전체 개수
+    @Override
+    public int getMyRecipeTotalCount(Map<String, Object> paraMap) {
 
+        return dao.getMyRecipeTotalCount(paraMap);
+    }
+
+
+    // 내 레시피 목록 조회
+    @Override
+    public List<Map<String, Object>> getMyRecipes(
+            Map<String, Object> paraMap) {
+
+        return dao.getMyRecipes(paraMap);
+    }
+
+
+    // 게시 상태별 레시피 개수
+    @Override
+    public Map<String, Object> getMyRecipeCounts(long userseq) {
+
+        return dao.getMyRecipeCounts(userseq);
+    }
 
 }
 

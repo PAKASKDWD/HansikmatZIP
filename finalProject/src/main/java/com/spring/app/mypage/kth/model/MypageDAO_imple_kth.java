@@ -1,5 +1,6 @@
 package com.spring.app.mypage.kth.model;
 
+import java.util.List;
 import java.util.Map;
 
 import org.apache.ibatis.session.SqlSession;
@@ -87,6 +88,35 @@ public class MypageDAO_imple_kth implements MypageDAO_kth {
         return sqlsession.selectOne("mypage_kth.getFollowingCount", userseq);
     }
 
+ // 내 레시피 전체 개수
+    @Override
+    public int getMyRecipeTotalCount(Map<String, Object> paraMap) {
+
+        return sqlsession.selectOne(
+            "mypage_kth.getMyRecipeTotalCount", paraMap
+        );
+    }
+
+
+    // 내 레시피 목록 조회
+    @Override
+    public List<Map<String, Object>> getMyRecipes(
+            Map<String, Object> paraMap) {
+
+        return sqlsession.selectList(
+            "mypage_kth.getMyRecipes", paraMap
+        );
+    }
+
+
+    // 게시 상태별 레시피 개수
+    @Override
+    public Map<String, Object> getMyRecipeCounts(long userseq) {
+
+        return sqlsession.selectOne(
+            "mypage_kth.getMyRecipeCounts", userseq
+        );
+    }
 
 
 }

@@ -87,11 +87,128 @@
         WHERE follower_userseq = #{userseq}
     </select>
     
-    
-    
-    
-    
-    
+<!-- 내 레시피 공통 조회 조건 -->
+<sql id="myRecipeCondition">
+
+    WHERE r.fk_userseq = #{userseq}
+    AND r.view_check = #{view_check}
+
+    <if test="searchWord != null and searchWord != ''">
+
+        AND (
+            LOWER(r.r_subject)
+                LIKE '%' || LOWER(#{searchWord}) || '%'
+
+            OR EXISTS (
+                SELECT 1
+                FROM tbl_recipe_tag t
+                WHERE t.fk_recipeseq = r.recipeseq
+                AND LOWER(t.tag_name)
+                    LIKE '%' || LOWER(#{searchWord}) || '%'
+            )
+
+            OR EXISTS (
+                SELECT 1
+                FROM tbl_ingredient_bundle b
+                JOIN tbl_ingredient i
+                  ON b.ingredient_bundleseq =
+                     i.fk_ingredient_bundleseq
+                WHERE b.fk_recipeseq = r.recipeseq
+                AND LOWER(i.ingredient_name)
+                    LIKE '%' || LOWER(#{searchWord}) || '%'
+            )
+        )
+
+    </if>
+
+</sql>
+
+
+<!-- 내 레시피 전체 개수 (페이징용) -->
+<select id="getMyRecipeTotalCount"
+        parameterType="map" resultType="int">
+
+    SELECT COUNT(*)
+    FROM tbl_recipe r
+
+    <include refid="myRecipeCondition"/>
+
+</select>
+
+
+<!-- 내 레시피 목록 조회 (페이징 포함) -->
+<select id="getMyRecipes"
+        parameterType="map" resultType="map">
+
+    SELECT *
+    FROM (
+        SELECT r.recipeseq,
+               r.fk_userseq,
+               r.r_subject,
+               r.r_imgname,
+               TO_CHAR(r.r_writedate, 'YYYY.MM.DD')
+                   AS r_writedate,
+               r.r_views,
+               r.view_check,
+
+               (SELECT COUNT(*)
+                FROM tbl_recipe_comment c
+                WHERE c.fk_recipeseq = r.recipeseq)
+                   AS comment_count,
+
+               (SELECT COUNT(*)
+                FROM tbl_scrap_recipe s
+                WHERE s.fk_recipeseq = r.recipeseq)
+                   AS scrap_count,
+
+               ROW_NUMBER() OVER (
+                   ORDER BY
+
+                   <choose>
+                       <when test="sort == 'views'">
+                           r.r_views DESC,
+                           r.r_writedate DESC,
+                           r.recipeseq DESC
+                       </when>
+
+                       <otherwise>
+                           r.r_writedate DESC,
+                           r.recipeseq DESC
+                       </otherwise>
+                   </choose>
+
+               ) AS rno
+
+        FROM tbl_recipe r
+
+        <include refid="myRecipeCondition"/>
+
+    ) v
+
+    WHERE v.rno BETWEEN #{startRno} AND #{endRno}
+
+    ORDER BY v.rno
+
+</select>
+
+
+<!-- 게시 상태별 레시피 개수 -->
+<select id="getMyRecipeCounts"
+        parameterType="long" resultType="map">
+
+    SELECT COUNT(CASE WHEN view_check = '공개'
+                      THEN 1 END) AS public_count,
+
+           COUNT(CASE WHEN view_check = '임시저장'
+                      THEN 1 END) AS draft_count,
+
+           COUNT(CASE WHEN view_check = '검수대기'
+                      THEN 1 END) AS pending_count
+
+    FROM tbl_recipe
+    WHERE fk_userseq = #{userseq}
+
+</select>
     
     
 </mapper>
