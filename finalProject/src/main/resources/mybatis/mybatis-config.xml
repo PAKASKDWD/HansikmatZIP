@@ -3,14 +3,32 @@
 <!DOCTYPE configuration PUBLIC "-//mybatis.org//DTD Config 3.0//EN" "http://mybatis.org/dtd/mybatis-3-config.dtd">
 <configuration>
 
-	<!-- domain(DTO) package -->
-   <typeAliases>
-        <typeAlias type="com.spring.app.chef.yukmg.domain.ChefDTO" alias="ChefDTO"/>
-        
-        <typeAlias type="com.spring.app.recipe.km.domain.RecipeDTO" alias="RecipeDTO1"/>
+    <!-- domain(DTO) package -->
+	<typeAliases>
+         <typeAlias type="com.spring.app.recipe.km.domain.RecipeDTO" alias="RecipeDTO1"/>
         <typeAlias type="com.spring.app.recipe.km.domain.Ingredient_bundleDTO" alias="Ingredient_bundleDTO"/>
         <typeAlias type="com.spring.app.recipe.km.domain.IngredientDTO" alias="IngredientDTO"/>
         
-   </typeAliases>
+        <typeAlias type="com.spring.app.chef.yukmg.domain.ChefDTO" alias="ChefDTO"/>
+        <typeAlias type="com.spring.app.notice.yukmg.domain.NoticeDTO" alias="NoticeDTO"/>
+        
+        
+        <typeAlias type="com.spring.app.recipe.kimkc.domain.RecipeDTO" alias="kkc_RecipeDTO"/>
+        <typeAlias type="com.spring.app.recipe.kimkc.domain.FinishedImageDTO" alias="kkc_FinishedImageDTO"/>
+        <typeAlias type="com.spring.app.recipe.kimkc.domain.CookOrderDTO" alias="kkc_CookOrderDTO"/>
+        <typeAlias type="com.spring.app.recipe.kimkc.domain.IngredientBundleDTO" alias="kkc_IngredientBundleDTO"/>
+        <typeAlias type="com.spring.app.recipe.kimkc.domain.IngredientDTO" alias="kkc_IngredientDTO"/>
+        <typeAlias type="com.spring.app.recipe.kimkc.domain.RecipeTagDTO" alias="kkc_RecipeTagDTO"/>
+        <typeAlias type="com.spring.app.recipe.kimkc.domain.RecipeCommentDTO" alias="kkc_RecipeCommentDTO"/>
+        <typeAlias type="com.spring.app.recipe.kimkc.domain.RecipeReviewDTO" alias="kkc_RecipeReviewDTO"/>
+        <typeAlias type="com.spring.app.recipe.kimkc.domain.AiReviewSummaryDTO" alias="kkc_AiReviewSummaryDTO"/>
+        
+        <typeAlias type="com.spring.app.recipe.kimkc.domain.ScrapFolderDTO" alias="kkc_ScrapFolderDTO"/>
+        
+        <!-- 김기찬_이벤트 -->
+        <typeAlias type="com.spring.app.event.kimkc.domain.EventListDTO" alias="kkc_EventListDTO"/>
+        <typeAlias type="com.spring.app.event.kimkc.domain.EntryDTO" alias="kkc_EntryDTO"/>
+        
+	</typeAliases>
 
 </configuration>

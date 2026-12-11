@@ -23,7 +23,10 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableTransactionManagement // 스프링 부트에서 Transaction 처리를 위한 용도
 //=== 아래의 @MapperScan 은 Mapper Interface 를 사용하기 위한 설정이다.
 @MapperScan(basePackages={"com.spring.app.product.model, com.spring.app.admin.km.model, com.spring.app.recipe.km.model"
-		              + ", com.spring.app.user.qna.jungyj.model, com.spring.app.recipes.jungyj.model"}, sqlSessionFactoryRef="sqlSessionFactory")
+						+ ", com.spring.app.user.qna.jungyj.model, com.spring.app.recipes.jungyj.model"
+		                + ", com.spring.app.notice.yukmg.model, com.spring.app.event.kimkc.model, com.spring.app.recipe.kimkc.model"
+						
+}, sqlSessionFactoryRef="sqlSessionFactory")
 public class Datasource_FINAL_ORAUSER {
 
 	@Value("${mybatis.mapper-locations}")  // *.yml 파일에 있는 설정값을 가지고 온 것으로서 mapper 파일의 위치를 알려주는 것이다.
