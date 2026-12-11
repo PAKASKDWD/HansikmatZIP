@@ -60,3 +60,20 @@ a {
 .accordion-button:focus {
 	box-shadow: 0 0 0 0.25rem rgba(108, 127, 125, 0.25);
 }
+
+/* 페이저 커스텀 */
+.pager-default ul li a{
+	background:none;
+	
+}
+
+.active>.page-link, .page-link.active {
+	background: var(--bs-primary);
+	border-color:var(--bs-primary);
+	
+}
+
+.disabled>.page-link, .page-link.disabled {
+	/* background:none; */
+	color:#bfbfbf;
+}
