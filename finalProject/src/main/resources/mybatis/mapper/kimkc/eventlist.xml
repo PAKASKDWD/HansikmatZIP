@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- ==== 루트 엘리먼트 & 네임스페이스 설정(프로젝트 전체내에서 유일해야 한다.) ==== -->
+<mapper namespace="com.spring.app.event.kimkc.model.EventListDAO">
+
+	<!-- 이벤트 상세 정보 -->
+	<select id="getEventDetail" parameterType="int" resultType="kkc_EventListDTO">
+		SELECT
+			eventseq, event_subject, event_startdate, event_enddate,
+			event_drawingdate, event_image_org_filename, event_image_filename,
+			event_contents, event_total_winners
+		FROM tbl_event
+		WHERE eventseq = #{eventseq}
+	</select>
+
+	<!-- 이벤트 참여 목록 -->
+	<select id="getEntryList" parameterType="int" resultType="kkc_EntryDTO">
+		SELECT 
+			A.entryseq, A.fk_eventseq, A.fk_userseq, A.fk_recipeseq, A.chk_win,
+			B.nickname, B.profile_sysfilename, C.r_subject, C.r_imgname
+		FROM
+			tbl_entry A JOIN tbl_user B
+			ON A.fk_userseq = B.userseq
+			JOIN tbl_recipe C
+			ON A.fk_recipeseq = C.recipeseq
+		WHERE
+			A.fk_eventseq = #{eventseq}
+		ORDER BY A.entryseq DESC
+	</select>
+	
+	
+	<!-- 이미 참여한 이벤트인지 검사하기 -->
+	<select id="hasUserEnteredEvent" resultType="int">
+		SELECT COUNT(*)
+		FROM tbl_entry
+		WHERE
+			fk_eventseq = #{eventseq} AND fk_userseq = #{userseq}
+	</select>
+
+
+	<!-- 내 레시피 불러오기 -->
+	<select id="getMyRecipeList" resultType="kkc_RecipeDTO">
+		SELECT
+			recipeseq, fk_userseq, r_subject, r_imgname
+		FROM tbl_recipe
+		WHERE fk_userseq = #{userseq}
+		AND view_check = '공개'
+		<if test="searchWord != null and searchWord != ''">
+        	AND LOWER(r_subject) LIKE '%' || LOWER(#{searchWord}) || '%'
+    	</if>
+    	ORDER BY recipeseq DESC
+	</select>
+	
+	
+	<insert id="insertEntry" parameterType="HashMap">
+		INSERT INTO 
+		tbl_entry(entryseq, fk_eventseq, fk_userseq, fk_recipeseq, chk_win)
+		VALUES(seq_entryseq.NEXTVAL, #{eventseq}, #{userseq}, #{recipeseq}, default)
+	</insert>
+</mapper>
+

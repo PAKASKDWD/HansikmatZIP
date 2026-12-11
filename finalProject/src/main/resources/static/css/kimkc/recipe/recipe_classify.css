@@ -1,0 +1,100 @@
+@charset "UTF-8";
+
+/* 라벨 고정 너비로 세로 줄맞춤 */
+.cf-label {
+    width: 100px;
+    min-width: 100px;
+    font-weight: 700;
+    padding-top: 6px;
+}
+
+/* 분류 옵션 버튼 기본 스타일 (투명 배경 -> 체크 시 어두운 박스) */
+.cf-list .btn {
+    border: none;
+    background-color: transparent;
+    color: #333;
+    font-weight: 500;
+    padding: 5px 14px;
+    border-radius: 4px;
+}
+.cf-list .btn:hover {
+    background-color: #f1f3f5;
+}
+.btn-check:checked + .btn.cf-btn {
+    background-color: #495057;
+    color: #fff;
+    font-weight: 600;
+}
+
+/* 정렬 탭 버튼 스타일 */
+.sort-list .btn {
+    border: none;
+    background-color: transparent;
+    color: #555;
+    padding: 4px 12px;
+    border-radius: 4px;
+}
+.btn-check:checked + .btn.sort-btn {
+    background-color: #495057;
+    color: #fff;
+    font-weight: 600;
+}
+
+/* 썸네일 정사각형 비율 유지 및 라운드 처리 */
+.recipe-thumb {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background-color: #b0b0b0;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+}
+.recipe-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* 작성자 프로필 원형 이미지 */
+.writer-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: #ccc;
+    object-fit: cover;
+}
+
+
+.paid-corner-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 46px;
+    height: 46px;
+    background-color: #111111; /* 배경색 (어두운 검정 또는 #ff6b00 같은 포인트 컬러) */
+    color: #ffc107;            /* 노란색 별 */
+    
+    /* 우상단 직각삼각형으로 자르기 (좌상단 -> 우상단 -> 우하단) */
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+    
+    /* 삼각형 내부 우상단 귀퉁이에 별표 위치 정렬 */
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: 7px 7px 0 0;
+    font-size: 0.8rem;
+    z-index: 2;
+}
+
+.writer-avatar-fallback {
+    width: 24px;          /* 기존 .writer-avatar 크기에 맞춰 조정 (예: 24px ~ 28px) */
+    height: 24px;
+    border-radius: 50%;
+    background-color: #e9ecef;
+    color: #adb5bd;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+}

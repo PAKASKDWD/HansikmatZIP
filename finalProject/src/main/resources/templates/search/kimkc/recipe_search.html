@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div.container})}" 
+      lang="ko" 
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+<meta charset="UTF-8">
+<title>한식맛ZIP - 검색 결과</title>
+
+<!-- 기존 CSS 그대로 활용 -->
+<link rel="stylesheet" type="text/css" th:href="@{/css/kimkc/recipe/recipe_classify.css}"> 
+
+<style type="text/css">
+    
+</style>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+	$(function(){
+		// 1. 정렬 상태 유지하기 (컨트롤러가 넘긴 cf_sort 직접 사용)
+	    const cf_sort = /*[[${cf_sort}]]*/ '조회순';
+	    if (cf_sort) {
+	        $(`input:radio[name="cf_sort"][value="${cf_sort}"]`).prop('checked', true);
+	    }
+		
+		// 2. 정렬 기준(조회순/최신순) 선택 시 재조회
+		$('input:radio[name="cf_sort"]').on('change', function() {
+			goSearch(1);
+		});
+	});
+	
+	function goSearch(pageno) {
+		const cf_sort = $('input:radio[name="cf_sort"]:checked').val();
+		
+		const frm = $('form[name="searchResultFrm"]');
+		frm.find('input[name="pageno"]').val(pageno);
+		frm.find('input[name="cf_sort"]').val(cf_sort); 
+		frm.attr('method', 'get');
+		frm.attr('action', /*[[@{/search/list}]]*/ ''); // 컨트롤러 매핑 주소로 수정
+		frm.submit();
+	}
+	
+/*]]>*/   
+</script>
+
+</head>
+<body>
+    <div class="container my-4 bg-white p-4" style="border-radius: 16px;">
+    	
+    	<!-- 상단 타이틀 -->
+    	<h3 class="fw-bold mb-3 text-primary">레시피 검색 결과</h3>
+    	<hr class="mb-4">
+    	
+    	<!--/* 정렬 변경 및 페이징 시 검색조건 유지를 위한 숨김 폼 */-->
+    	<!--/* 헤더 검색창에서 넘어오는 name 값(searchType, searchWord 등)에 맞춰 th:value를 지정하세요 */-->
+    	<!-- 숨김 폼 정리 (중복 제거 및 name="pageno" 통일) -->
+		<form name="searchResultFrm">
+			<input type="hidden" name="keyword" th:value="${keyword != null ? keyword : ''}"/>
+			<input type="hidden" name="pageno" value="1"/>
+			<input type="hidden" name="cf_sort" th:value="${cf_sort != null ? cf_sort : '조회순'}"/>
+		</form>
+    	
+    	<!--/* 레시피 결과 영역 */-->
+    	<div class="recipe-wrap">
+    		
+    		<!--/* 총 개수 & 정렬 탭 */-->
+    		<div class="recipe-tab-wrap d-flex justify-content-between align-items-center mb-4">
+    			<div class="fs-6 text-primary">
+    				<span th:if="${keyword != null and !#strings.isEmpty(keyword)}" class="me-1">
+    					'<strong th:text="${keyword}"></strong>' 검색 결과,
+    				</span>
+    				총 <span id="total-count" class="fw-bold fs-3" th:text="${totalDataCount ?: 0}">0</span>개의 한식 레시피가 있습니다.
+    			</div>
+    			
+    			<div class="sort-list d-flex gap-2">
+    				<input type="radio" class="btn-check" id="sort_view" name="cf_sort" value="조회순" checked>
+    				<label class="btn sort-btn" for="sort_view">조회순</label>
+
+    				<input type="radio" class="btn-check" id="sort_recent" name="cf_sort" value="최신순">
+    				<label class="btn sort-btn" for="sort_recent">최신순</label>
+    			</div>
+    		</div>
+    		
+    		<!--/* 레시피 카드 리스트 (한 줄에 4개) */-->
+    		<div class="recipe-content-wrap">
+    			
+    			<!--/* 검색 결과가 없다면 */-->		
+   				<div class="col-12 text-center py-5 text-muted" th:if="${#lists.isEmpty(recipeDtoList)}">
+   					<!-- <i class="fa-regular fa-face-sad-tear fs-1 mb-3 d-block"></i> -->
+   					검색 결과가 없습니다. 다른 검색어로 다시 시도해 보세요.
+   				</div>
+    		
+    			<div id="recipe-list" class="row row-cols-1 row-cols-sm-2 row-cols-md-4 g-4"
+    								th:unless="${#lists.isEmpty(recipeDtoList)}">
+    				
+    				
+    				
+    				<!--/* 검색 결과가 있다면 */-->
+    				<th:block th:if="${!#lists.isEmpty(recipeDtoList)}">
+	    				<div class="col" th:each="recipe : ${recipeDtoList}">
+	    					<div class="recipe-content">
+	    						<a th:href="@{'/kimkc/recipe/detail/' + ${recipe.recipeseq}}" class="d-block text-decoration-none">
+		    						<div class="recipe-thumb mb-2 position-relative">
+									    <img th:if="${recipe.r_imgname != null}" 
+									         th:src="@{'/recipeimage/' + ${recipe.r_imgname}}"
+									         alt="레시피 썸네일" 
+									         onerror="this.style.display='none'"/>
+									
+									    <!--/* 유료 레시피 우상단 직각삼각형 별표 */-->
+									    <span th:if="${recipe.paid_check == '유료'}" 
+									          class="paid-corner-badge" 
+									          title="유료 멤버십 레시피">
+									        <i class="fa-solid fa-star"></i>
+									    </span>
+		    						</div>
+	    						</a>
+	    						<div class="recipe-caption px-1">
+	    							<div class="recipe-caption-title fw-bold mb-2 text-truncate">
+	    								<a th:href="@{'/kimkc/recipe/detail/' + ${recipe.recipeseq}}" class="text-decoration-none text-dark"
+	    											th:text="${recipe.r_subject}">요리 제목</a>
+	    							</div>
+	    							
+	    							<div class="recipe-caption-writer mb-2">
+	    								<a href="#" class="d-flex align-items-center gap-2 text-decoration-none text-secondary small">
+	    									<img class="writer-avatar" th:src="@{'/profileimage/' + ${recipe.profile_sysfilename}}" alt="" onerror="this.style.visibility='hidden'"/>
+	    									<span th:text="${recipe.nickname}">작성자 닉네임</span>
+	    								</a>
+	    							</div>
+	    							
+	    							<div class="recipe-caption-rating d-flex align-items-center gap-3 small">
+	    								<span class="rating fw-semibold text-dark">
+	    									<i class="fa-solid fa-star text-secondary me-1"></i><span th:text="${recipe.avg_rating}"></span>
+	    								</span>
+	    								<span class="view-cnt text-muted" th:text="${recipe.r_views}">조회수 100</span>
+	    							</div>
+	    						</div>
+	    					</div>
+	    				</div>
+    				</th:block>
+    				
+    			</div>
+    		</div>
+    		
+    		<!--/* 페이지바 동적 생성 공간 */-->
+    		<nav aria-label="Page navigation" class="my-5">
+    			<div id="pageBar" class="d-flex justify-content-center">
+    				<div th:utext="${pageBar}"></div>
+    			</div>
+    		</nav>
+    		
+    	</div>
+    	
+    </div>
+</body>
+</html>
