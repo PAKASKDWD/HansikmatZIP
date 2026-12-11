@@ -1,567 +1,357 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+ th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::.mypage-wrap})}">
+<head>
+<meta charset="UTF-8">
+<title>마이페이지 | 한식맛ZIP</title>
+<!-- 마이페이지 사이드바 css -->
+<link rel="stylesheet" th:href="@{/css/kth/mypage.css}">
+<style>
+.mp-activity-info { min-width: 0; }
+.mp-activity-content { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin: 8px 0; }
+.mp-review-stars { color: #e9a323; display: flex; gap: 4px; margin: 6px 0; }
+</style>
+<script th:inline="javascript">
+document.addEventListener('DOMContentLoaded', function () {
+    const root = document.querySelector('.mypage-activity');
+    if (!root) return;
+    const currentTab = /*[[${tab}]]*/ 'recipe';
+    const currentActivityType = /*[[${activityType}]]*/ 'written';
+    const currentStatus = /*[[${status}]]*/ 'public';
+    const currentSort = /*[[${sort}]]*/ 'latest';
+    const currentSearchWord = /*[[${searchWord}]]*/ '';
+    const totalPage = /*[[${totalPage}]]*/ 0;
+
+    function loadActivity(tab, status, sort, searchWord, pageNo, activityType = 'written') {
+        const params = new URLSearchParams({
+            tab, status, sort, searchWord, activityType, currentShowPageNo: pageNo
+        });
+        location.href = location.pathname + '?' + params.toString();
+    }
+
+    root.querySelectorAll('.mp-tabs button').forEach(button => {
+        button.addEventListener('click', () =>
+            loadActivity(button.dataset.tab, currentStatus, currentSort, currentSearchWord, 1));
+    });
+    root.querySelectorAll('.mp-filters button[data-status]').forEach(button => {
+        button.addEventListener('click', () =>
+            loadActivity('recipe', button.dataset.status, currentSort, currentSearchWord, 1));
+    });
+    root.querySelectorAll('.mp-filters button[data-activity-type]').forEach(button => {
+        button.addEventListener('click', () =>
+            loadActivity(currentTab, currentStatus, currentSort, currentSearchWord, 1, button.dataset.activityType));
+    });
+    root.querySelectorAll('.mp-sort button').forEach(button => {
+        button.addEventListener('click', () =>
+            loadActivity('recipe', currentStatus, button.dataset.sort, currentSearchWord, 1));
+    });
+    const searchForm = root.querySelector('#recipeSearchForm');
+    if (searchForm) searchForm.addEventListener('submit', e => {
+        e.preventDefault();
+        loadActivity('recipe', currentStatus, currentSort,
+            root.querySelector('#searchWord').value.trim(), 1);
+    });
+    root.querySelectorAll('.mp-pagination button[data-page]').forEach(button => {
+        button.addEventListener('click', () => {
+            const pageNo = Number(button.dataset.page);
+            if (button.disabled || !Number.isInteger(pageNo) || pageNo < 1 || pageNo > totalPage) return;
+            loadActivity(currentTab, currentStatus, currentSort, currentSearchWord, pageNo, currentActivityType);
+        });
+    });
+    root.querySelectorAll('.mp-empty-icon').forEach(icon => {
+        if (!icon.firstElementChild) return;
+        const content = getComputedStyle(icon.firstElementChild, '::before').content;
+        if (!content || ['none', 'normal', '""'].includes(content))
+            icon.classList.add('use-fallback');
+    });
+});
+</script>
+</head>
 <body>
-
-<aside class="mypage-sidebar"
-       xmlns:th="http://www.thymeleaf.org"
-       th:fragment="sidebar">
-
-    <article class="mypage-profile2">
-
-        <figure class="mypage-avatar">
-
-            <!-- 기본 프로필 아이콘 -->
-            <i class="fa-solid fa-user"
-               id="defaultProfileIcon"
-               th:hidden="${not #strings.isEmpty(profileFilename)}">
-            </i>
-
-            <!-- 저장된 프로필 사진 -->
-            <img id="profilePreview"
-                 alt="프로필 사진"
-                 th:src="${#strings.isEmpty(profileFilename)} ? null : @{/profileimage/{filename}(filename=${profileFilename})}"
-                 th:hidden="${#strings.isEmpty(profileFilename)}">
-
-            <!-- 카메라 버튼 -->
-            <button type="button"
-                    class="mypage-camera"
-                    id="profileCamera"
-                    title="프로필 사진 설정"
-                    aria-label="프로필 사진 설정"
-                    aria-expanded="false">
-
-                <i class="fa-solid fa-camera"></i>
-
-            </button>
-
-            <!-- 프로필 사진 선택 메뉴 -->
-            <div class="profile-menu" id="profileMenu" hidden>
-
-                <button type="button" id="changeProfile">
-
-                    <i class="fa-solid fa-image"></i>
-                    프로필 사진 변경
-
-                </button>
-
-                <button type="button"
-                        id="resetProfile"
-                        th:hidden="${#strings.isEmpty(profileFilename)}">
-
-                    <i class="fa-solid fa-user"></i>
-                    기본 프로필로 변경
-
-                </button>
-
-            </div>
-
-            <!-- 프로필 이미지 첨부 -->
-            <input type="file"
-                   id="profileImage"
-                   name="profileImage"
-                   accept="image/jpeg,image/png"
-                   hidden>
-
-        </figure>
-
-        <!-- 회원 닉네임 -->
-        <h2 th:text="${nickname}">회원 닉네임</h2>
-
-        <!-- 회원 소개글 -->
-        <button type="button" class="mypage-summary" id="summaryEdit"
-                data-bs-toggle="modal" data-bs-target="#summaryModal">
-            <i class="fa-solid fa-pencil" aria-hidden="true"></i>
-            <span id="summaryText" th:text="${#strings.isEmpty(summary) ? '소개글을 입력할 수 있습니다.' : summary}">소개글을 입력할 수 있습니다.</span>
+<section class="mypage-wrap">
+	<main class="mypage-activity">
+    <!-- 활동 탭 -->
+    <nav class="mp-tabs" aria-label="내 활동">
+        <button type="button" data-tab="recipe"
+                th:classappend="${tab == 'recipe'} ? 'active' : ''"
+                th:attr="aria-pressed=${tab == 'recipe'}">
+            <i class="fa-solid fa-utensils"></i> 레시피
         </button>
-        <input type="hidden" id="savedSummary" th:value="${summary}">
-
-
-        <!-- 회원 활동 정보 -->
-        <ul class="mypage-stats">
-
-            <li>
-                <i class="fa-solid fa-book-open"></i>
-                <span>레시피</span>
-                <strong th:text="${recipeCount}">0</strong>
-            </li>
-
-            <li>
-                <i class="fa-solid fa-heart"></i>
-                <span>팔로워</span>
-                <strong th:text="${followerCount}">0</strong>
-            </li>
-
-            <li>
-                <i class="fa-solid fa-user-plus"></i>
-                <span>팔로잉</span>
-                <strong th:text="${followingCount}">0</strong>
-            </li>
-
-
-
-        </ul>
-
-    </article>
-
-	<!-- 이벤트 배너 -->
-	<article class="mypage-promo main-carousel main-event">
-
-	    <!-- 이전 버튼 -->
-	    <button type="button"
-	            class="main-arrow main-prev"
-	            aria-label="이전 이벤트"
-	            th:if="${activeEvents != null and !#lists.isEmpty(activeEvents)}">
-
-	        <i class="fa-solid fa-chevron-left"></i>
-
-	    </button>
-
-	    <!-- 이벤트 목록 -->
-	    <div class="main-track"
-	         th:if="${activeEvents != null and !#lists.isEmpty(activeEvents)}">
-
-	        <div class="mypage-event-banner"
-	             th:each="event : ${activeEvents}">
-
-	            <a th:href="@{/event/detail(eventseq=${event.EVENTSEQ})}">
-
-	                <img th:src="@{/images/event/{img}(img=${event.EVENT_IMAGE_FILENAME})}"
-	                     th:alt="${event.EVENT_SUBJECT}">
-
-	            </a>
-
-	        </div>
-
-	    </div>
-
-	    <!-- 다음 버튼 -->
-	    <button type="button"
-	            class="main-arrow main-next"
-	            aria-label="다음 이벤트"
-	            th:if="${activeEvents != null and !#lists.isEmpty(activeEvents)}">
-
-	        <i class="fa-solid fa-chevron-right"></i>
-
-	    </button>
-
-	    <!-- 데이터가 없을 경우 -->
-	    <div class="main-empty"
-	         th:if="${activeEvents == null or #lists.isEmpty(activeEvents)}">
-
-	        <i class="fa-solid fa-image"></i>
-
-	        <p>현재 진행 중인 이벤트가 없습니다.</p>
-
-	    </div>
-
-	</article>
-
-
-       <!-- 소개글 수정 모달 -->
-    <div class="modal fade" id="summaryModal" tabindex="-1"
-         aria-labelledby="summaryModalTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content mp-summary-modal">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="summaryModalTitle">소개글 수정</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
-                </div>
-                <form id="summaryForm">
-                    <div class="modal-body">
-                        <label for="summaryInput" class="form-label">나를 소개하는 짧은 글을 작성해 주세요.</label>
-                        <textarea class="form-control" id="summaryInput" name="summary"
-                                  rows="4" maxlength="100" placeholder="소개글을 입력해 주세요."></textarea>
-                        <div class="mp-summary-count"><span id="summaryCount">0</span> / 100자</div>
-                        <p class="mp-summary-help">빈 내용으로 저장하면 소개글이 삭제됩니다.</p>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">취소</button>
-                        <button type="submit" class="btn mp-summary-save">저장</button>
-                    </div>
-                </form>
-            </div>
+        <button type="button" data-tab="review"
+                th:classappend="${tab == 'review'} ? 'active' : ''"
+                th:attr="aria-pressed=${tab == 'review'}">
+            <i class="fa-regular fa-star"></i> 요리후기
+        </button>
+        <button type="button" data-tab="comment"
+                th:classappend="${tab == 'comment'} ? 'active' : ''"
+                th:attr="aria-pressed=${tab == 'comment'}">
+            <i class="fa-regular fa-comment-dots"></i> 댓글
+        </button>
+        <button type="button" data-tab="scrap"
+                th:classappend="${tab == 'scrap'} ? 'active' : ''"
+                th:attr="aria-pressed=${tab == 'scrap'}">
+            <i class="fa-solid fa-bookmark"></i> 스크랩
+        </button>
+    </nav>
+    <!-- 게시 상태 및 정렬 -->
+    <div class="mp-toolbar" th:if="${tab == 'recipe'}">
+        <div class="mp-filters">
+            <button type="button"
+                    data-status="public"
+                    th:classappend="${status == 'public'} ? 'active' : ''"
+                    th:attr="aria-pressed=${status == 'public'}">
+                공개중
+                <span th:text="${recipeCounts.PUBLIC_COUNT}">0</span>
+            </button>
+            <button type="button"
+                    data-status="draft"
+                    th:classappend="${status == 'draft'} ? 'active' : ''"
+                    th:attr="aria-pressed=${status == 'draft'}">
+                작성중
+                <span th:text="${recipeCounts.DRAFT_COUNT}">0</span>
+            </button>
+            <button type="button"
+                    data-status="pending"
+                    th:classappend="${status == 'pending'} ? 'active' : ''"
+                    th:attr="aria-pressed=${status == 'pending'}">
+                검수대기
+                <span th:text="${recipeCounts.PENDING_COUNT}">0</span>
+            </button>
+        </div>
+        <!-- 정렬 -->
+        <div class="mp-sort">
+            <button type="button"
+                    data-sort="latest"
+                    th:classappend="${sort == 'latest'} ? 'active' : ''"
+                    th:attr="aria-pressed=${sort == 'latest'}">
+                <i class="fa-regular fa-clock"></i> 최신순
+            </button>
+            <button type="button"
+                    data-sort="views"
+                    th:classappend="${sort == 'views'} ? 'active' : ''"
+                    th:attr="aria-pressed=${sort == 'views'}">
+                <i class="fa-regular fa-eye"></i> 조회순
+            </button>
         </div>
     </div>
-
-    <script th:inline="javascript">
-
-        document.addEventListener('DOMContentLoaded', function () {
-
-            const avatar = document.querySelector('.mypage-avatar');
-
-            if (!avatar) return;
-
-            const profileImage = document.getElementById('profileImage');
-            const profilePreview = document.getElementById('profilePreview');
-            const defaultProfileIcon = document.getElementById('defaultProfileIcon');
-
-            const profileCamera = document.getElementById('profileCamera');
-            const profileMenu = document.getElementById('profileMenu');
-            const changeProfile = document.getElementById('changeProfile');
-            const resetProfile = document.getElementById('resetProfile');
-
-
-            // 서버 요청 주소
-            const uploadUrl = /*[[@{/mypage/profile/upload}]]*/ '';
-            const deleteUrl = /*[[@{/mypage/profile/delete}]]*/ '';
-            const imageUrl = /*[[@{/profileimage/}]]*/ '';
-
-
-            // CSRF 토큰
-            const csrfToken = /*[[${_csrf.token}]]*/ '';
-            const csrfHeader = /*[[${_csrf.headerName}]]*/ '';
-
-
-            // 서버 요청 처리 여부
-            let processing = false;
-
-
-            // 서버 요청 중 중복 클릭 방지
-            function setProcessing(value) {
-
-                processing = value;
-
-                profileCamera.disabled = value;
-                changeProfile.disabled = value;
-                resetProfile.disabled = value;
-                profileImage.disabled = value;
-
-            }
-
-
-            // 메뉴 닫기
-            function closeMenu() {
-
-                profileMenu.hidden = true;
-
-                profileCamera.setAttribute(
-                    'aria-expanded', 'false'
-                );
-
-            }
-
-
-            // 카메라 버튼 클릭
-            profileCamera.addEventListener('click', function () {
-
-                if (processing) return;
-
-                profileMenu.hidden = !profileMenu.hidden;
-
-                profileCamera.setAttribute(
-                    'aria-expanded', String(!profileMenu.hidden)
-                );
-
-            });
-
-
-            // 프로필 사진 변경 버튼
-            changeProfile.addEventListener('click', function () {
-
-                if (processing) return;
-
-                closeMenu();
-
-                profileImage.value = '';
-
-                profileImage.click();
-
-            });
-
-
-            // 프로필 사진 등록 및 변경
-            profileImage.addEventListener('change', async function () {
-
-                if (processing) return;
-
-                const file = this.files[0];
-
-                if (!file) return;
-
-
-                // 이미지 형식 확인
-                if (!['image/jpeg', 'image/png'].includes(file.type)) {
-
-                    alert('JPG, PNG 이미지만 첨부할 수 있습니다.');
-
-                    this.value = '';
-
-                    return;
-
-                }
-
-
-                // 이미지 용량 제한
-                if (file.size > 5 * 1024 * 1024) {
-
-                    alert('5MB 이하의 이미지만 첨부할 수 있습니다.');
-
-                    this.value = '';
-
-                    return;
-
-                }
-
-
-                // 서버로 전송할 이미지 데이터
-                const formData = new FormData();
-
-                formData.append('profileImage', file);
-
-
-                // 중복 요청 방지
-                setProcessing(true);
-
-
-                try {
-
-                    const response = await fetch(uploadUrl, {
-
-                        method: 'POST',
-
-                        headers: {
-                            [csrfHeader]: csrfToken
-                        },
-
-                        body: formData
-
-                    });
-
-
-                    // 서버 응답 확인
-                    const data = await response.json().catch(() => null);
-
-                    if (!response.ok || !data || !data.success) {
-
-                        throw new Error(
-                            data?.message ||
-                            '프로필 사진 저장에 실패했습니다.'
-                        );
-
-                    }
-
-
-                    // 서버에 저장된 이미지 출력
-                    profilePreview.src =
-                        imageUrl + encodeURIComponent(data.profileFilename);
-
-                    profilePreview.hidden = false;
-
-                    defaultProfileIcon.hidden = true;
-
-                    resetProfile.hidden = false;
-
-
-                } catch (error) {
-
-                    alert(error.message);
-
-                } finally {
-
-                    profileImage.value = '';
-
-                    setProcessing(false);
-
-                }
-
-            });
-
-
-            // 기본 프로필로 변경
-            resetProfile.addEventListener('click', async function () {
-
-                if (processing) return;
-
-                closeMenu();
-
-
-                // 기본 프로필 변경 여부 확인
-                if (!confirm('기본 프로필로 변경하시겠습니까?')) {
-
-                    return;
-
-                }
-
-
-                // 중복 요청 방지
-                setProcessing(true);
-
-
-                try {
-
-                    const response = await fetch(deleteUrl, {
-
-                        method: 'POST',
-
-                        headers: {
-                            [csrfHeader]: csrfToken
-                        }
-
-                    });
-
-
-                    // 서버 응답 확인
-                    const data = await response.json().catch(() => null);
-
-                    if (!response.ok || !data || !data.success) {
-
-                        throw new Error(
-                            data?.message ||
-                            '프로필 사진 삭제에 실패했습니다.'
-                        );
-
-                    }
-
-
-                    // 첨부 파일 초기화
-                    profileImage.value = '';
-
-
-                    // 기존 프로필 사진 숨기기
-                    profilePreview.removeAttribute('src');
-
-                    profilePreview.hidden = true;
-
-
-                    // 기본 프로필 아이콘 출력
-                    defaultProfileIcon.hidden = false;
-
-
-                    // 기본 프로필 변경 버튼 숨기기
-                    resetProfile.hidden = true;
-
-
-                } catch (error) {
-
-                    alert(error.message);
-
-                } finally {
-
-                    setProcessing(false);
-
-                }
-
-            });
-
-
-            // 메뉴 바깥 클릭 시 닫기
-            document.addEventListener('click', function (e) {
-
-                if (!avatar.contains(e.target)) {
-
-                    closeMenu();
-
-                }
-
-            });
-
-
-            // ESC 키로 메뉴 닫기
-            document.addEventListener('keydown', function (e) {
-
-                if (e.key === 'Escape') {
-
-                    closeMenu();
-
-                }
-
-            });
-
-            // 소개글 수정 모달
-            const modal = document.getElementById('summaryModal');
-            const input = document.getElementById('summaryInput');
-            const count = document.getElementById('summaryCount');
-            const saved = document.getElementById('savedSummary');
-            const display = document.getElementById('summaryText');
-            function updateCount() {
-                count.textContent = input.value.length;
-            }
-            modal.addEventListener('show.bs.modal', function () {
-                input.value = saved.value;
-                updateCount();
-            });
-            modal.addEventListener('shown.bs.modal', function () {
-                input.focus();
-            });
-            input.addEventListener('input', updateCount);
-            const summaryUrl = /*[[@{/mypage/summary/update}]]*/ '';
-            const summaryForm = document.getElementById('summaryForm');
-            const summarySave = summaryForm.querySelector('button[type="submit"]');
-            let summaryProcessing = false;
-            summaryForm.addEventListener('submit', async function (e) {
-                e.preventDefault();
-                if (summaryProcessing || input.value.length > 100) return;
-                summaryProcessing = true;
-                summarySave.disabled = true;
-                input.readOnly = true;
-                try {
-                    const body = new URLSearchParams();
-                    body.set('summary', input.value);
-                    const response = await fetch(summaryUrl, {
-                        method: 'POST',
-                        headers: { [csrfHeader]: csrfToken },
-                        body: body
-                    });
-                    const data = await response.json().catch(() => null);
-                    if (!response.ok || !data || !data.success) {
-                        throw new Error(data?.message || '소개글 저장에 실패했습니다.');
-                    }
-                    saved.value = data.summary;
-                    display.textContent = saved.value || '소개글을 입력할 수 있습니다.';
-                    bootstrap.Modal.getOrCreateInstance(modal).hide();
-                } catch (error) {
-                    alert(error.message);
-                } finally {
-                    summaryProcessing = false;
-                    summarySave.disabled = false;
-                    input.readOnly = false;
-                }
-            });
-
-        });
-		
-		//캐러셀 버튼 구현
-		document.addEventListener('DOMContentLoaded', function () {
-
-		    document.querySelectorAll('.mypage-promo.main-carousel').forEach(function (carousel) {
-
-		        const track = carousel.querySelector('.main-track');
-		        const prev = carousel.querySelector('.main-prev');
-		        const next = carousel.querySelector('.main-next');
-
-		        if (!track || !prev || !next) return;
-
-		        function update() {
-		            prev.disabled = track.scrollLeft <= 2;
-		            next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
-		        }
-
-		        prev.addEventListener('click', function () {
-		            track.scrollBy({
-		                left: -track.clientWidth,
-		                behavior: 'smooth'
-		            });
-		        });
-
-		        next.addEventListener('click', function () {
-		            track.scrollBy({
-		                left: track.clientWidth,
-		                behavior: 'smooth'
-		            });
-		        });
-
-		        track.addEventListener('scroll', update, { passive: true });
-		        window.addEventListener('resize', update);
-
-		        update();
-
-		    });
-
-		});
-
-    </script>
-
-</aside>
-
+    <!-- 작성한 활동 / 받은 활동 -->
+    <div class="mp-toolbar" th:if="${tab == 'comment' or tab == 'review'}">
+        <div class="mp-filters" th:with="counts=${tab == 'comment' ? commentCounts : reviewCounts}">
+            <button type="button" data-activity-type="written"
+                    th:classappend="${activityType == 'written'} ? 'active' : ''"
+                    th:attr="aria-pressed=${activityType == 'written'}">
+                <th:block th:text="${tab == 'comment' ? '작성한 댓글' : '작성한 후기'}"></th:block>
+                <span th:text="${counts.WRITTEN_COUNT}">0</span>
+            </button>
+            <button type="button" data-activity-type="received"
+                    th:classappend="${activityType == 'received'} ? 'active' : ''"
+                    th:attr="aria-pressed=${activityType == 'received'}">
+                <th:block th:text="${tab == 'comment' ? '받은 댓글' : '받은 후기'}"></th:block>
+                <span th:text="${counts.RECEIVED_COUNT}">0</span>
+            </button>
+        </div>
+    </div>
+    <!-- 검색 및 등록 -->
+    <div class="mp-actions" th:if="${tab == 'recipe'}">
+        <form class="mp-search" id="recipeSearchForm">
+            <input type="search"
+                   id="searchWord"
+                   name="searchWord"
+                   aria-label="레시피 검색"
+                   th:value="${searchWord}"
+                   placeholder="레시피 제목, 재료, 태그로 검색해보세요">
+            <button type="submit" aria-label="검색">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+        </form>
+        <button type="button" class="mp-create" th:onclick="|location.href='@{/km/recipe/recipeRegister}'|">
+            <i class="fa-solid fa-plus"></i> 레시피 등록
+        </button>
+    </div>
+    <!-- 레시피 목록 -->
+    <div class="mp-recipe-list"
+         th:if="${tab == 'recipe' and !#lists.isEmpty(myRecipes)}">
+        <!-- 전체 개수 -->
+        <div class="mp-list-summary">
+            <span>
+                전체
+                <strong th:text="${totalCount}">0</strong>개
+            </span>
+            <span th:text="|${currentShowPageNo} / ${totalPage} 페이지|">
+            </span>
+        </div>
+        <!-- 레시피 반복 출력 -->
+        <article class="mp-recipe-item"
+                 th:each="recipe : ${myRecipes}">
+            <!-- 썸네일 -->
+           <div class="mp-recipe-thumb">
+                <img th:if="${recipe.R_IMGNAME != null
+                              and recipe.R_IMGNAME != ''}"
+                     th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
+                     th:alt="${recipe.R_SUBJECT}"
+                     onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
+                <i class="fa-solid fa-utensils"
+                   th:attr="hidden=${recipe.R_IMGNAME != null
+                                    and recipe.R_IMGNAME != ''}
+                                    ? 'hidden' : null">
+                </i>
+            </div>
+            <!-- 레시피 정보 -->
+            <div class="mp-recipe-info">
+                <h3 class="mp-recipe-title"
+                    th:text="${recipe.R_SUBJECT}">
+                    레시피 제목
+                </h3>
+                <p class="mp-recipe-date"
+                   th:text="|${recipe.R_WRITEDATE} 등록|">
+                </p>
+                <div class="mp-recipe-stats"
+                     th:if="${recipe.VIEW_CHECK == '공개'}">
+                    <span>
+                        <i class="fa-regular fa-eye"></i>
+                        <span th:text="${recipe.R_VIEWS}">0</span>
+                    </span>
+                    <span>
+                        <i class="fa-regular fa-comment-dots"></i>
+                        <span th:text="${recipe.COMMENT_COUNT}">0</span>
+                    </span>
+                    <span>
+                        <i class="fa-regular fa-bookmark"></i>
+                        <span th:text="${recipe.SCRAP_COUNT}">0</span>
+                    </span>
+                </div>
+                <!-- 임시저장 / 검수대기 상태 -->
+                <span class="mp-recipe-status"
+                      th:if="${recipe.VIEW_CHECK != '공개'}"
+                      th:text="${recipe.VIEW_CHECK}">
+                </span>
+            </div>
+            <!-- 수정 및 삭제 -->
+            <div class="mp-recipe-buttons">
+				<button type="button"
+				        class="mp-recipe-edit"
+				        th:onclick="|location.href='@{/km/recipe/recipeRegister(recipeseq=${recipe.RECIPESEQ})}'|"
+				        th:if="${recipe.VIEW_CHECK != '검수대기'}">
+				    <i class="fa-solid fa-pen"></i>
+				    <span th:text="${recipe.VIEW_CHECK == '임시저장'}
+				                   ? '이어서 작성' : '수정'">
+				    </span>
+				</button>
+            </div>
+        </article>
+    </div>
+    <!-- 댓글 / 요리후기 목록 -->
+    <div class="mp-recipe-list" th:if="${(tab == 'comment' or tab == 'review') and totalCount > 0}">
+        <div class="mp-list-summary">
+            <span>전체 <strong th:text="${totalCount}">0</strong>개</span>
+            <span th:text="|${currentShowPageNo} / ${totalPage} 페이지|"></span>
+        </div>
+        <article class="mp-recipe-item" th:each="item : ${tab == 'comment' ? myComments : myReviews}">
+            <div class="mp-recipe-thumb" th:if="${tab == 'review'}">
+                <img th:if="${item.R_IMGNAME != null and item.R_IMGNAME != ''}"
+                     th:src="@{/recipeimage/{img}(img=${item.R_IMGNAME})}"
+                     th:alt="${item.R_SUBJECT}"
+                     onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
+                <i class="fa-solid fa-utensils"
+                   th:attr="hidden=${item.R_IMGNAME != null and item.R_IMGNAME != ''} ? 'hidden' : null"></i>
+            </div>
+            <div class="mp-recipe-info mp-activity-info">
+                <h3 class="mp-recipe-title" th:text="${item.R_SUBJECT}"></h3>
+                <div class="mp-review-stars" th:if="${tab == 'review'}"
+                     th:attr="aria-label=|별점 ${item.REVIEW_RATING}점|">
+                    <i th:each="n : ${#numbers.sequence(1,5)}"
+                       th:class="${n le item.REVIEW_RATING ? 'fa-solid fa-star' : 'fa-regular fa-star'}"></i>
+                </div>
+                <p class="mp-activity-content"
+                   th:text="${tab == 'comment' ? item.COMMENT_CONTENT : item.REVIEW_CONTENT}"></p>
+                <p class="mp-recipe-date" th:if="${activityType == 'received'}"
+                   th:text="|작성자: ${item.NICKNAME}|"></p>
+                <p class="mp-recipe-date"
+                   th:text="${tab == 'comment' ? item.COMMENT_CREATED_AT : item.REVIEW_CREATED_AT}"></p>
+                <!-- 후기 사진은 실제 후기 이미지 URL 매핑 확인 후 연결 -->
+            </div>
+        </article>
+    </div>
+
+    <div class="mp-empty" th:if="${tab != 'recipe' and totalCount == 0}">
+        <div class="mp-empty-icon" aria-hidden="true">
+            <i th:class="${tab == 'review' ? 'fa-regular fa-star' : (tab == 'comment' ? 'fa-regular fa-comment-dots' : 'fa-solid fa-bookmark')}"></i>
+        </div>
+        <h1 th:text="${tab == 'review' ? (activityType == 'received' ? '아직 받은 요리후기가 없어요!' : '아직 작성한 요리후기가 없어요!') : (tab == 'comment' ? (activityType == 'received' ? '아직 받은 댓글이 없어요!' : '아직 작성한 댓글이 없어요!') : '아직 스크랩한 레시피가 없어요!')}"></h1>
+        <p th:if="${activityType != 'received' or tab == 'scrap'}">새로운 활동을 시작해 보세요.</p>
+    </div>
+
+    <!-- 레시피가 없을 경우 -->
+    <div class="mp-empty"
+         th:if="${tab == 'recipe' and #lists.isEmpty(myRecipes)}">
+        <div class="mp-empty-icon" aria-hidden="true">
+            <i class="fa-sharp fa-solid fa-utensils-slash"></i>
+            <i class="fa-solid fa-utensils mp-icon-fallback"></i>
+        </div>
+        <h1 th:text="${searchWord != ''}
+                     ? '검색 결과가 없어요!'
+                     : (${status == 'draft'}
+                     ? '작성중인 레시피가 없어요!'
+                     : (${status == 'pending'}
+                     ? '검수대기 중인 레시피가 없어요!'
+                     : '아직 등록된 레시피가 없어요!'))">
+        </h1>
+        <p th:if="${searchWord == ''}">
+            나만의 레시피를 등록하고<br>
+            다른 회원들과 맛있는 아이디어를 나눠보세요.
+        </p>
+        <p th:if="${searchWord != ''}">
+            다른 검색어로 다시 검색해 보세요.
+        </p>
+    </div>
+    <!-- 페이징바 -->
+    <div class="mp-pagination"
+         th:attr="hidden=${totalPage == 0} ? 'hidden' : null">
+        <!-- 첫 페이지 -->
+        <button type="button"
+                data-page="1"
+                th:disabled="${currentShowPageNo == 1}"
+                aria-label="첫 페이지">
+            <i class="fa-solid fa-angles-left"></i>
+        </button>
+        <!-- 이전 페이지 -->
+        <button type="button"
+                th:attr="data-page=${currentShowPageNo - 1}"
+                th:disabled="${currentShowPageNo == 1}"
+                aria-label="이전 페이지">
+            <i class="fa-solid fa-angle-left"></i>
+        </button>
+        <!-- 페이지 번호 -->
+        <th:block th:if="${totalPage > 0}">
+            <button type="button"
+                    th:each="pageNo :
+                        ${#numbers.sequence(startPage, endPage)}"
+                    th:text="${pageNo}"
+                    th:attr="data-page=${pageNo},
+                             aria-current=${pageNo == currentShowPageNo}
+                             ? 'page' : null"
+                    th:classappend="${pageNo == currentShowPageNo}
+                                    ? 'active' : ''">
+            </button>
+        </th:block>
+        <!-- 다음 페이지 -->
+        <button type="button"
+                th:attr="data-page=${currentShowPageNo + 1}"
+                th:disabled="${currentShowPageNo >= totalPage}"
+                aria-label="다음 페이지">
+            <i class="fa-solid fa-angle-right"></i>
+        </button>
+        <!-- 마지막 페이지 -->
+        <button type="button"
+                th:attr="data-page=${totalPage}"
+                th:disabled="${currentShowPageNo >= totalPage}"
+                aria-label="마지막 페이지">
+            <i class="fa-solid fa-angles-right"></i>
+        </button>
+    </div>
+</main>
+   <aside th:replace="~{layout/kth/layout_mypage_kth :: sidebar}">
+    </aside>
+</section>
 </body>
 </html>

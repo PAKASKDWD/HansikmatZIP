@@ -431,6 +431,61 @@ public class MypageService_imple_kth implements MypageService_kth {
     public Map<String, Object> getMyReviewCounts(long userseq) {
         return dao.getMyReviewCounts(userseq);
     }
+    
+    
+ // 기본 스크랩 폴더 생성
+    @Override
+    public int createDefaultScrapFolder(long userseq) {
+        return dao.createDefaultScrapFolder(userseq);
+    }
+
+    // 스크랩 폴더 목록 조회
+    @Override
+    public List<Map<String, Object>> getScrapFolders(long userseq) {
+        return dao.getScrapFolders(userseq);
+    }
+
+    // 스크랩 폴더 추가
+    @Override
+    public int createScrapFolder(Map<String, Object> paraMap) {
+        return dao.createScrapFolder(paraMap);
+    }
+
+    // 스크랩 폴더 삭제
+    @Override
+    public int deleteScrapFolder(Map<String, Object> paraMap) {
+        return dao.deleteScrapFolder(paraMap);
+    }
+
+    // 선택한 폴더 정보 조회
+    @Override
+    public Map<String, Object> getScrapFolder(Map<String, Object> paraMap) {
+        return dao.getScrapFolder(paraMap);
+    }
+
+    // 폴더 내 레시피 전체 개수
+    @Override
+    public int getScrapRecipeTotalCount(Map<String, Object> paraMap) {
+        return dao.getScrapRecipeTotalCount(paraMap);
+    }
+
+    // 폴더 내 레시피 목록 조회
+    @Override
+    public List<Map<String, Object>> getScrapRecipes(Map<String, Object> paraMap) {
+        return dao.getScrapRecipes(paraMap);
+    }
+
+    // 레시피 스크랩 추가
+    @Override
+    public int addScrapRecipe(Map<String, Object> paraMap) {
+        return dao.addScrapRecipe(paraMap);
+    }
+
+    // 레시피 스크랩 삭제
+    @Override
+    public int deleteScrapRecipe(Map<String, Object> paraMap) {
+        return dao.deleteScrapRecipe(paraMap);
+    }
 
 }
 

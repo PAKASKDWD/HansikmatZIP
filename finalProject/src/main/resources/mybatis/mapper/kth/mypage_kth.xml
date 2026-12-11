@@ -8,8 +8,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
 
 <!-- 회원의 기존 프로필 사진 정보 조회 -->
-
-
 <select id="getProfile"
 parameterType="long"
 resultType="com.spring.app.member.kth.domain.MemberDTO_kth">
@@ -24,6 +22,7 @@ FOR UPDATE
 
 
 </select>
+
 
 
 <!-- 프로필 사진 등록 및 변경 -->
@@ -370,5 +369,160 @@ WHERE fk_userseq = #{userseq}
     WHERE rv.fk_userseq = #{userseq}
        OR r.fk_userseq = #{userseq}
 </select>
+
+
+<!-- 기본 스크랩 폴더 생성 -->
+<insert id="createDefaultScrapFolder" parameterType="long">
+    INSERT INTO tbl_scrap_folder
+        (folderseq, fk_userseq, folder_name)
+    SELECT seq_folderseq.NEXTVAL,
+           #{userseq},
+           '보따리'
+    FROM dual
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM tbl_scrap_folder
+        WHERE fk_userseq = #{userseq}
+        AND folder_name = '보따리'
+    )
+</insert>
+
+
+<!-- 스크랩 폴더 목록 및 레시피 개수 -->
+<select id="getScrapFolders"
+        parameterType="long" resultType="map">
+    SELECT f.folderseq,
+           f.folder_name,
+           COUNT(s.fk_recipeseq) AS recipe_count
+    FROM tbl_scrap_folder f
+    LEFT JOIN tbl_scrap_recipe s
+        ON f.folderseq = s.fk_folderseq
+    WHERE f.fk_userseq = #{userseq}
+    GROUP BY f.folderseq, f.folder_name
+    ORDER BY CASE
+                 WHEN f.folder_name = '보따리' THEN 0
+                 ELSE 1
+             END,
+             f.folderseq ASC
+</select>
+
+<!-- 새 스크랩 폴더 추가 -->
+<insert id="createScrapFolder" parameterType="map">
+    INSERT INTO tbl_scrap_folder
+        (folderseq, fk_userseq, folder_name)
+    SELECT seq_folderseq.NEXTVAL,
+           #{userseq},
+           #{folderName}
+    FROM dual
+    WHERE #{folderName} != '보따리'
+    AND NOT EXISTS (
+        SELECT 1
+        FROM tbl_scrap_folder
+        WHERE fk_userseq = #{userseq}
+        AND folder_name = #{folderName}
+    )
+</insert>
+
+<!-- 스크랩 폴더 삭제 -->
+<delete id="deleteScrapFolder" parameterType="map">
+    DELETE FROM tbl_scrap_folder
+    WHERE folderseq = #{folderseq}
+    AND fk_userseq = #{userseq}
+    AND folder_name != '보따리'
+</delete>
+
+<!-- 선택한 스크랩 폴더 정보 조회 -->
+<select id="getScrapFolder"
+        parameterType="map" resultType="map">
+    SELECT folderseq,
+           folder_name
+    FROM tbl_scrap_folder
+    WHERE folderseq = #{folderseq}
+    AND fk_userseq = #{userseq}
+</select>
+
+
+<!-- 스크랩 레시피 전체 건수 -->
+<select id="getScrapRecipeTotalCount"
+        parameterType="map" resultType="int">
+    SELECT COUNT(*)
+    FROM tbl_scrap_recipe s
+    JOIN tbl_scrap_folder f
+        ON s.fk_folderseq = f.folderseq
+    WHERE f.folderseq = #{folderseq}
+    AND f.fk_userseq = #{userseq}
+</select>
+
+
+<!-- 스크랩 레시피 목록 -->
+<select id="getScrapRecipes"
+        parameterType="map" resultType="map">
+    SELECT *
+    FROM (
+        SELECT r.recipeseq,
+               r.r_subject,
+               r.r_imgname,
+               r.r_views,
+               (
+                   SELECT COUNT(*)
+                   FROM tbl_recipe_comment c
+                   WHERE c.fk_recipeseq = r.recipeseq
+               ) AS comment_count,
+               (
+                   SELECT COUNT(*)
+                   FROM tbl_scrap_recipe sr
+                   WHERE sr.fk_recipeseq = r.recipeseq
+               ) AS scrap_count,
+               ROW_NUMBER() OVER (
+                   ORDER BY r.r_writedate DESC,
+                            r.recipeseq DESC
+               ) AS rno
+        FROM tbl_scrap_recipe s
+        JOIN tbl_scrap_folder f
+            ON s.fk_folderseq = f.folderseq
+        JOIN tbl_recipe r
+            ON s.fk_recipeseq = r.recipeseq
+        WHERE f.folderseq = #{folderseq}
+        AND f.fk_userseq = #{userseq}
+    ) v
+    WHERE v.rno BETWEEN #{startRno} AND #{endRno}
+    ORDER BY v.rno
+</select>
+
+
+
+<!-- 스크랩에 레시피 추가 -->
+<insert id="addScrapRecipe" parameterType="map">
+    INSERT INTO tbl_scrap_recipe
+        (fk_recipeseq, fk_folderseq)
+    SELECT r.recipeseq, f.folderseq
+    FROM tbl_recipe r
+    CROSS JOIN tbl_scrap_folder f
+    WHERE r.recipeseq = #{recipeseq}
+    AND f.folderseq = #{folderseq}
+    AND f.fk_userseq = #{userseq}
+    AND r.view_check = '공개'
+    AND NOT EXISTS (
+        SELECT 1
+        FROM tbl_scrap_recipe s
+        WHERE s.fk_recipeseq = #{recipeseq}
+        AND s.fk_folderseq = #{folderseq}
+    )
+</insert>
+
+
+<!-- 스크랩에서 레시피 삭제 -->
+<delete id="deleteScrapRecipe" parameterType="map">
+    DELETE FROM tbl_scrap_recipe
+    WHERE fk_recipeseq = #{recipeseq}
+    AND fk_folderseq = #{folderseq}
+    AND EXISTS (
+        SELECT 1
+        FROM tbl_scrap_folder f
+        WHERE f.folderseq = #{folderseq}
+        AND f.fk_userseq = #{userseq}
+    )
+</delete>
+
 
 </mapper>
