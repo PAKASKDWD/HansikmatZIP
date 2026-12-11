@@ -1,0 +1,474 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- ==== 루트 엘리먼트 & 네임스페이스 설정(프로젝트 전체내에서 유일해야 한다.) ==== -->
+<mapper namespace="com.spring.app.recipe.kimkc.model.RecipesDAO">
+
+	<!-- 팔로우 하기 -->
+	<insert id="followUser" >
+		INSERT INTO tbl_follow(follower_userseq, following_userseq, follow_date) 
+		VALUES(#{followerUserseq}, #{followingUserseq}, SYSDATE)  
+	</insert>
+
+	<!-- 언팔로우 하기 -->
+	<delete id="unfollowUser">
+		DELETE FROM tbl_follow
+		WHERE follower_userseq = #{followerUserseq} AND following_userseq = ${followingUserseq}
+	</delete>
+
+
+	<!-- 멤버십 활성화 여부 갖고오기 -->
+	<select id="isMembershipActive" parameterType="Long" resultType="int">
+		SELECT COUNT(*)
+		FROM tbl_membership
+		WHERE
+			fk_userseq = #{userseq} AND
+			mbr_status = 1 AND
+			next_paydate >= SYSDATE
+	</select>
+
+	<!-- 작성자 팔로우 여부 구하기 -->
+	<select id="getIsFollowing" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		FROM tbl_follow
+		WHERE follower_userseq = ${userseq}
+		AND following_userseq = ${writer}
+	</select>
+
+
+	<!-- 조회수 증가 시키기 -->
+	<update id="increaseViewCount" parameterType="String">
+		UPDATE tbl_recipe
+		SET r_views = r_views + 1
+		WHERE recipeseq = TO_NUMBER(#{recipeseq})
+	</update>
+
+
+	<!-- 리뷰 평점 구하기 -->
+	<select id="getAvgRating" parameterType="String" resultType="Double">
+		SELECT 
+			ROUND( AVG(review_rating), 1 )
+		FROM tbl_recipe_review
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+
+	<!-- 레시피 완성사진 갖고오기 -->
+	<select id="getFinishedImgList" parameterType="String" resultType="kkc_FinishedImageDTO">
+		SELECT
+			finished_imageseq, fk_recipeseq, rcp_original_file_name, rcp_stored_file_name
+		FROM tbl_finished_image
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		ORDER BY finished_imageseq ASC
+	</select>
+	
+	
+	<!-- 레시피 요리순서 갖고오기 -->
+	<select id="getCookOrderList" parameterType="String" resultType="kkc_CookOrderDTO">
+		SELECT
+			cook_orderseq, fk_recipeseq, cook_order_step, cook_description
+			, cook_original_filename, cook_stored_filename, order_tip, timer
+		FROM tbl_cook_order
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		ORDER BY cook_order_step ASC
+	</select>
+
+
+
+	<!--========  재료 묶음 및 재료 갖고오기 ==========-->
+	<resultMap id="kkc_IngredientBundleMap" type="kkc_IngredientBundleDTO">
+    <!-- 부모 매핑 (<id>로 지정해야 중복 묶음이 하나로 합쳐짐) -->
+	   	<id property="ingredient_bundleseq" column="ingredient_bundleseq"/>
+	    <result property="fk_recipeseq" column="fk_recipeseq"/>
+	    <result property="ingredient_bundle_name" column="ingredient_bundle_name"/>
+	    <result property="ingredient_bundle_order" column="ingredient_bundle_order"/>
+    
+	    <!-- 자식 컬렉션 매핑 -->
+	    <collection property="ingredientList" ofType="kkc_IngredientDTO">
+	        <id property="ingredientseq" column="ingredientseq"/>
+	        <result property="fk_ingredient_bundleseq" column="fk_ingredient_bundleseq"/>
+	        <result property="ingredient_name" column="ingredient_name"/>
+	        <result property="unit" column="unit"/>
+	        <result property="quantity" column="quantity"/>
+	        <result property="calorie" column="calorie"/>
+	        <result property="ingredient_order" column="ingredient_order"/>
+	        <result property="ing_note" column="ing_note"/>
+	    </collection>
+	</resultMap>
+
+	<select id="getIngredientBundleList" parameterType="String" resultMap="kkc_IngredientBundleMap">
+	    SELECT 
+	        b.ingredient_bundleseq,
+	        b.fk_recipeseq,
+	        b.ingredient_bundle_name,
+	        b.ingredient_bundle_order,
+	        i.ingredientseq,
+	        i.fk_ingredient_bundleseq,
+	        i.ingredient_name,
+	        i.unit,
+	        i.quantity,
+	        i.calorie,
+	        i.ingredient_order,
+	        i.ing_note
+	    FROM tbl_ingredient_bundle b
+	    LEFT JOIN tbl_ingredient i 
+	        ON b.ingredient_bundleseq = i.fk_ingredient_bundleseq
+	    WHERE b.fk_recipeseq = TO_NUMBER(#{recipeseq})
+	    ORDER BY b.ingredient_bundle_order ASC, i.ingredient_order ASC
+	</select>
+
+
+
+	<!-- 레시피 태그 목록 갖고오기 -->
+	<select id="getTagList" parameterType="String" resultType="kkc_RecipeTagDTO">
+		SELECT
+			tag_name, fk_recipeseq
+		FROM tbl_recipe_tag
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	
+	
+	<!-- 레시피 댓글 목록 갖고오기 -->
+	<select id="getCommentList" parameterType="HashMap" resultType="kkc_RecipeCommentDTO">
+		WITH paged_root AS (
+		        SELECT commentseq
+		        FROM tbl_recipe_comment
+		        WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		          AND parent_commentseq IS NULL
+		        ORDER BY comment_created_at ASC
+		        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+	    )
+	    SELECT 
+	        LEVEL AS depth, 
+	        A.commentseq,
+	        A.fk_recipeseq,
+	        A.fk_userseq,
+	        A.parent_commentseq,
+	        A.comment_content,
+	        A.comment_created_at,
+	        B.nickname,
+	        B.profile_sysfilename
+	    FROM tbl_recipe_comment A
+	    JOIN tbl_user B ON A.fk_userseq = B.userseq
+	    WHERE A.fk_recipeseq = TO_NUMBER(#{recipeseq})
+	    START WITH A.commentseq IN (SELECT commentseq FROM paged_root)
+	    CONNECT BY PRIOR A.commentseq = A.parent_commentseq
+	    ORDER SIBLINGS BY A.comment_created_at ASC
+	</select>
+	
+	
+	<!-- 레시피 리뷰 목록 갖고오기 -->
+	<select id="getReviewList" parameterType="HashMap" resultType="kkc_RecipeReviewDTO">
+		SELECT
+	        A.reviewseq, A.fk_recipeseq, A.fk_userseq, A.review_rating,
+	        A.review_content, A.review_origin_file_name, A.review_file_name, 
+	        A.review_reply_content, A.review_reply_created_at, A.review_created_at,
+	        B.nickname, B.profile_sysfilename
+	    FROM tbl_recipe_review A
+	    JOIN tbl_user B ON A.fk_userseq = B.userseq
+	    WHERE A.fk_recipeseq = TO_NUMBER(#{recipeseq})
+	    ORDER BY A.reviewseq DESC
+	    OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+	</select>
+	
+	<!-- 댓글 총 개수 구하기 -->
+	<select id="getAllCommentCount" parameterType="String">
+		SELECT COUNT(*)
+		FROM tbl_recipe_comment
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	
+	<!-- 최상위 댓글 개수 구하기 -->
+	<select id="getRootCommentTotalCount" parameterType="String">
+		SELECt COUNT(*)
+		FROM tbl_recipe_comment
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		AND parent_commentseq IS NULL
+	</select>
+	
+	<!-- 리뷰 총 개수 구하기 -->
+	<select id="getReviewTotalCount" parameterType="String">
+		SELECT COUNT(*)
+		FROM tbl_recipe_review
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	
+	
+	
+	
+	
+	
+	
+	<!-- 레시피 스크랩 수 갖고오기 -->
+	<select id="getScrapCount" parameterType="String" resultType="Long">
+		SELECT COUNT(*)
+		FROM tbl_scrap_recipe
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	
+	
+	
+	<!-- 레시피 노트 가져오기 -->
+	<select id="getNoteContent" parameterType="HashMap" resultType="String">
+		SELECT n_comment
+		FROM tbl_note
+		WHERE
+			fk_userseq = TO_NUMBER(#{userseq})
+		AND
+			fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	
+	
+	
+	<!-- 기존에 작성된 노트가 있는지 검사 -->
+	<select id="isNoteWrited" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		FROM tbl_note
+		WHERE fk_userseq = TO_NUMBER(#{userseq})
+		AND fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	
+	<!-- 레시피 노트 새로작성하기 -->
+	<insert id="writeNote" parameterType="HashMap">
+		INSERT INTO tbl_note(fk_userseq, fk_recipeseq, n_comment, n_writedate)
+		VALUES(TO_NUMBER(#{userseq}), TO_NUMBER(#{recipeseq}), #{content}, SYSDATE)
+	</insert>
+	
+	<!-- 기존 레시피 노트 수정하기 -->
+	<update id="updateNote" parameterType="HashMap">
+		UPDATE tbl_note 
+		SET n_comment = #{content}, n_writedate = SYSDATE
+		WHERE fk_userseq = TO_NUMBER(#{userseq})
+		AND fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</update>
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	<!-- 1. 일반 댓글 & 답글 등록 (parent_commentseq가 null이면 일반 댓글, 값이 있으면 답글) -->
+	<insert id="insertRecipeComment" parameterType="kkc_RecipeCommentDTO">
+	    INSERT INTO tbl_recipe_comment (
+	        commentseq,
+	        fk_recipeseq,
+	        fk_userseq,
+	        parent_commentseq,
+	        comment_content,
+	        comment_created_at
+	    ) VALUES (
+	        seq_commentseq.NEXTVAL,
+	        #{fk_recipeseq},
+	        #{fk_userseq},
+	        #{parent_commentseq, jdbcType=NUMERIC},
+	        #{comment_content},
+	        SYSDATE
+	    )
+	</insert>
+	
+	<!-- 2. 댓글/답글 수정 (본인 확인 포함) -->
+	<update id="updateRecipeComment" parameterType="kkc_RecipeCommentDTO">
+	    UPDATE tbl_recipe_comment
+	       SET comment_content = #{comment_content}
+	     WHERE commentseq = #{commentseq}
+	       AND fk_userseq = #{fk_userseq}
+	</update>
+	
+	<!-- 3. 댓글/답글 삭제 (본인 확인 포함, 하위 답글은 ON DELETE CASCADE로 자동 삭제) -->
+	<delete id="deleteRecipeComment" parameterType="HashMap">
+	    DELETE FROM tbl_recipe_comment
+	     WHERE commentseq = #{commentseq}
+	       AND fk_userseq = #{fk_userseq}
+	</delete>
+	
+	
+	
+	
+	
+	
+		
+	
+	
+	<!-- 내 스크랩 폴더 목록 조회하기 -->
+	<select id="getScrapFolderList" parameterType="HashMap" resultType="kkc_ScrapFolderDTO">
+		SELECT 
+	        A.folderseq ,
+	        A.folder_name ,
+	        (SELECT COUNT(*) FROM tbl_scrap_recipe WHERE fk_folderseq = A.folderseq) AS "recipecount",
+	        CASE WHEN B.fk_recipeseq IS NOT NULL THEN 1 ELSE 0 END AS "isscrapped"
+	    	FROM tbl_scrap_folder A
+	    	LEFT JOIN tbl_scrap_recipe B
+	           	ON A.folderseq = B.fk_folderseq
+	          	AND B.fk_recipeseq = TO_NUMBER(#{recipeseq})
+    	WHERE A.fk_userseq = TO_NUMBER(#{userseq})
+    	ORDER BY A.folderseq ASC
+	</select>
+	
+	
+	<!-- 해당 폴더에 이미 현재 레시피가 담겨있는지 검사 -->
+	<select id="getIsScrapped" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*) FROM tbl_scrap_recipe 
+		WHERE fk_folderseq = TO_NUMBER(#{folderseq}) AND fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	<!-- 폴더에 레시피 삭제하기 -->
+	<delete id="deleteFromFolder" parameterType="HashMap">
+		DELETE FROM tbl_scrap_recipe
+	    WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	    AND fk_folderseq = TO_NUMBER(#{folderseq})
+	</delete>
+	<!-- 폴더에 레시피 추가하기 -->
+	<insert id="insertIntoFolder" parameterType="HashMap">
+		INSERT INTO tbl_scrap_recipe (fk_recipeseq, fk_folderseq)
+    	VALUES ( TO_NUMBER(#{recipeseq}), TO_NUMBER(#{folderseq}) )
+	</insert>
+	
+	
+	<!-- 스크랩 폴더 생성하기 -->
+	<insert id="createFolder" parameterType="HashMap">
+		INSERT INTO tbl_scrap_folder(folderseq, fk_userseq, folder_name)
+		values(seq_folderseq.NEXTVAL, TO_NUMBER(#{userseq}), #{folderName})
+	</insert>
+	
+	
+	
+	
+	
+	
+	<!-- 이미 리뷰를 작성했는지 검사 -->
+	<select id="hasWrittenReview" resultType="int">
+		SELECT COUNT(*)
+		FROM tbl_recipe_review
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+		AND fk_userseq = #{userseq}
+	</select>	
+	
+	
+	<!-- 리뷰 등록하기 -->
+	<insert id="addReview" parameterType="kkc_RecipeReviewDTO">
+		INSERT INTO tbl_recipe_review
+			(reviewseq, fk_recipeseq, fk_userseq, review_rating, review_content,
+			review_origin_file_name, review_file_name, 
+			review_reply_content, review_reply_created_at, review_created_at)
+		VALUES
+			(seq_reviewseq.NEXTVAL, #{fk_recipeseq}, #{fk_userseq}, #{review_rating}, #{review_content},
+			#{review_origin_file_name, jdbcType=VARCHAR}, #{review_file_name, jdbcType=VARCHAR},
+			null, null, SYSDATE)
+	</insert>
+	
+	
+	<!-- 리뷰 답글 작성하기 -->
+	<update id="addReviewReply" parameterType="HashMap"> 
+		UPDATE tbl_recipe_review
+		SET
+			review_reply_content = #{review_reply_content},
+			review_reply_created_at = SYSDATE
+		WHERE
+			reviewseq = TO_NUMBER(#{reviewseq})
+	</update>
+	
+	
+	<!-- 기존 리뷰 조회하기 -->
+	<select id="getReviewBySeq" parameterType="Long" resultType="kkc_RecipeReviewDTO">
+		SELECT
+			reviewseq, fk_recipeseq, fk_userseq, review_rating, review_content,
+			review_origin_file_name, review_file_name, 
+			review_reply_content, review_reply_created_at, review_created_at
+		FROM tbl_recipe_review
+		WHERE
+			reviewseq = #{reviewseq}
+	</select>
+	
+	
+	<!-- 리뷰 수정하기 -->
+	<update id="editReview" parameterType="kkc_RecipeReviewDTO">
+		UPDATE tbl_recipe_review
+       	SET review_rating = #{review_rating},
+           	review_content = #{review_content}
+           	<!-- 1. 새 이미지가 올라왔을 때만 새 파일명으로 변경 -->
+           	<if test="review_file_name != null and review_file_name != ''">
+               	, review_origin_file_name = #{review_origin_file_name}
+               	, review_file_name = #{review_file_name}
+           	</if>
+           	<!-- 2. 기존 이미지를 X 버튼으로 삭제했을 때만 NULL로 변경 -->
+           	<if test="review_file_name == null and deleteImage == true">
+               	, review_origin_file_name = NULL
+               	, review_file_name = NULL
+           	</if>
+			, review_created_at = SYSDATE
+		WHERE
+			reviewseq = #{reviewseq}
+	</update>
+	
+	
+	<!-- 리뷰 삭제하기 -->
+	<delete id="deleteReview" parameterType="String">
+		DELETE FROM tbl_recipe_review
+		WHERE reviewseq = TO_NUMBER(#{reviewseq})
+	</delete>
+	
+
+
+	<!-- 리뷰 긍정 비율 구하기 -->
+	<select id="getReviewPositiveRate" parameterType="Long" resultType="double">
+		SELECT
+		NVL(ROUND(COUNT(CASE WHEN review_rating >= 4 THEN 1 END) / NULLIF(COUNT(*), 0) * 100, 1), 0) AS positiveRate
+		FROM tbl_recipe_review
+		WHERE fk_recipeseq = #{fk_recipeseq}
+	</select>
+	
+	
+	<!-- 최근 리뷰 30개 정보 갖고오기(리뷰 요약) -->
+	<select id="getRecentReviewsForAi" parameterType="Long" resultType="kkc_RecipeReviewDTO">
+		SELECT
+			review_rating, review_content
+		FROM
+			tbl_recipe_review
+		WHERE
+			fk_recipeseq = #{recipeseq}
+	</select>
+	
+	
+	<!-- 리뷰 요약 저장하기 -->
+	<insert id="updateAiReviewSummary" parameterType="HashMap">
+		MERGE INTO tbl_recipe_ai_summary target
+    	USING DUAL
+       	ON (target.fk_recipeseq = #{recipeseq})
+     	WHEN MATCHED THEN
+         	UPDATE SET 
+         		target.ai_review        = #{summary},
+                target.ai_positive_rate = #{positiveRate},
+             	target.ai_review_count  = #{totalCount},
+                target.ai_updated_at    = SYSDATE
+     	WHEN NOT MATCHED THEN
+          	INSERT (fk_recipeseq, ai_review, ai_positive_rate, ai_review_count, ai_updated_at)
+          	VALUES (#{recipeseq}, #{summary}, #{positiveRate}, #{totalCount}, SYSDATE)
+	</insert>
+	
+	
+	<!-- 리뷰 요약 가져오기 -->
+	<select id="getReviewSummary" parameterType="String" resultType="kkc_AiReviewSummaryDTO">
+		SELECT
+			fk_recipeseq, ai_review, ai_positive_rate, ai_review_count, ai_updated_at
+		FROM tbl_recipe_ai_summary
+		WHERE fk_recipeseq = TO_NUMBER(#{recipeseq})
+	</select>
+	
+	
+	
+	
+	<!-- 리뷰 요약 삭제하기 -->
+	<delete id="deleteReviewSummary" parameterType="long">
+		DELETE FROM tbl_recipe_ai_summary
+		WHERE fk_recipeseq = #{fk_recipeseq}
+	</delete>
+	
+	
+	
+</mapper>
+

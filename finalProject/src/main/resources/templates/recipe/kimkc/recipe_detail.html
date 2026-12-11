@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div.container})}" 
+      lang="ko" 
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+<meta charset="UTF-8">
+<title>한식맛ZIP</title>
+
+<!--/* Bootstrap Icons & 커스텀 css */-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" type="text/css" th:href="@{/css/kimkc/recipe/recipe_detail.css}"> 
+
+<style type="text/css">
+    
+</style>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+	
+	const ctxPath = /*[[@{/}]]*/ '/';
+    const recipeseq = /*[[${recipe.recipeseq}]]*/ '';
+    const recipeWriterSeq = /*[[${recipe.fk_userseq}]]*/ null;
+    const recipeWriterProfileImg = /*[[${recipe.profile_sysfilename}]]*/ null;
+    const initReviewTotalPage = /*[[${reviewTotalPage}]]*/ 1;
+    
+	// csrf
+    const csrftoken = $("meta[name='_csrf']").attr("content");
+    const header = $("meta[name='_csrf_header']").attr("content");
+
+	// 로그인 회원번호 (비로그인 시 null)
+	let loginUserSeq = /*[[${#authentication.principal != 'anonymousUser' ? #authentication.principal.userseq : null}]]*/ null;
+	
+	let jwt = null;
+
+    // 페이징 상태 변수
+    let currentReviewPage = 1;
+    let currentCommentPage = 1;
+    let commentTotalPage = 1;
+    let isCommentLoaded = false;
+	
+	function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g, '&amp;')
+                          .replace(/</g, '&lt;')
+                          .replace(/>/g, '&gt;')
+                          .replace(/"/g, '&quot;');
+    } 
+
+	// =======================================================================================================================================
+	// 공용 pageBar 출력용 메소드 
+	// =======================================================================================================================================
+	function renderPagination($targetUl, currentPage, totalPage, callbackFnName) {
+	    $targetUl.empty();
+	    if (!totalPage || totalPage <= 1) return;
+	
+	    const blockSize = 5;
+	    const startPage = Math.floor((currentPage - 1) / blockSize) * blockSize + 1;
+	    const endPage = Math.min(startPage + blockSize - 1, totalPage);
+	    const showNavBtns = totalPage > blockSize; // 6페이지 이상일 때만 화살표 버튼 노출
+	
+	    let html = '';
+	
+	    // 처음(<<) | 이전(<) : 전체 페이지가 blockSize(5) 초과일 때만 렌더링
+	    if (showNavBtns) {
+	        const isFirstPage = currentPage <= 1;
+	        html += `<li class="page-item ${isFirstPage ? 'disabled' : ''}">
+	                    <a class="page-link ${isFirstPage ? 'text-muted' : 'text-dark'}" href="javascript:void(0);"
+	                       ${isFirstPage ? 'tabindex="-1" aria-disabled="true"' : `onclick="${callbackFnName}(1)"`} title="처음">&laquo;</a>
+	                 </li>`;
+	
+	        const prevTarget = currentPage - 1;
+	        html += `<li class="page-item ${isFirstPage ? 'disabled' : ''}">
+	                    <a class="page-link ${isFirstPage ? 'text-muted' : 'text-dark'}" href="javascript:void(0);"
+	                       ${isFirstPage ? 'tabindex="-1" aria-disabled="true"' : `onclick="${callbackFnName}(${prevTarget})"`} title="이전">&lt;</a>
+	                 </li>`;
+	    }
+	
+	    // 페이지 번호
+	    for (let p = startPage; p <= endPage; p++) {
+	        if (p === currentPage) {
+	            html += `<li class="page-item active">
+	                        <a class="page-link bg-dark border-dark" href="javascript:void(0);">${p}</a>
+	                     </li>`;
+	        } else {
+	            html += `<li class="page-item">
+	                        <a class="page-link text-dark" href="javascript:void(0);" onclick="${callbackFnName}(${p})">${p}</a>
+	                     </li>`;
+	        }
+	    }
+	
+	    // 다음(>) | 마지막(>>) : 전체 페이지가 blockSize(5) 초과일 때만 렌더링
+	    if (showNavBtns) {
+	        const isLastPage = currentPage >= totalPage;
+	        const nextTarget = currentPage + 1;
+	        html += `<li class="page-item ${isLastPage ? 'disabled' : ''}">
+	                    <a class="page-link ${isLastPage ? 'text-muted' : 'text-dark'}" href="javascript:void(0);"
+	                       ${isLastPage ? 'tabindex="-1" aria-disabled="true"' : `onclick="${callbackFnName}(${nextTarget})"`} title="다음">&gt;</a>
+	                 </li>`;
+	
+	        html += `<li class="page-item ${isLastPage ? 'disabled' : ''}">
+	                    <a class="page-link ${isLastPage ? 'text-muted' : 'text-dark'}" href="javascript:void(0);"
+	                       ${isLastPage ? 'tabindex="-1" aria-disabled="true"' : `onclick="${callbackFnName}(${totalPage})"`} title="마지막">&raquo;</a>
+	                 </li>`;
+	    }
+	
+	    $targetUl.html(html);
+	}
+
+    // =========================================================================
+    // 리뷰 목록 Ajax 조회 & 렌더링
+    // =========================================================================
+    function loadReviewList(page = 1) {
+        currentReviewPage = page;
+        $.ajax({
+            url: ctxPath + 'kimkc/recipe/reviews',
+            type: 'GET',
+            data: { recipeseq: recipeseq, page: page },
+            dataType: 'json',
+            success: function(res) {
+                renderReviewList(res.list);
+                renderPagination($('#reviewPagination'), res.currentPage, res.totalPage, 'loadReviewList');
+                $('#review-tab span').text(res.totalCount);
+             	
+                // 리뷰 개수에 따라 상단 평균 평점 영역 노출/숨김 제어
+                if (!res.totalCount || res.totalCount === 0) {
+                    $('#avgRatingSection').addClass('d-none');
+                } else {
+                    $('#avgRatingSection').removeClass('d-none');
+                    if (res.avgRating !== undefined) {
+                        $('#avgRatingText').text(res.avgRating);
+                    }
+                }
+            },
+            error: function(xhr) {
+                console.error("리뷰 목록 조회 실패:", xhr.status);
+            }
+        });
+    }
+
+    function renderReviewList(list) {
+        const $container = $('#reviewListContainer');
+        $container.empty();
+
+        if (!list || list.length === 0) {
+            $container.html('<div class="text-center text-muted py-4">등록된 리뷰가 없습니다.</div>');
+            return;
+        }
+
+        const currentUser = loginUserSeq ? Number(loginUserSeq) : null;
+        const recipeWriter = recipeWriterSeq ? Number(recipeWriterSeq) : null;
+        let html = '';
+
+        $.each(list, function(idx, rev) {
+            const hasProfile = rev.profile_sysfilename && rev.profile_sysfilename !== 'null';
+            const profileHtml = hasProfile
+                ? `<img src="${ctxPath}profileimage/${rev.profile_sysfilename}"
+                        onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                        alt="리뷰 작성자 프로필" class="rounded-circle border"
+                        style="width: 48px; height: 48px; object-fit: cover;">
+                   <div class="avatar-fallback avatar-fallback-sm d-none"><i class="bi bi-person-fill"></i></div>`
+                : `<div class="avatar-fallback avatar-fallback-sm"><i class="bi bi-person-fill"></i></div>`;
+
+            const hasReply = rev.review_reply_content && rev.review_reply_content.trim() !== '';
+            const revWriter = Number(rev.fk_userseq);
+
+            // 권한별 버튼 조립
+            let actionBtnsHtml = '';
+            if (currentUser) {
+                if (currentUser === revWriter) {
+                    const imgPath = rev.review_file_name ? `${ctxPath}reviewimage/${rev.review_file_name}` : '';
+                    actionBtnsHtml = `
+                        <button type="button" class="btn btn-link btn-sm text-muted text-decoration-none p-0 btn-review-edit"
+                                data-review-seq="${rev.reviewseq}"
+                                data-rating="${rev.review_rating}"
+                                data-content="${escapeHtml(rev.review_content)}"
+                                data-img="${imgPath}">수정</button>
+                        <span class="text-muted mx-1">|</span>
+                        <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0 btn-review-delete"
+                                data-review-seq="${rev.reviewseq}">삭제</button>
+                    `;
+                } else if (currentUser === recipeWriter && !hasReply) {
+                    actionBtnsHtml = `
+                        <button type="button" class="btn btn-link btn-sm text-primary text-decoration-none p-0 btn-review-reply-open"
+                                data-review-seq="${rev.reviewseq}">답글</button>
+                    `;
+                }
+            }
+
+            // 별점
+            let starsHtml = '';
+            for (let i = 1; i <= 5; i++) {
+                starsHtml += `<i class="bi ${i <= rev.review_rating ? 'bi-star-fill' : 'bi-star'}"></i>`;
+            }
+
+            // 첨부 사진
+            const reviewImgHtml = rev.review_file_name
+                ? `<img src="${ctxPath}reviewimage/${rev.review_file_name}"
+                        class="rounded border zoomable-img flex-shrink-0"
+                        style="width: 76px; height: 76px; object-fit: cover;">`
+                : '';
+
+            // 작성자 답글
+            let replyHtml = '';
+            if (hasReply) {
+                const hasWriterImg = recipeWriterProfileImg && recipeWriterProfileImg !== 'null';
+                const writerProfileHtml = hasWriterImg
+                    ? `<img src="${ctxPath}profileimage/${recipeWriterProfileImg}"
+                            onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                            alt="작성자 프로필" class="rounded-circle border"
+                            style="width: 40px; height: 40px; object-fit: cover;">
+                       <div class="avatar-fallback avatar-fallback-xs d-none"><i class="bi bi-person-fill"></i></div>`
+                    : `<div class="avatar-fallback avatar-fallback-xs"><i class="bi bi-person-fill"></i></div>`;
+
+                replyHtml = `
+                    <div class="d-flex gap-2 mt-3 ms-5 p-3 bg-light rounded">
+                        <i class="bi bi-arrow-return-right text-muted fs-5 me-1"></i>
+                        ${writerProfileHtml}
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge bg-dark">작성자</span>
+                                <span class="text-muted" style="font-size: 0.75rem;">${rev.review_reply_created_at}</span>
+                            </div>
+                            <p class="mb-0 small text-secondary">${escapeHtml(rev.review_reply_content)}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            html += `
+                <div class="border-bottom pb-3">
+                    <div class="d-flex justify-content-between gap-3">
+                        <div class="d-flex gap-3">
+                            <a href="javascript:void(0);" class="text-decoration-none">${profileHtml}</a>
+                            <div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="fw-bold text-dark small">${escapeHtml(rev.nickname)}</span>
+                                    <span class="text-muted" style="font-size: 0.75rem;">${rev.review_created_at}</span>
+                                    <span class="ms-1 small">${actionBtnsHtml}</span>
+                                </div>
+                                <p class="mb-1 small">${escapeHtml(rev.review_content)}</p>
+                                <div class="text-warning small">${starsHtml}</div>
+                            </div>
+                        </div>
+                        ${reviewImgHtml}
+                    </div>
+                    ${replyHtml}
+                </div>
+            `;
+        });
+
+        $container.html(html);
+    }
+
+    // =========================================================================
+    // 댓글 목록 Ajax 조회 & 렌더링
+    // =========================================================================
+    function loadCommentList(page = 1) {
+        currentCommentPage = page;
+        $.ajax({ 
+            url: ctxPath + 'kimkc/recipe/comments',
+            type: 'GET',
+            data: { recipeseq: recipeseq, page: page },
+            dataType: 'json',
+            success: function(res) {
+                isCommentLoaded = true;
+                commentTotalPage = res.totalPage || 1;
+                renderCommentList(res.list);
+                renderPagination($('#commentPagination'), res.currentPage, res.totalPage, 'loadCommentList');
+
+                // 탭 카운트 및 상단 카운트 동시 갱신
+                $('#comment-tab span').text(res.totalCount);
+                $('a[href="#reviewCommentSection"] .text-muted').text(res.totalCount);
+            },
+            error: function(xhr) {
+                console.error("댓글 목록 조회 실패:", xhr.status);
+            }
+        });
+    }
+
+    function renderCommentList(list) {
+        const $container = $('#commentListContainer');
+        $container.empty();
+    
+        if (!list || list.length === 0) {
+            $container.html('<div class="text-center text-muted py-4">등록된 댓글이 없습니다.</div>');
+            return;
+        }
+    
+        let html = '';
+        $.each(list, function(idx, cmt) {
+            const indentPx = cmt.depth > 1 ? Math.min(cmt.depth - 1, 4) * 36 : 0;
+            const hasProfile = cmt.profile_sysfilename && cmt.profile_sysfilename !== 'null';
+    
+            const profileHtml = hasProfile
+                ? `<img src="${ctxPath}profileimage/${cmt.profile_sysfilename}"
+                        onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                        class="rounded-circle border flex-shrink-0"
+                        style="width: 48px; height: 48px; object-fit: cover;">
+                   <div class="avatar-fallback avatar-fallback-sm d-none"><i class="bi bi-person-fill"></i></div>`
+                : `<div class="avatar-fallback avatar-fallback-sm"><i class="bi bi-person-fill"></i></div>`;
+    
+            let actionBtnsHtml = '';
+            if (loginUserSeq) {
+                const isMyComment = Number(loginUserSeq) === Number(cmt.fk_userseq);
+    
+                actionBtnsHtml = `
+                    <button type="button" class="btn btn-link btn-sm text-muted text-decoration-none p-0 btn-reply-open"
+                            data-parent-seq="${cmt.commentseq}" data-nickname="${escapeHtml(cmt.nickname)}">
+                        답글
+                    </button>
+                `;
+    
+                if (isMyComment) {
+                    actionBtnsHtml += `
+                        <span class="text-muted mx-1 small">|</span>
+                        <button type="button" class="btn btn-link btn-sm text-muted text-decoration-none p-0 btn-comment-edit"
+                                data-comment-seq="${cmt.commentseq}">
+                            수정
+                        </button>
+                        <span class="text-muted mx-1 small">|</span>
+                        <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0 btn-comment-delete"
+                                data-comment-seq="${cmt.commentseq}">
+                            삭제
+                        </button>
+                    `;
+                }
+            }
+    
+            html += `
+                <div class="d-flex gap-3 border-bottom pb-3" style="margin-left: ${indentPx}px;">
+                    ${cmt.depth > 1 ? '<i class="bi bi-arrow-return-right text-muted fs-5 mt-1"></i>' : ''}
+                    <a href="javascript:void(0);" class="text-decoration-none">
+                        ${profileHtml}
+                    </a>
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="fw-bold small">${escapeHtml(cmt.nickname)}</span>
+                            <span class="text-muted" style="font-size: 0.75rem;">${cmt.comment_created_at}</span>
+                            <div class="ms-1">${actionBtnsHtml}</div>
+                        </div>
+                        <p class="mb-0 small text-dark comment-content-text" style="white-space: pre-line;">${escapeHtml(cmt.comment_content)}</p>
+                        <div class="reply-form-slot mt-2"></div>
+                    </div>
+                </div>
+            `;
+        });
+    
+        $container.html(html);
+    }
+
+	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	
+	
+	
+	
+	
+	
+	
+    $(function(){
+    	
+    	jwt = func_getJwt();
+    	
+    	// 세션이 만료되어 null이라면 localStorage의 jwt 객체에서 userseq 직접 추출
+    	if (!loginUserSeq) {
+        	if (jwt && jwt.accessToken && jwt.userseq) {
+            	loginUserSeq = jwt.userseq;
+       		}
+    	}
+
+        // 초기 리뷰 1페이지 페이지네이션 바 렌더링
+        renderPagination($('#reviewPagination'), 1, initReviewTotalPage, 'loadReviewList');
+
+        
+        // =========================================================================================================================================
+
+        
+        // 조리 순서 타이머 기능 (재생/일시정지/초기화/종료 모달)
+        $('.timer-box').each(function() {
+            const $box = $(this);
+            const defaultSec = parseInt($box.data('default-sec'), 10);
+            const stepNum = $box.data('step-num');
+            let remainSec = defaultSec;
+            let intervalId = null;
+
+            const formatTime = (sec) => {
+                const m = String(Math.floor(sec / 60)).padStart(2, '0');
+                const s = String(sec % 60).padStart(2, '0');
+                return `${m} : ${s}`;
+            };
+
+            $box.find('.timer-display').text(formatTime(remainSec));
+
+            $box.find('.btn-timer-toggle').on('click', function() {
+                const $icon = $(this).find('i');
+                if (intervalId) {
+                    clearInterval(intervalId);
+                    intervalId = null;
+                    $icon.removeClass('bi-pause-fill').addClass('bi-play-fill');
+                } else {
+                    $icon.removeClass('bi-play-fill').addClass('bi-pause-fill');
+                    intervalId = setInterval(() => {
+                        remainSec--;
+                        $box.find('.timer-display').text(formatTime(remainSec));
+                        if (remainSec <= 0) {
+                            clearInterval(intervalId);
+                            intervalId = null;
+                            $icon.removeClass('bi-pause-fill').addClass('bi-play-fill');
+                            $('#timerEndMessage').text(`${stepNum}단계 조리 타이머가 종료되었습니다!`);
+                            new bootstrap.Modal('#timerEndModal').show();
+                        }
+                    }, 1000);
+                }
+            });
+
+            $box.find('.btn-timer-reset').on('click', function() {
+                clearInterval(intervalId);
+                intervalId = null;
+                remainSec = defaultSec;
+                $box.find('.timer-display').text(formatTime(remainSec));
+                $box.find('.btn-timer-toggle i').removeClass('bi-pause-fill').addClass('bi-play-fill');
+            });
+        });
+
+        // 이미지 클릭 시 확대 모달
+        $(document).on('click', '.zoomable-img', function() {
+            const src = $(this).attr('src');
+            if (src) {
+                $('#zoomedTargetImg').attr('src', src);
+                new bootstrap.Modal('#imageZoomModal').show();
+            }
+        });
+/*
+        // 상단 작성자 팔로우(+ / -) 토글
+        $('#btnTopFollow').on('click', function() {
+            const $btn = $(this);
+            const $icon = $btn.find('i');
+            const isFollowing = $btn.data('following') === true || $btn.data('following') === 'true';
+
+            $btn.data('following', !isFollowing);
+            if (!isFollowing) {
+                $icon.removeClass('bi-plus-lg').addClass('bi-dash-lg');
+            } else {
+                $icon.removeClass('bi-dash-lg').addClass('bi-plus-lg');
+            }
+        });
+*/		
+
+		//=========================================================================================================================================
+	
+		//=========================================================================
+		// 상단 & 작성자 프로필 영역 팔로우 버튼 노출 제어 및 동기화 토글
+		//=========================================================================
+		const $btnTopFollow = $('#btnTopFollow');
+		const $btnProfileFollow = $('#btnProfileFollow');
+		const $allFollowBtns = $('#btnTopFollow, #btnProfileFollow');
+
+		function syncFollowUI(isFollowing) {
+			$allFollowBtns.data('following', isFollowing);
+
+			//  상단 원형 아이콘 버튼 (+ / -)
+			$btnTopFollow.find('i')
+				.removeClass('bi-plus-lg bi-dash-lg')
+				.addClass(isFollowing ? 'bi-dash-lg' : 'bi-plus-lg');
+
+			//  중간 프로필 텍스트 버튼 (팔로우 / 언팔로우)
+			if (isFollowing) {
+				$btnProfileFollow
+					.removeClass('btn-dark')
+					.addClass('btn-outline-secondary')
+					.text('언팔로우');
+			} else {
+				$btnProfileFollow
+					.removeClass('btn-outline-secondary')
+					.addClass('btn-dark')
+					.text('팔로우');
+			}
+		}
+
+		// 로그인 상태이고, 작성자 본인이 아닐 때만 양쪽 버튼 모두 노출
+		if (loginUserSeq && recipeWriterSeq && Number(loginUserSeq) !== Number(recipeWriterSeq)) {
+			const initFollowing = $btnTopFollow.data('following') === true || $btnTopFollow.data('following') === 'true';
+			syncFollowUI(initFollowing);
+			$allFollowBtns.removeClass('d-none');
+		}
+
+		// 팔로우 / 언팔로우 클릭 이벤트 (상단·중간 버튼 공통)
+		$allFollowBtns.on('click', function() {
+			const currentJwt = func_getJwt();
+			if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+				alert("로그인이 필요한 서비스입니다.");
+				location.href = ctxPath + "login";
+				return;
+			}
+
+			if ($allFollowBtns.prop('disabled')) return;
+
+			const isFollowing = $(this).data('following') === true || $(this).data('following') === 'true';
+			const targetUrl = isFollowing
+				? ctxPath + 'kimkc/recipe/unfollow'
+				: ctxPath + 'kimkc/recipe/follow';
+
+			$allFollowBtns.prop('disabled', true);
+
+			$.ajax({
+				beforeSend: function(xhr) {
+					xhr.setRequestHeader(header, csrftoken);
+				},
+				url: targetUrl,
+				method: 'POST',
+				headers: {
+					"Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+				},
+				data: {
+					followingUserseq: recipeWriterSeq
+				},
+				success: function(res) {
+					if (res === "success") {
+						const nextState = !isFollowing;
+						syncFollowUI(nextState);
+						alert(nextState ? "팔로우 하였습니다." : "팔로우를 해제하였습니다.");
+					} else {
+						alert("팔로우 처리에 실패했습니다.");
+					}
+				},
+				error: function(xhr) {
+					if (xhr.status === 401 || xhr.status === 403) {
+						alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+						location.href = ctxPath + "login";
+					} else {
+						alert("팔로우 처리 중 오류가 발생했습니다. (" + xhr.status + ")");
+					}
+				},
+				complete: function() {
+					$allFollowBtns.prop('disabled', false);
+				}
+			});
+		});
+
+		// =========================================================================================================================================
+		
+		
+		
+     	// 초기 진입 리뷰 1페이지 권한별 버튼 노출 제어
+        if (loginUserSeq) {
+            const currentUser = Number(loginUserSeq);
+
+            $('.review-action-btns').each(function() {
+                const $wrap = $(this);
+                const revWriter = Number($wrap.data('rev-writer'));
+                const recipeWriter = Number($wrap.data('recipe-writer'));
+                const hasReply = $wrap.data('has-reply') === true || $wrap.data('has-reply') === 'true';
+
+                if (currentUser === revWriter) {
+                    $wrap.find('.my-review-btns').removeClass('d-none');
+                }
+                if (currentUser === recipeWriter && currentUser !== revWriter && !hasReply) {
+                    $wrap.find('.writer-reply-btn').removeClass('d-none');
+                }
+            });
+        }
+
+        // 하단 '후기 작성' 버튼 노출 제어 (비로그인 이거나, 레시피 작성자 본인인 경우 숨김)
+        if (!loginUserSeq || (recipeWriterSeq && Number(loginUserSeq) === Number(recipeWriterSeq))) {
+        	$('#btnOpenReviewModal').addClass('d-none');
+        }
+
+     	// 1. 댓글 탭 활성화 시 목록 조회
+        $('#comment-tab').on('shown.bs.tab', function() {
+            if (!isCommentLoaded) {
+                loadCommentList(1);
+            }
+        });
+     	
+     	
+     	// =========================================================================================================================================
+     	
+     	
+
+	    // =====================================================================
+	    // 댓글 답글 & 수정 입력창 동적 토글 (UI 전용)
+	    // =====================================================================
+	    function closeAllCommentInlineForms() {
+	        $('.reply-form-slot').empty();
+	        $('.comment-content-text').removeClass('d-none');
+	    }
+	
+	    $(document).on('click', '.btn-reply-open', function() {
+	        const $btn = $(this);
+	        const parentSeq = $btn.data('parent-seq');
+	        const targetNickname = $btn.data('nickname');
+	        const $commentBody = $btn.closest('.flex-grow-1');
+	        const $slot = $commentBody.find('.reply-form-slot');
+	
+	        if ($slot.find('.reply-input-wrap').length > 0) {
+	            closeAllCommentInlineForms();
+	            return;
+	        }
+	
+	        closeAllCommentInlineForms();
+	
+	        const replyFormHtml = `
+	            <div class="input-group input-group-sm reply-input-wrap" data-parent-seq="${parentSeq}">
+	                <input type="text" class="form-control reply-content-input"
+	                       placeholder="@${escapeHtml(String(targetNickname))} 님에게 답글 남기기...">
+	                <button type="button" class="btn btn-success px-3 btn-reply-submit" data-parent-seq="${parentSeq}">등록</button>
+	                <button type="button" class="btn btn-outline-secondary px-3 btn-inline-form-cancel">취소</button>
+	            </div>
+	        `;
+	
+	        $slot.html(replyFormHtml);
+	        $slot.find('input').focus();
+	    });
+	
+	    $(document).on('click', '.btn-comment-edit', function() {
+	        const $btn = $(this);
+	        const commentSeq = $btn.data('comment-seq');
+	        const $commentBody = $btn.closest('.flex-grow-1');
+	        const $contentP = $commentBody.find('.comment-content-text');
+	        const $slot = $commentBody.find('.reply-form-slot');
+	
+	        if ($slot.find('.edit-input-wrap').length > 0) {
+	            closeAllCommentInlineForms();
+	            return;
+	        }
+	
+	        closeAllCommentInlineForms();
+	
+	        const originText = $contentP.text();
+	        $contentP.addClass('d-none');
+	
+	        const editFormHtml = `
+	            <div class="input-group input-group-sm edit-input-wrap" data-comment-seq="${commentSeq}">
+	                <input type="text" class="form-control edit-content-input">
+	                <button type="button" class="btn btn-dark px-3 btn-edit-submit" data-comment-seq="${commentSeq}">수정</button>
+	                <button type="button" class="btn btn-outline-secondary px-3 btn-inline-form-cancel">취소</button>
+	            </div>
+	        `;
+	
+	        $slot.html(editFormHtml);
+	        const $input = $slot.find('.edit-content-input');
+	        $input.val(originText).focus();
+	    });
+	
+	    $(document).on('click', '.btn-inline-form-cancel', function() {
+	        closeAllCommentInlineForms();
+	    });
+     
+     	// 로그인 상태일 때만 댓글 작성란 노출
+        if (loginUserSeq) {
+            $('#commentWriteWrap').removeClass('d-none');
+        }
+     	
+     	
+    	// =====================================================================
+        // 노트 작성
+        // =====================================================================
+        $('#noteModalFrm').on('submit', function(e) {
+            e.preventDefault();
+
+            const currentJwt = func_getJwt();
+            if (!currentJwt || !currentJwt.accessToken) {
+                alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+                location.href = ctxPath + "login";
+                return;
+            }
+
+            const content = $('textarea#noteContent').val().trim();
+            if (!content) {
+                alert("노트 내용을 입력해 주세요.");
+                $('textarea#noteContent').focus();
+                return;
+            }
+
+            $.ajax({
+            	beforeSend: function(xhr) {  
+ 				   	xhr.setRequestHeader(header, csrftoken);
+             	},
+                url: ctxPath + 'kimkc/recipe/writenote',
+                method: 'post',
+                headers: {
+                    "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+                },
+                data: {
+                    recipeseq: recipeseq,
+                    content: content
+                },
+                success: function(result) {
+                    if (result === "success") {
+                        alert("노트가 저장되었습니다.");
+                        const modalEl = document.getElementById('noteModal');
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                    } else {
+                        alert("노트 저장에 실패했습니다.");
+                    }
+                },
+                error: function(xhr) {
+                    if (xhr.status === 401 || xhr.status === 403) {
+                        alert("권한이 없거나 로그인이 만료되었습니다.");
+                    } else {
+                        alert("서버 통신 중 오류가 발생했습니다. (" + xhr.status + ")");
+                    }
+                }
+            });
+        });
+     
+
+		/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+        // 댓글 / 답글 등록 · 수정 · 삭제 Ajax
+		/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+		
+        // 일반 댓글 등록 (오래된순이므로 마지막 페이지로 이동)
+    	$(document).on('click', '#btnCommentSubmit', function() {
+    	    const content = $('#commentInput').val().trim();
+    	    if (!content) {
+    	        alert("댓글 내용을 입력해주세요.");
+    	        $('#commentInput').focus();
+    	        return;
+    	    }
+
+    	    submitCommentAjax(null, content, function() {
+    	        $('#commentInput').val('');
+    	    });
+    	});
+
+    	// 답글 등록 (현재 페이지 유지)
+    	$(document).on('click', '.btn-reply-submit', function() {
+    	    const parentSeq = $(this).data('parent-seq');
+    	    const $input = $(this).closest('.reply-input-wrap').find('.reply-content-input');
+    	    const content = $input.val().trim();
+
+    	    if (!content) {
+    	        alert("답글 내용을 입력해주세요.");
+    	        $input.focus();
+    	        return;
+    	    }
+
+    	    submitCommentAjax(parentSeq, content, function() {
+    	        closeAllCommentInlineForms();
+    	    });
+    	});
+
+    	// 댓글 수정 저장 (현재 페이지 유지)
+    	$(document).on('click', '.btn-edit-submit', function() {
+    	    const commentSeq = $(this).data('comment-seq');
+    	    const $input = $(this).closest('.edit-input-wrap').find('.edit-content-input');
+    	    const content = $input.val().trim();
+
+    	    if (!content) {
+    	        alert("수정할 내용을 입력해주세요.");
+    	        $input.focus();
+    	        return;
+    	    }
+
+    	    const currentJwt = func_getJwt();
+    	    if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+    	        alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+    	        location.href = ctxPath + "login";
+    	        return;
+    	    }
+
+    	    $.ajax({
+    	        beforeSend: function(xhr) {
+    	            xhr.setRequestHeader(header, csrftoken);
+    	        },
+    	        url: ctxPath + 'kimkc/recipe/comment/edit',
+    	        method: 'post',
+    	        headers: {
+    	            "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+    	        },
+    	        data: {
+    	            commentseq: commentSeq,
+    	            comment_content: content
+    	        },
+    	        success: function(res) {
+    	            if (res === "success") {
+    	                closeAllCommentInlineForms();
+    	                loadCommentList(currentCommentPage);
+    	            } else {
+    	                alert("댓글 수정에 실패했습니다.");
+    	            }
+    	        },
+    	        error: function(xhr) {
+    	            alert("댓글 수정 중 오류가 발생했습니다. (" + xhr.status + ")");
+    	        }
+    	    });
+    	});
+
+    	// 댓글 삭제 (현재 페이지 유지, 마지막 페이지가 비면 이전 페이지로)
+    	$(document).on('click', '.btn-comment-delete', function() {
+    	    const commentSeq = $(this).data('comment-seq');
+
+    	    if (!confirm("댓글을 삭제하시겠습니까?\n답글이 달린 댓글인 경우 하위 답글도 함께 삭제됩니다.")) {
+    	        return;
+    	    }
+
+    	    const currentJwt = func_getJwt();
+    	    if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+    	        alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+    	        location.href = ctxPath + "login";
+    	        return;
+    	    }
+
+    	    $.ajax({
+    	        beforeSend: function(xhr) {
+    	            xhr.setRequestHeader(header, csrftoken);
+    	        },
+    	        url: ctxPath + 'kimkc/recipe/comment/delete',
+    	        method: 'post',
+    	        headers: {
+    	            "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+    	        },
+    	        data: {
+    	            commentseq: commentSeq
+    	        },
+    	        success: function(res) {
+    	            if (res === "success") {
+                        const targetPage = ($('#commentListContainer > div').length === 1 && currentCommentPage > 1)
+                            ? currentCommentPage - 1
+                            : currentCommentPage;
+    	                loadCommentList(targetPage);
+    	            } else {
+    	                alert("댓글 삭제에 실패했습니다.");
+    	            }
+    	        },
+    	        error: function(xhr) {
+    	            alert("댓글 삭제 중 오류가 발생했습니다. (" + xhr.status + ")");
+    	        }
+    	    });
+    	});
+
+    	
+    	
+    	// 공통 댓글 전송 함수 (일반 댓글 & 답글 공용)
+    	function submitCommentAjax(parentCommentSeq, content, onSuccessCallback) {
+    	    const currentJwt = func_getJwt();
+    	    if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+    	        alert("로그인이 필요한 서비스입니다.");
+    	        location.href = ctxPath + "login";
+    	        return;
+    	    }
+
+    	    const postData = {
+    	        fk_recipeseq: recipeseq,
+    	        comment_content: content
+    	    };
+    	    if (parentCommentSeq) {
+    	        postData.parent_commentseq = parentCommentSeq;
+    	    }
+
+    	    $.ajax({
+    	        beforeSend: function(xhr) {
+    	            xhr.setRequestHeader(header, csrftoken);
+    	        },
+    	        url: ctxPath + 'kimkc/recipe/comment/add',
+    	        method: 'post',
+    	        headers: {
+    	            "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+    	        },
+    	        data: postData,
+    	        success: function(res) {
+    	            if (res === "success") {
+    	                if (onSuccessCallback) onSuccessCallback();
+                        // 새 원글이면 마지막 페이지로, 답글이면 현재 페이지 유지
+                        if (!parentCommentSeq) {
+                            const isCurrentPageFull = $('#commentListContainer > div').filter(function() {
+                                return $(this).find('.bi-arrow-return-right').length === 0;
+                            }).length >= 5;
+                            const movePage = isCurrentPageFull ? commentTotalPage + 1 : commentTotalPage;
+                            loadCommentList(movePage);
+                        } else {
+                            loadCommentList(currentCommentPage);
+                        }
+    	            } else {
+    	                alert("댓글 등록에 실패했습니다.");
+    	            }
+    	        },
+    	        error: function(xhr) {
+    	            if (xhr.status === 401 || xhr.status === 403) {
+    	                alert("로그인이 만료되었거나 권한이 없습니다.");
+    	            } else {
+    	                alert("댓글 등록 중 오류가 발생했습니다. (" + xhr.status + ")");
+    	            }
+    	        }
+    	    });
+    	}
+    	
+		/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+        // 리뷰 작성 · 수정 · 삭제 · 답글
+		/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+		// 후기 작성 모달 열기
+		$('#btnOpenReviewModal').on('click', function() {
+            
+			const currentJwt = func_getJwt();
+       	    if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+       	        alert("로그인이 필요한 서비스입니다.");
+       	        location.href = ctxPath + "login"; 
+       	        return;
+       	    }
+       	 	$.ajax({
+             	url: ctxPath + 'kimkc/recipe/review/check',
+             	type: 'GET',
+             	headers: {
+                 	"Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+             	},
+             	data: { recipeseq: recipeseq },
+             	success: function(res) {
+                 	if (res === "duplicate") {
+                     	alert("이미 후기를 작성하신 레시피입니다.\n작성하신 후기의 수정 또는 삭제만 가능합니다.");
+                     	return;
+                 	}
+                 	$('#reviewWriteModal').modal('show');
+             	},
+             	error: function(xhr) {
+                 	if (xhr.status === 401 || xhr.status === 403) {
+                     	alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+                     	location.href = ctxPath + "login";
+                 	} else {
+                     	alert("요청 처리 중 오류가 발생했습니다.");
+                 	}
+             	}
+         	});
+		});
+				
+        // 후기 작성 모달: 별점 클릭 선택
+        $('#modalStarGroup i').on('click', function() {
+            const score = $(this).data('score');
+            $('#reviewRatingValue').val(score);
+            $('#modalStarGroup i').each(function() {
+                $(this).toggleClass('active', $(this).data('score') <= score);
+            });
+        });
+
+     	// [답글] 버튼 클릭 시 인라인 입력창 열기
+        $(document).on('click', '.btn-review-reply-open', function() {
+            const $btn = $(this);
+            const reviewSeq = $btn.data('review-seq');
+            const $reviewCard = $btn.closest('.border-bottom');
+
+            $('.review-reply-form-box').remove();
+
+            const replyFormHtml = `
+                <div class="review-reply-form-box mt-3 ms-5 p-3 bg-light rounded border">
+                    <textarea class="form-control form-control-sm mb-2 reply-content-input" rows="2" 
+                              placeholder="리뷰에 대한 감사 인사나 답변을 남겨주세요."></textarea>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm btn-reply-cancel">취소</button>
+                        <button type="button" class="btn btn-dark btn-sm btn-review-reply-submit" data-review-seq="${reviewSeq}">등록</button>
+                    </div>
+                </div>
+            `;
+
+            $reviewCard.append(replyFormHtml);
+            $reviewCard.find('.reply-content-input').focus();
+        });
+
+        // [등록] 리뷰 답글 Ajax 전송 (현재 페이지 유지)
+        $(document).on('click', '.btn-review-reply-submit', function() {
+            const $box = $(this).closest('.review-reply-form-box');
+            const reviewSeq = $(this).data('review-seq');
+            const replyContent = $box.find('.reply-content-input').val().trim();
+
+            if (!replyContent) {
+                alert('답글 내용을 입력해주세요.');
+                $box.find('.reply-content-input').focus();
+                return;
+            }
+
+            const currentJwt = func_getJwt();
+            $.ajax({
+                beforeSend: function(xhr) {
+                    xhr.setRequestHeader(header, csrftoken);
+                },
+                url: ctxPath + 'kimkc/recipe/review/reply/add',
+                headers: {
+                    "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+                },
+                type: 'POST',
+                data: {
+                    reviewseq: reviewSeq,
+                    review_reply_content: replyContent
+                },
+                success: function() {
+                    alert('답글이 등록되었습니다.');
+                    loadReviewList(currentReviewPage);
+                },
+                error: function(xhr) {
+                    if (xhr.status === 403) {
+                        alert('레시피 작성자만 답글을 작성할 수 있습니다.');
+                    } else {
+                        alert('답글 등록에 실패했습니다.');
+                    }
+                }
+            });
+        });
+
+        // [취소] 리뷰 답글 입력창 제거
+        $(document).on('click', '.btn-reply-cancel', function() {
+            $(this).closest('.review-reply-form-box').remove();
+        });
+
+     	// [수정] 버튼 클릭 시 모달에 기존 데이터 채우기
+        $(document).on('click', '.btn-review-edit', function() {
+            const $btn = $(this);
+            const reviewSeq = $btn.data('review-seq');
+            const rating = Number($btn.data('rating'));
+            const content = $btn.data('content');
+            const imgUrl = $btn.data('img');
+
+            $('#reviewWriteModal .modal-title').text('후기 수정');
+            $('#reviewSeqInput').val(reviewSeq);
+            $('#deleteImageFlag').val('false');
+
+            $('#reviewRatingValue').val(rating);
+            $('#modalStarGroup i').each(function() {
+                $(this).toggleClass('active', $(this).data('score') <= rating);
+            });
+
+            $('textarea[name="review_content"]').val(content);
+
+            if (imgUrl && imgUrl !== 'null') {
+                $('#reviewImgPlusIcon').addClass('d-none');
+                $('#reviewImgPreview').attr('src', imgUrl).removeClass('d-none');
+                $('#btnRemoveReviewImg').removeClass('d-none');
+            }
+
+            $('#reviewWriteModal').modal('show');
+        });
+
+        // 이미지 삭제(X) 버튼 클릭 시
+        $('#btnRemoveReviewImg').on('click', function() {
+            $('#reviewImageFile').val('');
+            $('#reviewImgPreview').attr('src', '').addClass('d-none');
+            $('#reviewImgPlusIcon').removeClass('d-none');
+            $(this).addClass('d-none');
+            $('#deleteImageFlag').val('true');
+        });
+
+        // 새 이미지 선택 시 삭제 플래그 해제 및 X 버튼 노출
+        $('#reviewImageFile').on('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                $('#deleteImageFlag').val('false');
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    $('#reviewImgPlusIcon').addClass('d-none');
+                    $('#reviewImgPreview').attr('src', ev.target.result).removeClass('d-none');
+                    $('#btnRemoveReviewImg').removeClass('d-none');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // [확인] 버튼 클릭 시: reviewSeq 유무로 등록(add) / 수정(edit) 분기
+        $('#btnReviewSubmit').on('click', function() {
+            const content = $('textarea[name="review_content"]').val().trim();
+            if (!content) {
+                alert('요리 후기를 솔직하게 작성해주세요.');
+                $('textarea[name="review_content"]').focus();
+                return;
+            }
+
+            const reviewSeq = $('#reviewSeqInput').val();
+            const isEditMode = Boolean(reviewSeq);
+            const targetUrl = isEditMode 
+                ? ctxPath + 'kimkc/recipe/review/edit' 
+                : ctxPath + 'kimkc/recipe/review/add';
+
+            const currentJwt = func_getJwt();
+            const formData = new FormData($('#reviewWriteForm')[0]);
+
+            $.ajax({
+                beforeSend: function(xhr) {
+                    xhr.setRequestHeader(header, csrftoken);
+                },
+                url: targetUrl,
+                headers: {
+                    "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+                },
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function() {
+                    alert(isEditMode ? '후기가 수정되었습니다.' : '후기가 등록되었습니다.');
+                    $('#reviewWriteModal').modal('hide');
+                    // 신규 등록이면 최신순 1페이지로, 수정이면 현재 페이지 유지
+                    loadReviewList(isEditMode ? currentReviewPage : 1);
+                },
+                error: function() {
+                    alert(isEditMode ? '후기 수정에 실패했습니다.' : '후기 등록에 실패했습니다.');
+                }
+            });
+        });
+
+        // 모달 닫힘 시 초기화
+        $('#reviewWriteModal').on('hidden.bs.modal', function() {
+            $('#reviewWriteForm')[0].reset();
+            $('#reviewWriteModal .modal-title').text('후기 작성');
+            $('#reviewSeqInput').val('');
+            $('#deleteImageFlag').val('false');
+
+            $('#reviewRatingValue').val(5);
+            $('#modalStarGroup i').addClass('active');
+
+            $('#reviewImgPreview').attr('src', '').addClass('d-none');
+            $('#reviewImgPlusIcon').removeClass('d-none');
+            $('#btnRemoveReviewImg').addClass('d-none');
+        });
+
+        // 후기 삭제 
+        $(document).on("click", ".btn-review-delete", function() {
+            const reviewSeq = $(this).data('review-seq');
+            
+            if (!confirm("리뷰를 삭제하시겠습니까?\n답글이 달린 경우 답글도 함께 삭제됩니다.")) {
+            	return;
+            }
+            
+            const currentJwt = func_getJwt();
+    	    if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+    	        alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+    	        location.href = ctxPath + "login";
+    	        return;
+    	    }
+    	    
+    	    $.ajax({
+    	    	beforeSend: function(xhr) {
+                    xhr.setRequestHeader(header, csrftoken);
+                },
+                url: ctxPath + 'kimkc/recipe/review/delete',
+                headers: {
+                    "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+                },
+                type: 'POST',
+                data: { reviewseq: reviewSeq },
+                success: function() {
+                    const targetPage = ($('#reviewListContainer > div').length === 1 && currentReviewPage > 1)
+                        ? currentReviewPage - 1
+                        : currentReviewPage;
+                	loadReviewList(targetPage);
+                },
+                error: function() {
+                    alert('삭제에 실패했습니다.');
+                }
+    	    });
+        });
+    });
+
+	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // 노트 & 스크랩 전역 함수 영역
+	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+	// 노트 작성 모달 열기
+	function openNoteModal() {
+		const currentJwt = func_getJwt();
+   	    if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+   	        alert("로그인이 필요한 서비스입니다.");
+   	        location.href = ctxPath + "login"; 
+   	        return;
+   	    }
+   		
+		$.ajax({
+			url: ctxPath + 'kimkc/recipe/note',
+			method: 'get',
+			data: { recipeseq: recipeseq },
+			headers: {
+                "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+            },
+			success: function(note) {
+				$('textarea#noteContent').val(note);
+				const noteModal = new bootstrap.Modal(document.getElementById('noteModal'));
+		     	noteModal.show();
+			},
+			error: function(xhr) {
+			    alert("실패~ (" + xhr.status + ")");
+			}
+		});
+    }
+
+	// 스크랩 모달 열기
+	function openScrapModal() {
+		const currentJwt = func_getJwt();
+   	    if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+   	        alert("로그인이 필요한 서비스입니다.");
+   	        location.href = ctxPath + "login";
+   	        return;
+   	    }
+   	    
+   	 	loadScrapFolderList();
+   	 	bootstrap.Modal.getOrCreateInstance(document.getElementById('scrapModal')).show();
+	}
+	
+	// 스크랩 폴더 목록 조회 및 출력
+	function loadScrapFolderList() {
+		const currentJwt = func_getJwt();
+	    $.ajax({
+	        url: ctxPath + 'kimkc/recipe/scrap/folders',
+	        method: 'get',
+	        headers: {
+                "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+            },
+	        data: { recipeseq: recipeseq },
+	        dataType: 'json',
+	        success: function(list) {
+	            let html = '';
+	            if (!list || list.length === 0) {
+	                html = '<div class="text-center text-muted py-4 small">생성된 폴더가 없습니다. 위에서 새 폴더를 만들어보세요!</div>';
+	            } else {
+	                $.each(list, function(idx, folder) {
+	                    const scrapped = Number(folder.isscrapped) === 1;
+	                    const checkIcon = scrapped
+	                        ? '<i class="bi bi-check-square-fill text-success fs-5"></i>'
+	                        : '<i class="bi bi-square text-secondary fs-5"></i>';
+
+	                    html += `
+	                        <div class="list-group-item d-flex justify-content-between align-items-center px-1 py-2">
+	                            <div class="d-flex align-items-center gap-3 cursor-pointer flex-grow-1"
+	                                 onclick="toggleRecipeScrap(${folder.folderseq})">
+	                                ${checkIcon}
+	                                <div>
+	                                    <div class="fw-semibold small">${escapeHtml(folder.folder_name)}</div>
+	                                    <div class="text-muted" style="font-size: 0.75rem;">레시피 ${folder.recipecount}개</div>
+	                                </div>
+	                            </div>
+	                            <div class="d-flex gap-1">
+	                                <button type="button" class="btn btn-sm btn-light text-secondary"
+	                                        onclick="editScrapFolder(${folder.folderseq}, '${escapeHtml(folder.folder_name)}')"
+	                                        title="폴더명 수정">
+	                                    <i class="bi bi-pencil"></i>
+	                                </button>
+	                                <button type="button" class="btn btn-sm btn-light text-danger"
+	                                        onclick="deleteScrapFolder(${folder.folderseq}, '${escapeHtml(folder.folder_name)}')"
+	                                        title="폴더 삭제">
+	                                    <i class="bi bi-trash"></i>
+	                                </button>
+	                            </div>
+	                        </div>
+	                    `;
+	                });
+	            }
+	            $('#scrapFolderList').html(html);
+	        }, 
+	        error: function(xhr) {
+	            alert("스크랩 폴더를 불러오지 못했습니다.");
+	        }
+	    });
+	}
+	
+	// 레시피 스크랩 등록 / 해제
+	function toggleRecipeScrap(folderseq) {
+		const currentJwt = func_getJwt();
+	    $.ajax({
+	    	beforeSend: function(xhr) {  
+			   	xhr.setRequestHeader(header, csrftoken);
+         	},
+	        url: ctxPath + 'kimkc/recipe/scrap/toggle',
+	        method: 'post',
+	        headers: {
+                "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+            },	        
+            data: {
+	            recipeseq: recipeseq,
+	            folderseq: folderseq
+	        },
+	        success: function(res) {
+	            if (res == "added") {
+	            	alert("레시피가 스크랩 되었습니다.");
+	            } else if (res == "removed") {
+	            	alert("레시피가 삭제되었습니다.");
+	            }
+	            
+	            if (res === "added" || res === "removed") {
+	                if (res.totalScrapCount !== undefined) {
+	                    $('#scrapCount').text(res.totalScrapCount);
+	                }
+	                loadScrapFolderList();
+	            } else {
+	                alert("스크랩 처리에 실패했습니다.");
+	            }
+	        },
+	        error: function() {
+	            alert("스크랩 처리 중 오류가 발생했습니다.");
+	        }
+	    });
+	}
+	
+	// 스크랩 폴더 생성
+	$(document).on('click', '#btnCreateFolder', function() {
+	    const folderName = $('#newFolderName').val().trim();
+	    if (!folderName) {
+	        alert("새 폴더 이름을 입력해 주세요.");
+	        $('#newFolderName').focus();
+	        return;
+	    }
+
+	    const currentJwt = func_getJwt();
+	    $.ajax({
+	    	beforeSend: function(xhr) {  
+			   	xhr.setRequestHeader(header, csrftoken);
+         	},
+	        url: ctxPath + 'kimkc/recipe/scrap/folder/add',
+	        method: 'post',
+	        headers: {
+                "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+            },	
+	        data: { folderName: folderName },
+	        success: function(res) {
+	            if (res === "success") {
+	            	alert("폴더를 생성하였습니다.");
+	                $('#newFolderName').val('');
+	                loadScrapFolderList();
+	            } else {
+	                alert("폴더 생성에 실패했습니다.");
+	            }
+	        },
+	        error: function(xhr) {
+	            alert("폴더 생성 중 오류가 발생했습니다. (" + xhr.status + ")");
+	        }
+	    });
+	});
+	
+	// 스크랩 폴더 삭제
+	function deleteScrapFolder(folderseq, folderName) {
+	    if (!confirm(`'${folderName}' 폴더를 삭제하시겠습니까?\n폴더에 저장된 스크랩 내역도 함께 삭제됩니다.`)) {
+	        return;
+	    }
+
+	    const currentJwt = func_getJwt();
+	    $.ajax({
+	    	beforeSend: function(xhr) {  
+			   	xhr.setRequestHeader(header, csrftoken);
+         	},
+	        url: ctxPath + 'kimkc/recipe/scrap/folder/delete',
+	        method: 'post',
+	        headers: {
+                "Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+            },
+	        data: { folderseq: folderseq },
+	        success: function(res) {
+	            if (res.status === "success") {
+	            	alert("삭제되었습니다.");
+	                if (res.totalScrapCount !== undefined) {
+	                    $('#scrapCount').text(res.totalScrapCount);
+	                }
+	                loadScrapFolderList();
+	            } else {
+	                alert("폴더 삭제에 실패했습니다.");
+	            }
+	        }
+	    });
+	}
+
+/*]]>*/    	
+</script>
+
+</head>
+<body>
+    <div class="container py-4">
+        <div class="recipe-wrap">
+
+            <!-- =========================================================
+                  상단 메인 이미지, 프로필 오버랩, 제목, 요약정보
+                 ========================================================= -->
+            <section class="recipe-section text-center">
+                <div class="position-relative mx-auto rounded overflow-hidden bg-secondary-subtle" style="max-width: 900px; height: 420px;">
+                    <div th:if="${recipe.paid_check == '유료'}" class="paid-badge-triangle" title="유료 프리미엄 레시피">
+                        <i class="bi bi-star-fill"></i>
+                    </div>
+                    <img th:src="@{${'/recipeimage/' + (recipe.r_imgname != null ? recipe.r_imgname : '/images/no-image.png')}}"
+                         alt="레시피 메인 이미지" class="w-100 h-100 object-fit-cover">
+                         
+                    <!-- 우하단 조회수 배지 -->
+				    <div class="position-absolute bottom-0 end-0 m-3 px-3 py-1 rounded-pill bg-dark bg-opacity-75 text-white small d-flex align-items-center gap-1 shadow-sm"
+				         style="backdrop-filter: blur(2px);">
+				        <i class="bi bi-eye"></i>
+				        <span th:text="${#numbers.formatInteger(recipe.r_views ?: 0, 1, 'COMMA')}">0</span>
+				    </div>
+                </div>
+
+                <div class="author-profile-wrapper">
+                    <a th:href="@{''}" class="text-decoration-none d-block">
+				        <!-- 1) 프로필 이미지가 있을 때 (파일 로드 실패 시 자동으로 아래 fallback div로 전환) -->
+				        <img th:if="${not #strings.isEmpty(recipe.profile_sysfilename)}"
+				             th:src="@{'/profileimage/' + ${recipe.profile_sysfilename}}"
+				             onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+				             alt="작성자 프로필"
+				             class="author-avatar">
+				
+				        <!-- 2) 프로필 이미지가 없거나 깨졌을 때 표시되는 동그란 기본 프로필 -->
+				        <div class="author-avatar-fallback"
+				             th:classappend="${not #strings.isEmpty(recipe.profile_sysfilename)} ? 'd-none' : ''">
+				            <i class="bi bi-person-fill"></i>
+				        </div>
+				    </a>
+				
+				    <!-- 미팔로우(+), 팔로우중(-) -->
+					<!-- 기본 숨김(d-none) 처리 후, JS에서 로그인/본인 여부 검증 통과 시에만 노출 -->
+					<button type="button" id="btnTopFollow"
+					        class="btn btn-dark rounded-circle btn-follow-badge d-none"
+					        th:data-writer-seq="${recipe.fk_userseq}"
+					        th:data-following="${isFollowing}">
+					    <i class="bi" th:classappend="${isFollowing} ? 'bi-dash-lg' : 'bi-plus-lg'"></i>
+					</button>
+                </div>
+
+                <h2 class="fw-bold mt-3 mb-1" th:text="${recipe.r_subject}">레시피 제목</h2>
+                <div class="text-muted small mb-3">
+                <!-- /member/activity/{userId}(userId=${recipe.writerId}) -->
+                    <a th:href="@{''}"
+                       class="text-dark fw-semibold text-decoration-none"
+                       th:text="'By ' + ${recipe.nickname}">By 닉네임</a>
+                    <span class="mx-2">|</span>
+                    <span th:text="${#temporals.format(recipe.r_writedate, 'yyyy.MM.dd')}">0000.00.00</span>
+                </div>
+
+                <p class="text-secondary mx-auto mb-3" style="max-width: 680px; line-height: 1.6;"
+                   th:text="${recipe.r_intro}">
+                    레시피 설명이 표시됩니다.
+                </p>
+
+                <div class="d-flex justify-content-center flex-wrap gap-2 mb-4">
+                <!-- /recipe/list(keyword=${tag}) -->
+                    <a th:each="tag : ${tagList}"
+                       th:href="@{/search/list(keyword=${tag.tag_name})}"
+                       class="badge bg-light text-dark border text-decoration-none px-3 py-2 fw-normal"
+                       th:text="'#' + ${tag.tag_name}">#태그</a>
+                </div>
+
+                <div class="row justify-content-center border-top pt-4 mx-auto" style="max-width: 540px;">
+                    <div class="col-3 text-center text-muted">
+                        <i class="bi bi-people fs-3 d-block mb-1"></i>
+                        <span class="small fw-semibold" th:text="${recipe.people}">1인분</span>
+                    </div>
+                    <div class="col-3 text-center text-muted border-start border-end">
+                        <i class="bi bi-alarm fs-3 d-block mb-1"></i>
+                        <span class="small fw-semibold" th:text="${recipe.r_time}">5분 이내</span>
+                    </div>
+                    <div class="col-3 text-center text-muted border-end">
+                        <i class="bi bi-stars fs-3 d-block mb-1"></i>
+                        <span class="small fw-semibold" th:text="${recipe.r_level}">아무나</span>
+                    </div>
+                    <div class="col-3 text-center text-muted">
+                        <i class="bi bi-fire fs-3 d-block mb-1"></i>
+                        <span class="small fw-semibold" th:text="${recipe.ai_totalcalorie != null? recipe.ai_totalcalorie + ' kcal' : '- kcal'}">999kcal</span>
+                    </div>
+                </div>
+            </section>
+            <!-- =========================================================
+                  상단 액션(노트, 스크랩, 댓글) & 재료 섹션
+                 ========================================================= -->
+            <section class="recipe-section">
+                <div class="d-flex justify-content-center gap-5 pb-4 mb-4 border-bottom text-center">
+                    <div class="cursor-pointer" onclick="openNoteModal()">
+                        <div class="action-circle-btn mb-2">
+                            <i class="bi bi-journal-plus"></i>
+                        </div>
+                        <div class="small fw-semibold">노트 작성</div>
+                    </div>
+                    <div class="cursor-pointer" id="btnScrap" onclick="openScrapModal()">
+                        <div class="action-circle-btn mb-2" th:classappend="${isScrapped} ? 'active' : ''">
+                            <i class="bi" th:classappend="${isScrapped} ? 'bi-bookmark-fill' : 'bi-bookmark'"></i>
+                        </div>
+                        <div class="small fw-semibold">스크랩</div>
+                        <div class="small text-muted" id="scrapCount" th:text="${scrapCount}">123</div>
+                    </div>
+                    <a href="#reviewCommentSection" class="text-decoration-none text-dark">
+                        <div class="action-circle-btn mb-2">
+                            <i class="bi bi-chat-dots"></i>
+                        </div>
+                        <div class="small fw-semibold">댓글</div>
+                        <div class="small text-muted" th:text="${commentCount}">23</div>
+                    </a>
+                </div>
+
+                <h5 class="fw-bold mb-3">재료 <span class="text-muted fw-normal fs-6">Ingredients</span></h5>
+
+                <div th:each="bundle : ${ingredientBundleList}" class="card bg-light-subtle border mb-3">
+                    <div class="card-body">
+                        <h6 class="fw-bold text-dark mb-3" th:text="'[' + ${bundle.ingredient_bundle_name} + ']'">[묶음1]</h6>
+                        <div class="table-responsive">
+                            <table class="table table-borderless table-sm align-middle mb-0">
+                                <tbody>
+                                <tr th:each="item : ${bundle.ingredientList}" class="border-bottom">
+                                    <td class="py-2 fw-medium" style="width: 28%;" th:text="${item.ingredient_name}">재료1</td>
+                                    <td class="py-2 text-muted small" style="width: 18%;" 
+									    th:text="${(item.quantity != null and item.quantity != 0 ? (item.quantity % 1 == 0 ? item.quantity.intValue() : item.quantity) : '') + (item.unit ?: '')}">
+									    단위1
+									</td>
+                                    <td class="py-2 text-muted small" style="width: 24%;" th:text="${item.ing_note}">비고1</td>
+                                    <td class="py-2 text-end" style="width: 12%;">
+                                        <a th:href="@{'https://www.coupang.com/np/search?q=' + ${item.ingredient_name}}"
+                                           target="_blank"
+                                           class="btn btn-outline-secondary btn-sm py-0 px-2">구매</a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =========================================================
+                  레시피 동영상
+                 ========================================================= -->
+            <section class="recipe-section" th:if="${recipe.r_url != null and !#strings.isEmpty(recipe.r_url)}">
+                <h5 class="fw-bold mb-3">레시피 동영상</h5>
+                <div class="ratio ratio-16x9 mx-auto rounded overflow-hidden bg-dark" style="max-width: 720px;">
+                    <iframe th:src="${recipe.embedUrl}" title="레시피 동영상" allowfullscreen></iframe>
+                </div>
+            </section>
+
+            
+            <!-- =========================================================
+		      조리 순서 (타이머 & 이미지 확대 + 고정 크기 빈 영역 유지)
+		     ========================================================= -->
+			<section class="recipe-section">
+			    <h5 class="fw-bold mb-4">조리 순서 <span class="text-muted fw-normal fs-6">Steps</span></h5>
+			
+			    <div class="vstack gap-4">
+			        <div th:each="step, stat : ${cookOrderList}"
+			             class="row g-3 align-items-start pb-4 border-bottom"
+			             th:with="hasStepImg=${step.cook_stored_filename != null and !#strings.isEmpty(step.cook_stored_filename) and step.cook_stored_filename != 'null'}">
+			            
+			            <!-- 좌측 설명: 사진이 있으면 남는 공간 차지(col-md), 없으면 전체(col-12) -->
+			            <div th:class="${hasStepImg} ? 'col-12 col-md' : 'col-12'">
+			                <div class="d-flex gap-3">
+			                    <span class="step-number-badge" th:text="${step.cook_order_step}">1</span>
+			                    <div class="flex-grow-1">
+			                        <p class="mb-2 fs-6" style="line-height: 1.65;" th:text="${step.cook_description}">
+			                            조리 단계 설명
+			                        </p>
+			                        <div th:if="${step.order_tip != null and !#strings.isEmpty(step.order_tip)}" class="text-muted small mb-3">
+			                            <i class="bi bi-lightbulb text-warning me-1"></i>
+			                            <span th:text="${step.order_tip}">팁 내용입니다.</span>
+			                        </div>
+			
+			                        <div th:if="${step.timer != null and step.timer > 0}"
+			                             class="d-inline-flex align-items-center gap-2 bg-light border rounded px-3 py-2 timer-box"
+			                             th:data-default-sec="${step.timer}"
+			                             th:data-step-num="${step.cook_order_step}">
+			                            <span class="badge bg-secondary fs-6 font-monospace timer-display">05 : 00</span>
+			                            <button type="button" class="btn btn-sm btn-outline-dark btn-timer-toggle" title="재생/일시정지">
+			                                <i class="bi bi-play-fill"></i>
+			                            </button>
+			                            <button type="button" class="btn btn-sm btn-outline-secondary btn-timer-reset" title="초기화">
+			                                <i class="bi bi-stop-fill"></i>
+			                            </button>
+			                        </div>
+			                    </div>
+			                </div>
+			            </div>
+			
+			            <!-- 우측 사진 영역: DB에 파일명이 있을 때만 렌더링, col-md-auto로 내용물 크기만큼만 차지하고 오른쪽 끝에 밀착 -->
+			            <div class="col-12 col-md-auto d-flex justify-content-end" th:if="${hasStepImg}">
+			                <div class="step-img-wrap">
+			                    <img th:src="@{'/cookorderimage/' + ${step.cook_stored_filename}}"
+			                         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+			                         alt="조리 과정 사진"
+			                         class="rounded border step-img zoomable-img">
+
+			                    <!-- DB에 파일명은 있으나 실제 이미지 소스를 못 찾았을 때만 노출 -->
+			                    <div class="rounded border step-img-fallback d-none">
+			                        <i class="bi bi-image fs-2 mb-1"></i>
+			                        <span>이미지 없음</span>
+			                    </div>
+			                </div>
+			            </div>
+			        </div>
+			    </div>
+			</section>
+
+            <!-- =========================================================
+     		 완성 사진 & 참고하면 좋아요
+     		========================================================= -->
+			<section class="recipe-section">
+			
+			
+			    <h5 class="fw-bold mb-3">완성 사진</h5>
+			
+			    <!-- 완성 사진이 있을 때만 캐러셀 출력 -->
+			    <div id="completedCarousel" class="carousel slide mx-auto mb-4 bg-light rounded border overflow-hidden"
+			         data-bs-ride="false" style="max-width: 720px;"
+			         th:if="${not #lists.isEmpty(finishedImgList)}">
+			
+			        <!-- 하단 점(인디케이터): 2장 이상일 때만 표시 -->
+			        <div class="carousel-indicators" th:if="${#lists.size(finishedImgList) > 1}">
+			            <button th:each="img, iter : ${finishedImgList}"
+			                    type="button" data-bs-target="#completedCarousel"
+			                    th:data-bs-slide-to="${iter.index}"
+			                    th:classappend="${iter.first} ? 'active' : ''"></button>
+			        </div>
+			
+			        <!-- 이미지 슬라이드 -->
+			        <div class="carousel-inner">
+			            <div th:each="img, iter : ${finishedImgList}"
+					         class="carousel-item" th:classappend="${iter.first} ? 'active' : ''">
+					        
+					        <!-- 원본 이미지: 로드 실패 시 d-none으로 숨기고, 바로 아래 대체 박스의 d-none을 제거 -->
+					        <img th:src="@{'/recipeimage/' + ${img.rcp_stored_file_name}}"
+					             onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+					             class="d-block w-100 object-fit-cover zoomable-img"
+					             style="height: 400px;"
+					             th:alt="${img.rcp_original_file_name}">
+					
+					        <!-- DB에 파일명은 있으나 실제 이미지 소스를 못 찾았을 때만 노출 -->
+					        <div class="d-none w-100 d-flex flex-column justify-content-center align-items-center text-secondary bg-light"
+					             style="height: 400px;">
+					            <i class="bi bi-image fs-1 mb-2"></i>
+					            <span>이미지 없음</span>
+					        </div>
+					
+					    </div>
+			        </div>
+			
+			        <!-- 좌우 화살표 버튼: 2장 이상일 때만 표시 -->
+			        <th:block th:if="${#lists.size(finishedImgList) > 1}">
+			            <button class="carousel-control-prev" type="button" data-bs-target="#completedCarousel" data-bs-slide="prev">
+			                <span class="carousel-control-prev-icon bg-dark rounded-circle p-2" aria-hidden="true"></span>
+			            </button>
+			            <button class="carousel-control-next" type="button" data-bs-target="#completedCarousel" data-bs-slide="next">
+			                <span class="carousel-control-next-icon bg-dark rounded-circle p-2" aria-hidden="true"></span>
+			            </button>
+			        </th:block>
+			    </div>
+			
+			    <!-- 완성 사진이 한 장도 없을 때 대체 회색 박스 (필요 시 사용) -->
+			    <div th:if="${#lists.isEmpty(finishedImgList)}"
+			         class="mx-auto mb-4 bg-secondary-subtle rounded border d-flex align-items-center justify-content-center text-muted"
+			         style="max-width: 720px; height: 240px;">
+			        등록된 완성 사진이 없습니다.
+			    </div>
+			    
+		
+			
+			    <div th:if="${recipe.tip_caution != null}" class="bg-light rounded p-3 border-start border-4 border-success">
+			        <h6 class="fw-bold mb-1">참고하면 좋아요</h6>
+			        <p class="text-secondary small mb-0" th:text="${recipe.tip_caution}">
+			            팁 내용
+			        </p>
+			    </div>
+			</section>
+
+            <!-- =========================================================
+                 작성자 프로필
+                 ========================================================= -->
+			<section class="recipe-section">
+			    <h5 class="fw-bold mb-3">작성자 프로필</h5>
+			    <div class="d-flex align-items-center gap-3 p-2 rounded">
+			        <!-- 좌측: 프로필 이미지 링크 -->
+			        <a th:href="@{''}" class="text-decoration-none flex-shrink-0">
+			            <img th:if="${not #strings.isEmpty(recipe.profile_sysfilename)}"
+			                 th:src="@{'/profileimage/' + ${recipe.profile_sysfilename}}"
+			                 onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+			                 alt="작성자 프로필"
+			                 class="rounded-circle border"
+			                 style="width: 72px; height: 72px; object-fit: cover;">
+			            <div class="avatar-fallback avatar-fallback-md"
+			                 th:classappend="${not #strings.isEmpty(recipe.profile_sysfilename)} ? 'd-none' : ''">
+			                <i class="bi bi-person-fill"></i>
+			            </div>
+			        </a>
+			
+			        <!-- 우측: 상단(닉네임 + 팔로우 버튼) / 하단(프로필 설명) -->
+			        <div>
+			            <div class="d-flex align-items-center gap-2 mb-1">
+			                <a th:href="@{''}" class="text-decoration-none text-dark">
+			                    <h6 class="fw-bold mb-0" th:text="${recipe.nickname}">닉네임</h6>
+			                </a>
+			                <button type="button" id="btnProfileFollow"
+			                        class="btn btn-sm py-0 px-2 d-none"
+			                        style="font-size: 0.78rem;"
+			                        th:classappend="${isFollowing} ? 'btn-outline-secondary' : 'btn-dark'"
+			                        th:data-following="${isFollowing}"
+			                        th:text="${isFollowing} ? '언팔로우' : '팔로우'">
+			                    팔로우
+			                </button>
+			            </div>
+			            <p class="text-muted small mb-0" th:text="${recipe.summary}">
+			                프로필 설명글
+			            </p>
+			        </div>
+			    </div>
+			</section>
+
+            <!-- =========================================================
+                  리뷰 & 댓글 탭 영역
+                 ========================================================= -->
+            <section class="recipe-section" id="reviewCommentSection">
+                <ul class="nav nav-tabs custom-nav-tabs justify-content-around border-bottom mb-4" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="review-tab" data-bs-toggle="tab"
+                                data-bs-target="#review-pane" type="button" role="tab">
+                            리뷰(<span th:text="${reviewCount}">123</span>)
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="comment-tab" data-bs-toggle="tab"
+                                data-bs-target="#comment-pane" type="button" role="tab">
+                            댓글(<span th:text="${commentCount}">99</span>)
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- [탭 1] 리뷰 -->
+                    <div class="tab-pane fade show active" id="review-pane" role="tabpanel">
+                        <!-- AI 리뷰 요약 (데이터 존재 시에만 노출) -->
+                        <div th:if="${reviewSummary != null}" class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold"><i class="bi bi-robot text-primary me-1"></i>리뷰 요약</span>
+                            </div>
+                            <div class="p-3 bg-light border rounded">
+                                <p class="mb-0 small text-dark" style="line-height: 1.6;" th:text="${reviewSummary.ai_review}">
+                                    리뷰 요약 내용
+                                </p>
+                            </div>
+                            <div class="text-end mt-3">
+                                <span class="badge bg-success-subtle text-success border border-success-subtle fs-6">
+                                    긍정 리뷰 <strong th:text="${reviewSummary.ai_positive_rate} + '%'">00%</strong>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div id="avgRatingSection" th:if="${not #lists.isEmpty(reviewList)}" 
+                        	class="d-flex align-items-center gap-2 mb-4 pb-2 border-bottom">
+                            <i class="bi bi-star-fill text-warning fs-4"></i>
+                            <span class="fs-4 fw-bold" id="avgRatingText" th:text="${recipe.avg_rating}">4.5</span>
+                        </div>
+						<!-- 요기 id="reviewListContainer" 추가 -->
+                        <div id="reviewListContainer" class="vstack gap-4 mb-4">
+                           
+                            <!-- ★ 추가: 초기 로딩 시 리뷰가 없을 때 안내 문구 -->
+						    <div th:if="${#lists.isEmpty(reviewList)}" class="text-center text-muted py-4">
+						        등록된 리뷰가 없습니다.
+						    </div>
+                            
+                            <div th:each="rev : ${reviewList}" class="border-bottom pb-3">
+                            
+                            	<!-- 리뷰 목록 -->
+                                <div class="d-flex justify-content-between gap-3">
+                                    <div class="d-flex gap-3">
+                                    <!-- /member/activity/{id}(id=${rev.userId}) -->
+                                        <a th:href="@{''}" class="text-decoration-none">
+                                            <img th:if="${not #strings.isEmpty(rev.profile_sysfilename)}"
+                                                 th:src="@{'/profileimage/' + ${rev.profile_sysfilename}}"
+                                                 onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                                                 alt="리뷰 작성자 프로필"
+                                                 class="rounded-circle border"
+                                                 style="width: 48px; height: 48px; object-fit: cover;">
+                                            <div class="avatar-fallback avatar-fallback-sm"
+                                                 th:classappend="${not #strings.isEmpty(rev.profile_sysfilename)} ? 'd-none' : ''">
+                                                <i class="bi bi-person-fill"></i>
+                                            </div>
+                                        </a>
+                                        <div>
+                                            <div class="d-flex align-items-center gap-2 mb-1">
+                                                <!-- <a th:href="@{''}"
+                                                   class="fw-bold text-dark text-decoration-none small"
+                                                   th:text="${rev.nickname}">닉네임</a>
+                                                <span class="text-muted" style="font-size: 0.75rem;"
+                                                      th:text="${rev.review_created_at}">0000.00.00 00:00:00</span> -->
+                                                <a th:href="@{''}"
+											       class="fw-bold text-dark text-decoration-none small"
+											       th:text="${rev.nickname}">닉네임</a>
+											    <span class="text-muted" style="font-size: 0.75rem;"
+											          th:text="${rev.review_created_at}">0000.00.00 00:00:00</span>
+											
+											    <!-- 권한에 따라 js에서 d-none을 제거할 버튼 그룹 (비로그인 시 모두 숨기기) -->
+											    <span class="review-action-btns ms-1 small"
+											          th:data-rev-writer="${rev.fk_userseq}"
+											          th:data-recipe-writer="${recipe.fk_userseq}"
+											          th:data-has-reply="${rev.review_reply_content != null and !#strings.isEmpty(rev.review_reply_content)}">
+											        
+											        <!-- 내가 작성한 리뷰: 수정 | 삭제 -->
+											        <span class="my-review-btns d-none">
+											            <button type="button" class="btn btn-link btn-sm text-muted text-decoration-none p-0 btn-review-edit"
+											                    th:data-review-seq="${rev.reviewseq}"
+											                    th:data-rating="${rev.review_rating}"
+														        th:data-content="${rev.review_content}"
+														        th:data-img="${rev.review_file_name}">수정</button>
+											            <span class="text-muted mx-1">|</span>
+											            <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0 btn-review-delete"
+											                    th:data-review-seq="${rev.reviewseq}">삭제</button>
+											        </span>
+											
+											        <!-- 남이 작성한 리뷰 + 내가 레시피 작성자 + 미답변 상태: 답글 -->
+											        <span class="writer-reply-btn d-none">
+											            <button type="button" class="btn btn-link btn-sm text-primary text-decoration-none p-0 btn-review-reply-open"
+											                    th:data-review-seq="${rev.reviewseq}">답글</button>
+											        </span>
+											    </span>
+                                            </div>
+                                            <p class="mb-1 small" th:text="${rev.review_content}">댓글내용</p>
+                                            <div class="text-warning small">
+                                                <i th:each="i : ${#numbers.sequence(1, 5)}"
+                                                   class="bi" th:classappend="${i <= rev.review_rating} ? 'bi-star-fill' : 'bi-star'"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <img th:if="${rev.review_file_name != null}" th:src="@{'/reviewimage/' + ${rev.review_file_name}}"
+                                         class="rounded border zoomable-img flex-shrink-0"
+                                         style="width: 76px; height: 76px; object-fit: cover;">
+                                </div>
+
+                                <!-- 작성자 답글 -->
+                                <div th:if="${rev.review_reply_content != null}" class="d-flex gap-2 mt-3 ms-5 p-3 bg-light rounded">
+                                    <i class="bi bi-arrow-return-right text-muted fs-5 me-1"></i>
+                                    <img th:if="${not #strings.isEmpty(recipe.profile_sysfilename)}"
+                                         th:src="@{'/profileimage/' + ${recipe.profile_sysfilename}}"
+                                         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+                                         alt="작성자 프로필"
+                                         class="rounded-circle border"
+                                         style="width: 40px; height: 40px; object-fit: cover;">
+                                    <div class="avatar-fallback avatar-fallback-xs"
+                                         th:classappend="${not #strings.isEmpty(recipe.profile_sysfilename)} ? 'd-none' : ''">
+                                        <i class="bi bi-person-fill"></i>
+                                    </div>
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <span class="badge bg-dark">작성자</span>
+                                            <span class="text-muted" style="font-size: 0.75rem;"
+                                                  th:text="${rev.review_reply_created_at}">0000.00.00 00:00:00</span>
+                                        </div>
+                                        <p class="mb-0 small text-secondary" th:text="${rev.review_reply_content}">답글내용</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="position-relative d-flex justify-content-center align-items-center pt-2">
+                            <nav aria-label="리뷰 페이지네이션">
+                                <ul id="reviewPagination" class="pagination pagination-sm mb-0">
+                                </ul>
+                            </nav>
+                            <button type="button" id="btnOpenReviewModal" 
+							        class="btn btn-outline-dark btn-sm position-absolute end-0 px-3">
+							    후기 작성
+							</button>
+                        </div>
+                    </div>
+
+                    <!-- [탭 2] 댓글 -->
+                    <div class="tab-pane fade" id="comment-pane" role="tabpanel">
+                        <div  id="commentWriteWrap" class="input-group mb-4 d-none">
+                            <input type="text" class="form-control" id="commentInput" placeholder="레시피에 대한 궁금한 점을 남겨보세요.">
+                            <button class="btn btn-success px-4" type="button" id="btnCommentSubmit">등록</button>
+                        </div>
+                        <div id="commentListContainer" class="vstack gap-3"></div>
+                        
+                        <!-- 댓글 페이지네이션 추가 -->
+					    <nav aria-label="댓글 페이지네이션" class="d-flex justify-content-center pt-2">
+					        <ul id="commentPagination" class="pagination pagination-sm mb-0"></ul>
+					    </nav>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+
+
+
+
+        <!-- =========================================================
+             모달 영역 (th:replace="~{::div.container}" 내부에 포함시키ㅣㅣ)
+             ========================================================= -->
+        <!-- 후기 작성 모달 -->
+        <div class="modal fade" id="reviewWriteModal" tabindex="-1" aria-hidden="true">
+		    
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold">후기 작성</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form id="reviewWriteForm" enctype="multipart/form-data">
+               	        <!-- ★ 추가 1: 수정 시 사용할 리뷰 번호 (신규 작성 시 빈 값) -->
+					    <input type="hidden" name="reviewseq" id="reviewSeqInput" value="">
+					    <!-- ★ 추가 2: 기존 이미지 삭제 여부 플래그 -->
+					    <input type="hidden" name="deleteImage" id="deleteImageFlag" value="false">
+                        <div class="modal-body">
+                            <div class="text-center my-3 star-rating-input" id="modalStarGroup">
+                                <i class="bi bi-star-fill active" data-score="1"></i>
+                                <i class="bi bi-star-fill active" data-score="2"></i>
+                                <i class="bi bi-star-fill active" data-score="3"></i>
+                                <i class="bi bi-star-fill active" data-score="4"></i>
+                                <i class="bi bi-star-fill active" data-score="5"></i>
+                                <input type="hidden" name="review_rating" id="reviewRatingValue" value="5">
+                            </div>
+							<input type="hidden" name="fk_recipeseq" th:value="${recipe.recipeseq}"/>
+                            <div class="mb-3">
+                                <textarea class="form-control bg-light" name="review_content" rows="4"
+                                          placeholder="요리 후기를 솔직하게 작성해주세요." required></textarea>
+                            </div>
+
+
+							<!-- ★ 수정: 미리보기 박스 우측 상단에 이미지 삭제(X) 버튼 추가 -->
+					        <div class="position-relative d-inline-block">
+					            <label for="reviewImageFile"
+					                   class="border rounded bg-light d-inline-flex align-items-center justify-content-center cursor-pointer overflow-hidden"
+					                   style="width: 84px; height: 84px;" id="reviewImgPreviewBox">
+					                <i class="bi bi-plus-lg fs-3 text-secondary" id="reviewImgPlusIcon"></i>
+					                <img id="reviewImgPreview" src="" alt="미리보기" class="w-100 h-100 object-fit-cover d-none">
+					            </label>
+					            <!-- 이미지 삭제 버튼 (이미지가 보일 때만 노출) -->
+					            <button type="button" id="btnRemoveReviewImg" 
+					                    class="btn btn-dark btn-sm rounded-circle position-absolute top-0 start-100 translate-middle p-0 d-none"
+					                    style="width: 22px; height: 22px; line-height: 1;">
+					                <i class="bi bi-x"></i>
+					            </button>
+					            <input type="file" id="reviewImageFile" name="reviewImage" accept="image/*" class="d-none">
+					        </div>
+
+                            
+                        </div>
+                        <div class="modal-footer border-0 justify-content-center pt-0">
+                            <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">취소</button>
+                            <button type="button" id="btnReviewSubmit" class="btn btn-dark px-4">확인</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+
+
+
+
+        <!-- 이미지 클릭 확대 모달 -->
+        <div class="modal fade" id="imageZoomModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content bg-transparent border-0">
+                    <div class="modal-body text-center p-0 position-relative">
+                        <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3"
+                                data-bs-dismiss="modal"></button>
+                        <img id="zoomedTargetImg" src="" class="img-fluid rounded shadow" alt="확대 이미지">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+
+        <!-- 타이머 종료 알림 모달 -->
+        <div class="modal fade" id="timerEndModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content text-center">
+                    <div class="modal-body py-4">
+                        <i class="bi bi-alarm-fill text-danger fs-1 mb-2 d-block"></i>
+                        <h6 class="fw-bold mb-1" id="timerEndMessage">1단계 타이머가 종료되었습니다!</h6>
+                        <p class="text-muted small mb-3">다음 조리 과정을 확인해주세요.</p>
+                        <button type="button" class="btn btn-dark btn-sm px-4" data-bs-dismiss="modal">확인</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+		<!-- 레시피 노트 모달 -->
+		<div class="modal fade" id="noteModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content	">
+                	<div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold">노트 작성</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                	</div>
+                	<form id="noteModalFrm">
+	                    <div class="modal-body text-center position-relative">
+		                    <textarea class="form-control bg-light" name="content" id="noteContent" rows="4" required>
+		      				</textarea>
+	                    </div>
+	                    <div class="modal-footer border-0 justify-content-center pt-0">
+	                        <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">취소</button>
+	                        <button type="submit" class="btn btn-dark px-4">확인</button>
+	                    </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+
+
+		<!-- 레시피 스크랩 모달 -->
+		<div class="modal fade" id="scrapModal" tabindex="-1" aria-hidden="true">
+		    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+		        <div class="modal-content">
+		            <div class="modal-header border-bottom pb-3">
+		                <h5 class="modal-title fw-bold">레시피 스크랩</h5>
+		                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+		            </div>
+		            
+		            <div class="modal-body">
+		                <!-- 새 폴더 만들기 영역 -->
+		                <div class="input-group mb-3">
+		                    <input type="text" id="newFolderName" class="form-control" maxlength="20" placeholder="새 폴더명 입력 (최대 20자)">
+		                    <button type="button" class="btn btn-dark px-3" id="btnCreateFolder">새 폴더 만들기</button>
+		                </div>
+		
+		                <!-- 사용자 스크랩 폴더 목록이 동적으로 렌더링되는 영역 -->
+		                <div id="scrapFolderList" class="list-group list-group-flush my-5 border rounded-3 p-2"
+		                	style="height: 245px; overflow-y: auto;">
+		                    <!-- JS로 채워짐 -->
+		                </div>
+		            </div>
+		
+		            <div class="modal-footer border-top-0 pt-0">
+		                <button type="button" class="btn btn-outline-secondary w-100" data-bs-dismiss="modal">닫기</button>
+		            </div>
+		        </div>
+		    </div>
+		</div>
+
+
+    </div>
+</body>
+</html>

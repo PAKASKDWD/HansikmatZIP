@@ -1,0 +1,179 @@
+@charset "UTF-8";
+
+
+.recipe-wrap {
+    /* max-width: 960px; */
+    margin: 0 auto;
+}
+.recipe-section {
+    background-color: #ffffff;
+    border: 1px solid #e6e7e9;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    padding: 32px;
+}
+/* 1. 유료 레시피 우상단 직각삼각형 배지 */
+.paid-badge-triangle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0 64px 64px 0;
+    border-color: transparent #ffc107 transparent transparent;
+    z-index: 10;
+}
+.paid-badge-triangle i {
+    position: absolute;
+    top: 10px;
+    right: -54px;
+    color: #ffffff;
+    font-size: 1.2rem;
+}
+/* 작성자 프로필 오버랩 (이미지 유무와 무관하게 항상 정원 유지) */
+.author-profile-wrapper {
+    margin-top: -55px;
+    position: relative;
+    z-index: 20;
+    display: inline-block;
+    width: 110px;
+    height: 110px;
+}
+.author-avatar {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    background-color: #dee2e6;
+    display: block;
+}
+/* 프로필 이미지가 없을 때 노출되는 원형 기본 아이콘 박스 */
+.author-avatar-fallback {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    border: 4px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    background-color: #dee2e6;
+    color: #6c757d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+}
+
+
+/* 공통 원형 기본 프로필 아이콘 */
+.avatar-fallback {
+    border-radius: 50%;
+    background-color: #dee2e6;
+    color: #6c757d;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.avatar-fallback-lg { width: 110px; height: 110px; font-size: 3rem; border: 4px solid #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+.avatar-fallback-md { width: 72px;  height: 72px;  font-size: 2rem; border: 1px solid #dee2e6; }
+.avatar-fallback-sm { width: 48px;  height: 48px;  font-size: 1.4rem; border: 1px solid #dee2e6; }
+.avatar-fallback-xs { width: 40px;  height: 40px;  font-size: 1.2rem; border: 1px solid #dee2e6; }
+
+
+.btn-follow-badge {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #ffffff;
+}
+/* 액션 아이콘 원형 버튼 */
+.action-circle-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: #495057;
+    transition: all 0.2s;
+}
+.action-circle-btn:hover, .action-circle-btn.active {
+    background-color: #e9ecef;
+    color: #198754;
+    border-color: #198754;
+}
+/* 조리 순서 원형 번호 */
+.step-number-badge {
+    width: 32px;
+    height: 32px;
+    background-color: #74b243;
+    color: #fff;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.step-img-wrap {
+	width: 180px;
+    height: 180px;
+    flex-shrink: 0;
+}
+
+.step-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    cursor: zoom-in;
+    background-color: #e9ecef;
+}
+
+.step-img-fallback {
+    width: 100%;
+    height: 180px;
+    background-color: #e9ecef;
+    color: #adb5bd;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+}
+/* 리뷰/댓글 탭 */
+.custom-nav-tabs .nav-link {
+    color: #6c757d;
+    font-weight: 600;
+    font-size: 1.1rem;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 12px 24px;
+}
+.custom-nav-tabs .nav-link.active {
+    color: #212529;
+    border-bottom: 3px solid #212529;
+    background: transparent;
+}
+/* 별점 입력 UI */
+.star-rating-input i {
+    font-size: 2rem;
+    color: #dee2e6;
+    cursor: pointer;
+    transition: color 0.15s;
+}
+.star-rating-input i.active {
+    color: #ffc107;
+}
+.cursor-pointer { cursor: pointer; }

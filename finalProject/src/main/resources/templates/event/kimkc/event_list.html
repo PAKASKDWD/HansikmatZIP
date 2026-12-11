@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div.container})}" 
+      lang="ko" 
+      xmlns:th="http://www.thymeleaf.org">
+<!-- 타임리프는 백엔드 서버에서 HTML을 동적으로 렌더링하는 용도로 사용된다. -->
+
+<head>
+<meta charset="UTF-8">
+<title>한식맛ZIP</title>
+
+
+
+<!-- 커스텀 css -->
+<link rel="stylesheet" type="text/css" th:href="@{/css/kimkc/event/event_list.css}"> 
+
+
+<link rel="stylesheet" href="">
+
+<style type="text/css"></style>
+
+<!--/* 
+      자바스크립트 인라인 
+      th:inline="javascript" 은 스크립트 태그 내에서 Thymeleaf 문법([[...]])을 해석할 수 있게 해주는 설정이다.
+      JavaScript 안에서 Thymeleaf 값을 넣을 때는 th:inline="javascript" 와 /*[[뭐뭐뭐]]*/ 구문을 사용해야 한다. 
+*/-->
+<script th:inline="javascript">
+/*<![CDATA[*/
+	
+	const ctxPath = /*[[@{/}]]*/ '/';
+	
+	$(function(){
+		
+		// 탭 메뉴 전환 버튼
+		$(document).on('click', 'button.event-tab-btn',  function(e) {
+			
+			
+			const $btn = $(e.currentTarget);
+	        const status = $btn.data('status');
+	        
+	        // 이미 활성화된 탭을 다시 누른 경우 불필요한 동작 방지
+	        if ($btn.hasClass('active')) return;
+	        
+	        // 1. 버튼 활성화 상태 전환 (심플해짐!)
+	        $('button.event-tab-btn').removeClass('active');
+	        $btn.addClass('active');
+	        
+	        // 2. 탭 콘텐츠 영역 전환
+	        $('.event-tab-pane').addClass('d-none');
+	        const $targetPane = $(`#tab-content-${status}`);
+	        $targetPane.removeClass('d-none');
+	        
+	        // 3. 비어있을 경우 Ajax 호출
+	        if ($targetPane.children().length === 0) {
+	            loadEventTab(1, status);
+	        }
+			
+			
+		});
+		
+		
+	}); 
+	
+	function loadEventTab(pageno, status) {
+		$.ajax({
+            url: ctxPath + 'event/tablist',
+            type: 'GET',
+            data: {
+                pageno: pageno,
+                status: status
+            },
+            success: function(htmlFragment) {
+                $(`#tab-content-${status}`).html(htmlFragment);
+            },
+            error: function() {
+                alert('목록을 불러오는데 실패했습니다.');
+            }
+        });
+	}
+	
+	
+		 
+/*]]>*/   
+</script>
+
+</head>
+<body>
+    <div class="container my-4 p-4 bg-white" style="border-radius: 16px;">
+    
+    	<!-- 상단 타이틀 -->
+    	<h3 class="fw-bold mb-3 text-primary">이벤트</h3>
+    	<hr class="mb-4 border-0">
+    
+    	<!-- 탭 메뉴 영역 -->
+		<ul class="nav nav-tabs event-custom-tabs mb-4 nav-fill" id="eventTab" role="tablist">
+		    <li class="nav-item" role="presentation">
+		        <button type="button" class="nav-link event-tab-btn active text-dark" data-status="ongoing">
+		            진행중인 이벤트
+		        </button>
+		    </li>
+		    <li class="nav-item" role="presentation">
+		        <button type="button" class="nav-link event-tab-btn text-dark" data-status="ended">
+		            종료된 이벤트
+		        </button>
+		    </li>
+		</ul>
+
+	    <!-- 탭 콘텐츠 영역 (각 탭이 독립된 영역을 가짐) -->
+	    <div id="tab-content-ongoing" class="event-tab-pane">
+	        <!-- 초기 로딩 시 '진행중인 이벤트' 1페이지 조각 끼워넣기 -->
+	        <div th:replace="~{event/kimkc/event_fragment :: eventListFragment(
+	                            eventList=${eventDtoList}, 
+	                            pageBar=${ongoingPageBar}, 
+	                            status='ongoing')}">
+	        </div>
+	    </div>
+	
+	    <div id="tab-content-ended" class="event-tab-pane d-none">
+	        <!-- 종료된 이벤트 탭 클릭 시 Ajax로 채워질 빈 상자 -->
+	    </div>
+    
+    </div>
+</body>
+</html>

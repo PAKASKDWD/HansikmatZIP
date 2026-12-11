@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- ==== 루트 엘리먼트 & 네임스페이스 설정(프로젝트 전체내에서 유일해야 한다.) ==== -->
+<mapper namespace="classify">
+
+
+	<!-- 공통 검색 조건 정의 -->
+	<sql id="recipeFilter">
+	    <where>
+	        A.view_check = '공개'
+	
+	        <if test="cf_type != null and cf_type != '' and cf_type != '전체'">
+	            AND A.type_ca = #{cf_type}
+	        </if>
+	
+	        <if test="cf_main != null and cf_main != '' and cf_main != '전체'">
+	            AND A.main_ca = #{cf_main}
+	        </if>
+	
+	        <if test="cf_situation != null and cf_situation != '' and cf_situation != '전체'">
+	            AND A.situation_ca = #{cf_situation}
+	        </if>
+	
+	        <if test="cf_recipe != null and cf_recipe != '' and cf_recipe != '전체'">
+	            AND A.recipe_ca = #{cf_recipe}
+	        </if>
+	
+	        <if test="cf_time != null and cf_time != '' and cf_time != '전체'">
+	            AND A.r_time = #{cf_time}
+	        </if>
+	
+	        <if test="cf_level != null and cf_level != '' and cf_level != '전체'">
+	            AND A.r_level = #{cf_level}
+	        </if>
+	
+	        <if test="cf_people != null and cf_people != '' and cf_people != '전체'">
+	            AND A.people = #{cf_people}
+	        </if>
+	
+	        <if test="cf_membership != null and cf_membership != '' and cf_membership != '전체'">
+	            AND A.paid_check = #{cf_membership}
+	        </if>
+	    </where>
+	</sql>
+
+
+	<!-- ============================================================================== -->
+
+
+	<!-- 검색 조건에 맞는 총 레시피 수 알아오기 --> 
+	<select id="getTotalDataCount" resultType="long" parameterType="HashMap">
+		 SELECT COUNT(*) 
+		 FROM tbl_recipe A
+		 <include refid="recipeFilter"/>
+	</select>
+
+	<!-- ============================================================================== -->
+
+	<!-- 해당 페이지의 레시피 목록 갖고오기 -->
+	<select id="getRecipeList" parameterType="HashMap" resultType="kkc_RecipeDTO"> 
+		SELECT
+			A.recipeseq,
+		    A.r_subject,
+		    A.r_imgname,
+		    A.fk_userseq,
+		    B.nickname,
+		    B.profile_sysfilename,
+		    A.r_views,
+		    NVL(C.avg_rating, 0) AS avg_rating,       
+		    A.paid_check
+		FROM
+		    tbl_recipe A JOIN tbl_user B
+		    	ON A.fk_userseq = B.userseq
+		    LEFT JOIN (
+		        SELECT
+		            fk_recipeseq,
+		            ROUND(AVG(review_rating), 1) AS avg_rating, -- 소수점 첫째 자리까지 반올림 (예: 4.5)
+		            COUNT(*) AS review_count
+		        FROM
+		            tbl_recipe_review
+		        GROUP BY
+		            fk_recipeseq
+		    ) C
+		        ON A.recipeseq = C.fk_recipeseq
+		<include refid="recipeFilter"/>
+		<if test="cf_sort == '조회순'">
+			ORDER BY A.r_views DESC
+		</if>
+		<if test="cf_sort == '최신순'">
+			ORDER BY A.r_writedate DESC
+		</if>
+		OFFSET ( TO_NUMBER(#{currentShowPageNo}) - 1)* TO_NUMBER(#{sizePerPage}) ROW
+		FETCH NEXT TO_NUMBER(#{sizePerPage}) ROW ONLY
+	</select>
+	
+	
+	
+	
+	
+	
+	
+	
+	
+
+	
+</mapper>
+
