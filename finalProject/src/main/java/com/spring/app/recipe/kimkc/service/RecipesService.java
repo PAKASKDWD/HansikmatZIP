@@ -15,8 +15,14 @@ import com.spring.app.recipe.kimkc.domain.ScrapFolderDTO;
 
 public interface RecipesService {
 
-	// 이벤트 정보 가져오기
+	// 레시피 정보 가져오기
 	RecipeDTO getRecipeDetail(String recipeseq);
+	
+	// 팔로우 하기
+	void followUser(long followerUserseq, int followingUserseq);
+
+	// 언팔로우 하기
+	void unfollowUser(long followerUserseq, int followingUserseq);
 	
 	
 	// 멤버십 활성화 여부 갖고오기
@@ -61,6 +67,10 @@ public interface RecipesService {
 	// 레시피 노트 수정/작성 하기
 	int writeNote(Map<String, String> paraMap);
 
+	// 작성자 팔로잉 여부 구하기
+	boolean getIsFollowing(Map<String, Long> paraMap);
+	
+	
 	
 	
 	// 내 스크랩 폴더 목록 조회
@@ -111,6 +121,11 @@ public interface RecipesService {
 
 	// 리뷰 요약 갖고오기
 	AiReviewSummaryDTO getReviewSummary(String recipeseq);
+
+
+
+	
+	
 
 
 

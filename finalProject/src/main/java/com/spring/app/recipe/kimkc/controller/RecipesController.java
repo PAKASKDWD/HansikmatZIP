@@ -174,8 +174,13 @@ public class RecipesController {
 		
 		// 로그인한 유저가 작성자를 팔로우 중인지 검사하기  
 		boolean isFollowing = false;
-		// loginuser 검사해서 null이면 그냥 false로
-		// 아니면 팔로우 여부 검사해서 넘기기
+		if(loginuser != null) {
+			Map<String, Long> paraMap = new HashMap<>();
+			paraMap.put("writer", recipe.getFk_userseq());
+			paraMap.put("userseq", loginuser.getUserseq());
+			isFollowing = recipesService.getIsFollowing(paraMap);
+		}
+
 		
 		// 스크랩 여부는 생각좀 해봐야 함
 		// 로그인 시에만 레시피를 열람할 것인지, 아니면 비로그인 시에도 열람 가능한지
@@ -197,6 +202,35 @@ public class RecipesController {
 		model.addAttribute("isScrapped", isScrapped);
 		
 		return "recipe/kimkc/recipe_detail";
+	}
+	
+	
+	// =============================================================================================
+	
+	// 팔로우 등록
+	@PostMapping("follow")
+	@ResponseBody
+	@PreAuthorize("isAuthenticated()")
+	public String followWriter(@AuthenticationPrincipal CustomUserDetails_kth loginUser,
+	                           @RequestParam("followingUserseq") int followingUserseq) {
+	    long followerUserseq = loginUser.getUserseq();
+	    if (followerUserseq == followingUserseq) {
+	        return "self";
+	    }
+	    recipesService.followUser(followerUserseq, followingUserseq);
+	    return "success";
+	}
+
+	
+	// 팔로우 해제
+	@PostMapping("unfollow")
+	@ResponseBody
+	@PreAuthorize("isAuthenticated()")
+	public String unfollowWriter(@AuthenticationPrincipal CustomUserDetails_kth loginUser,
+	                             @RequestParam("followingUserseq") int followingUserseq) {
+	    long followerUserseq = loginUser.getUserseq();
+	    recipesService.unfollowUser(followerUserseq, followingUserseq);
+	    return "success";
 	}
 	
 	

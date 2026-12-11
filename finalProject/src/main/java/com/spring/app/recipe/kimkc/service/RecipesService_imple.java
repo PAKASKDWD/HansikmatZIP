@@ -40,7 +40,7 @@ public class RecipesService_imple implements RecipesService{
 	
 	@Override
 	@Transactional(readOnly = true)
-	// 이벤트 정보 가져오기
+	// 레시피 정보 갖고오기
 	public RecipeDTO getRecipeDetail(String recipeseq) {
 		// TODO Auto-generated method stub
 		
@@ -89,6 +89,21 @@ public class RecipesService_imple implements RecipesService{
 			
 	}
 	
+	
+	// ========================================================================================================================
+	
+	// 팔로우 하기
+	@Override
+	public void followUser(long followerUserseq, int followingUserseq) {
+		recipesDao.followUser(followerUserseq, followingUserseq);
+	}
+
+	// 언팔로우 하기
+	@Override
+	public void unfollowUser(long followerUserseq, int followingUserseq) {
+		recipesDao.unfollowUser(followerUserseq, followingUserseq);
+	}
+
 	
 	// ========================================================================================================================
 	
@@ -194,6 +209,17 @@ public class RecipesService_imple implements RecipesService{
 		return scrapCount;
 	}
 
+	
+	// 작성자 팔로잉 여부 구하기
+	@Override
+	public boolean getIsFollowing(Map<String, Long> paraMap) {
+		int n = recipesDao.getIsFollowing(paraMap);
+		return n == 1;
+	}
+
+	
+	
+	
 	// ========================================================================================================================
 	
 	// 레시피 노트 갖고오기
@@ -407,6 +433,9 @@ public class RecipesService_imple implements RecipesService{
 		return dto;
 	}
 
+
+
+	
 
 
 

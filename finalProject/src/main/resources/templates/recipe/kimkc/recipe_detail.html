@@ -5,7 +5,7 @@
 
 <head>
 <meta charset="UTF-8">
-<title>매콤달콤 황금비율 제육볶음 - 한식맛ZIP</title>
+<title>한식맛ZIP</title>
 
 <!--/* Bootstrap Icons & 커스텀 css */-->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -375,9 +375,7 @@
 
         
         // =========================================================================================================================================
-        
-        
-        
+
         
         // 조리 순서 타이머 기능 (재생/일시정지/초기화/종료 모달)
         $('.timer-box').each(function() {
@@ -434,7 +432,7 @@
                 new bootstrap.Modal('#imageZoomModal').show();
             }
         });
-
+/*
         // 상단 작성자 팔로우(+ / -) 토글
         $('#btnTopFollow').on('click', function() {
             const $btn = $(this);
@@ -448,7 +446,103 @@
                 $icon.removeClass('bi-dash-lg').addClass('bi-plus-lg');
             }
         });
+*/		
 
+		//=========================================================================================================================================
+	
+		//=========================================================================
+		// 상단 & 작성자 프로필 영역 팔로우 버튼 노출 제어 및 동기화 토글
+		//=========================================================================
+		const $btnTopFollow = $('#btnTopFollow');
+		const $btnProfileFollow = $('#btnProfileFollow');
+		const $allFollowBtns = $('#btnTopFollow, #btnProfileFollow');
+
+		function syncFollowUI(isFollowing) {
+			$allFollowBtns.data('following', isFollowing);
+
+			//  상단 원형 아이콘 버튼 (+ / -)
+			$btnTopFollow.find('i')
+				.removeClass('bi-plus-lg bi-dash-lg')
+				.addClass(isFollowing ? 'bi-dash-lg' : 'bi-plus-lg');
+
+			//  중간 프로필 텍스트 버튼 (팔로우 / 언팔로우)
+			if (isFollowing) {
+				$btnProfileFollow
+					.removeClass('btn-dark')
+					.addClass('btn-outline-secondary')
+					.text('언팔로우');
+			} else {
+				$btnProfileFollow
+					.removeClass('btn-outline-secondary')
+					.addClass('btn-dark')
+					.text('팔로우');
+			}
+		}
+
+		// 로그인 상태이고, 작성자 본인이 아닐 때만 양쪽 버튼 모두 노출
+		if (loginUserSeq && recipeWriterSeq && Number(loginUserSeq) !== Number(recipeWriterSeq)) {
+			const initFollowing = $btnTopFollow.data('following') === true || $btnTopFollow.data('following') === 'true';
+			syncFollowUI(initFollowing);
+			$allFollowBtns.removeClass('d-none');
+		}
+
+		// 팔로우 / 언팔로우 클릭 이벤트 (상단·중간 버튼 공통)
+		$allFollowBtns.on('click', function() {
+			const currentJwt = func_getJwt();
+			if (!currentJwt || !currentJwt.accessToken || !loginUserSeq) {
+				alert("로그인이 필요한 서비스입니다.");
+				location.href = ctxPath + "login";
+				return;
+			}
+
+			if ($allFollowBtns.prop('disabled')) return;
+
+			const isFollowing = $(this).data('following') === true || $(this).data('following') === 'true';
+			const targetUrl = isFollowing
+				? ctxPath + 'kimkc/recipe/unfollow'
+				: ctxPath + 'kimkc/recipe/follow';
+
+			$allFollowBtns.prop('disabled', true);
+
+			$.ajax({
+				beforeSend: function(xhr) {
+					xhr.setRequestHeader(header, csrftoken);
+				},
+				url: targetUrl,
+				method: 'POST',
+				headers: {
+					"Authorization": currentJwt.grantType + " " + currentJwt.accessToken
+				},
+				data: {
+					followingUserseq: recipeWriterSeq
+				},
+				success: function(res) {
+					if (res === "success") {
+						const nextState = !isFollowing;
+						syncFollowUI(nextState);
+						alert(nextState ? "팔로우 하였습니다." : "팔로우를 해제하였습니다.");
+					} else {
+						alert("팔로우 처리에 실패했습니다.");
+					}
+				},
+				error: function(xhr) {
+					if (xhr.status === 401 || xhr.status === 403) {
+						alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+						location.href = ctxPath + "login";
+					} else {
+						alert("팔로우 처리 중 오류가 발생했습니다. (" + xhr.status + ")");
+					}
+				},
+				complete: function() {
+					$allFollowBtns.prop('disabled', false);
+				}
+			});
+		});
+
+		// =========================================================================================================================================
+		
+		
+		
      	// 초기 진입 리뷰 1페이지 권한별 버튼 노출 제어
         if (loginUserSeq) {
             const currentUser = Number(loginUserSeq);
@@ -1268,7 +1362,7 @@
         <div class="recipe-wrap">
 
             <!-- =========================================================
-                 [슬라이드 20] 상단 메인 이미지, 프로필 오버랩, 제목, 요약정보
+                  상단 메인 이미지, 프로필 오버랩, 제목, 요약정보
                  ========================================================= -->
             <section class="recipe-section text-center">
                 <div class="position-relative mx-auto rounded overflow-hidden bg-secondary-subtle" style="max-width: 900px; height: 420px;">
@@ -1303,12 +1397,13 @@
 				    </a>
 				
 				    <!-- 미팔로우(+), 팔로우중(-) -->
-				    <button type="button" id="btnTopFollow"
-				            class="btn btn-dark rounded-circle btn-follow-badge"
-				            th:data-writer-id="${recipe.nickname}"
-				            th:data-following="${isFollowing}">
-				        <i class="bi" th:classappend="${isFollowing} ? 'bi-dash-lg' : 'bi-plus-lg'"></i>
-				    </button>
+					<!-- 기본 숨김(d-none) 처리 후, JS에서 로그인/본인 여부 검증 통과 시에만 노출 -->
+					<button type="button" id="btnTopFollow"
+					        class="btn btn-dark rounded-circle btn-follow-badge d-none"
+					        th:data-writer-seq="${recipe.fk_userseq}"
+					        th:data-following="${isFollowing}">
+					    <i class="bi" th:classappend="${isFollowing} ? 'bi-dash-lg' : 'bi-plus-lg'"></i>
+					</button>
                 </div>
 
                 <h2 class="fw-bold mt-3 mb-1" th:text="${recipe.r_subject}">레시피 제목</h2>
@@ -1354,7 +1449,7 @@
                 </div>
             </section>
             <!-- =========================================================
-                 [슬라이드 21] 상단 액션(노트, 스크랩, 댓글) & 재료 섹션
+                  상단 액션(노트, 스크랩, 댓글) & 재료 섹션
                  ========================================================= -->
             <section class="recipe-section">
                 <div class="d-flex justify-content-center gap-5 pb-4 mb-4 border-bottom text-center">
@@ -1409,7 +1504,7 @@
             </section>
 
             <!-- =========================================================
-                 [슬라이드 22] 레시피 동영상
+                  레시피 동영상
                  ========================================================= -->
             <section class="recipe-section" th:if="${recipe.r_url != null and !#strings.isEmpty(recipe.r_url)}">
                 <h5 class="fw-bold mb-3">레시피 동영상</h5>
@@ -1420,7 +1515,7 @@
 
             
             <!-- =========================================================
-		     [슬라이드 23] 조리 순서 (타이머 & 이미지 확대 + 고정 크기 빈 영역 유지)
+		      조리 순서 (타이머 & 이미지 확대 + 고정 크기 빈 영역 유지)
 		     ========================================================= -->
 			<section class="recipe-section">
 			    <h5 class="fw-bold mb-4">조리 순서 <span class="text-muted fw-normal fs-6">Steps</span></h5>
@@ -1479,7 +1574,7 @@
 			</section>
 
             <!-- =========================================================
-     		[슬라이드 24] 완성 사진 & 참고하면 좋아요
+     		 완성 사진 & 참고하면 좋아요
      		========================================================= -->
 			<section class="recipe-section">
 			
@@ -1550,37 +1645,49 @@
 			</section>
 
             <!-- =========================================================
-                 [슬라이드 25] 작성자 프로필
+                 작성자 프로필
                  ========================================================= -->
-            <section class="recipe-section">
-                <h5 class="fw-bold mb-3">작성자 프로필</h5>
-                <!-- /member/activity/{userId}(userId=${recipe.writerId}) -->
-                <a th:href="@{''}"
-                   class="d-flex align-items-center gap-3 text-decoration-none text-dark p-2 rounded">
-                    <!-- 1) 프로필 이미지가 있을 때 -->
-                    <img th:if="${hasWriterProfile}"
-                         th:src="@{'/profileimage/' + ${recipe.profile_sysfilename}}"
-                         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
-                         alt="작성자 프로필"
-                         class="rounded-circle border flex-shrink-0"
-                         style="width: 72px; height: 72px; object-fit: cover;">
-                    <!-- 2) 기본 프로필 아이콘 -->
-                    <div class="avatar-fallback avatar-fallback-md"
-                         th:classappend="${hasWriterProfile} ? 'd-none' : ''">
-                        <i class="bi bi-person-fill"></i>
-                    </div>
-
-                    <div>
-                        <h6 class="fw-bold mb-1" th:text="${recipe.nickname}">닉네임</h6>
-                        <p class="text-muted small mb-0" th:text="${recipe.summary}">
-                            프로필 설명글
-                        </p>
-                    </div>
-                </a>
-            </section>
+			<section class="recipe-section">
+			    <h5 class="fw-bold mb-3">작성자 프로필</h5>
+			    <div class="d-flex align-items-center gap-3 p-2 rounded">
+			        <!-- 좌측: 프로필 이미지 링크 -->
+			        <a th:href="@{''}" class="text-decoration-none flex-shrink-0">
+			            <img th:if="${not #strings.isEmpty(recipe.profile_sysfilename)}"
+			                 th:src="@{'/profileimage/' + ${recipe.profile_sysfilename}}"
+			                 onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+			                 alt="작성자 프로필"
+			                 class="rounded-circle border"
+			                 style="width: 72px; height: 72px; object-fit: cover;">
+			            <div class="avatar-fallback avatar-fallback-md"
+			                 th:classappend="${not #strings.isEmpty(recipe.profile_sysfilename)} ? 'd-none' : ''">
+			                <i class="bi bi-person-fill"></i>
+			            </div>
+			        </a>
+			
+			        <!-- 우측: 상단(닉네임 + 팔로우 버튼) / 하단(프로필 설명) -->
+			        <div>
+			            <div class="d-flex align-items-center gap-2 mb-1">
+			                <a th:href="@{''}" class="text-decoration-none text-dark">
+			                    <h6 class="fw-bold mb-0" th:text="${recipe.nickname}">닉네임</h6>
+			                </a>
+			                <button type="button" id="btnProfileFollow"
+			                        class="btn btn-sm py-0 px-2 d-none"
+			                        style="font-size: 0.78rem;"
+			                        th:classappend="${isFollowing} ? 'btn-outline-secondary' : 'btn-dark'"
+			                        th:data-following="${isFollowing}"
+			                        th:text="${isFollowing} ? '언팔로우' : '팔로우'">
+			                    팔로우
+			                </button>
+			            </div>
+			            <p class="text-muted small mb-0" th:text="${recipe.summary}">
+			                프로필 설명글
+			            </p>
+			        </div>
+			    </div>
+			</section>
 
             <!-- =========================================================
-                 [슬라이드 26, 29] 리뷰 & 댓글 탭 영역
+                  리뷰 & 댓글 탭 영역
                  ========================================================= -->
             <section class="recipe-section" id="reviewCommentSection">
                 <ul class="nav nav-tabs custom-nav-tabs justify-content-around border-bottom mb-4" role="tablist">
@@ -1638,14 +1745,14 @@
                                     <div class="d-flex gap-3">
                                     <!-- /member/activity/{id}(id=${rev.userId}) -->
                                         <a th:href="@{''}" class="text-decoration-none">
-                                            <img th:if="${hasRevProfile}"
+                                            <img th:if="${not #strings.isEmpty(rev.profile_sysfilename)}"
                                                  th:src="@{'/profileimage/' + ${rev.profile_sysfilename}}"
                                                  onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
                                                  alt="리뷰 작성자 프로필"
                                                  class="rounded-circle border"
                                                  style="width: 48px; height: 48px; object-fit: cover;">
                                             <div class="avatar-fallback avatar-fallback-sm"
-                                                 th:classappend="${hasRevProfile} ? 'd-none' : ''">
+                                                 th:classappend="${not #strings.isEmpty(rev.profile_sysfilename)} ? 'd-none' : ''">
                                                 <i class="bi bi-person-fill"></i>
                                             </div>
                                         </a>
@@ -1662,13 +1769,13 @@
 											    <span class="text-muted" style="font-size: 0.75rem;"
 											          th:text="${rev.review_created_at}">0000.00.00 00:00:00</span>
 											
-											    <!-- 권한에 따라 JS가 d-none을 제거할 버튼 그룹 (비로그인 시 모두 숨김 유지) -->
+											    <!-- 권한에 따라 js에서 d-none을 제거할 버튼 그룹 (비로그인 시 모두 숨기기) -->
 											    <span class="review-action-btns ms-1 small"
 											          th:data-rev-writer="${rev.fk_userseq}"
 											          th:data-recipe-writer="${recipe.fk_userseq}"
 											          th:data-has-reply="${rev.review_reply_content != null and !#strings.isEmpty(rev.review_reply_content)}">
 											        
-											        <!-- 1. 내가 작성한 리뷰: 수정 | 삭제 -->
+											        <!-- 내가 작성한 리뷰: 수정 | 삭제 -->
 											        <span class="my-review-btns d-none">
 											            <button type="button" class="btn btn-link btn-sm text-muted text-decoration-none p-0 btn-review-edit"
 											                    th:data-review-seq="${rev.reviewseq}"
@@ -1680,7 +1787,7 @@
 											                    th:data-review-seq="${rev.reviewseq}">삭제</button>
 											        </span>
 											
-											        <!-- 2. 남이 작성한 리뷰 + 내가 레시피 작성자 + 미답변 상태: 답글 -->
+											        <!-- 남이 작성한 리뷰 + 내가 레시피 작성자 + 미답변 상태: 답글 -->
 											        <span class="writer-reply-btn d-none">
 											            <button type="button" class="btn btn-link btn-sm text-primary text-decoration-none p-0 btn-review-reply-open"
 											                    th:data-review-seq="${rev.reviewseq}">답글</button>
@@ -1702,14 +1809,14 @@
                                 <!-- 작성자 답글 -->
                                 <div th:if="${rev.review_reply_content != null}" class="d-flex gap-2 mt-3 ms-5 p-3 bg-light rounded">
                                     <i class="bi bi-arrow-return-right text-muted fs-5 me-1"></i>
-                                    <img th:if="${hasWriterProfile}"
+                                    <img th:if="${not #strings.isEmpty(recipe.profile_sysfilename)}"
                                          th:src="@{'/profileimage/' + ${recipe.profile_sysfilename}}"
                                          onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
                                          alt="작성자 프로필"
                                          class="rounded-circle border"
                                          style="width: 40px; height: 40px; object-fit: cover;">
                                     <div class="avatar-fallback avatar-fallback-xs"
-                                         th:classappend="${hasWriterProfile} ? 'd-none' : ''">
+                                         th:classappend="${not #strings.isEmpty(recipe.profile_sysfilename)} ? 'd-none' : ''">
                                         <i class="bi bi-person-fill"></i>
                                     </div>
                                     <div>
@@ -1727,9 +1834,6 @@
                         <div class="position-relative d-flex justify-content-center align-items-center pt-2">
                             <nav aria-label="리뷰 페이지네이션">
                                 <ul id="reviewPagination" class="pagination pagination-sm mb-0">
-                                    <!-- <li class="page-item"><a class="page-link text-dark" href="#">&lt;</a></li>
-                                    <li class="page-item active"><a class="page-link bg-dark border-dark" href="#">1</a></li>
-                                    <li class="page-item"><a class="page-link text-dark" href="#">&gt;</a></li> -->
                                 </ul>
                             </nav>
                             <button type="button" id="btnOpenReviewModal" 
@@ -1761,9 +1865,9 @@
 
 
         <!-- =========================================================
-             모달 영역 (th:replace="~{::div.container}" 내부에 포함되도록 배치)
+             모달 영역 (th:replace="~{::div.container}" 내부에 포함시키ㅣㅣ)
              ========================================================= -->
-        <!-- 1. 후기 작성 모달 (슬라이드 30) -->
+        <!-- 후기 작성 모달 -->
         <div class="modal fade" id="reviewWriteModal" tabindex="-1" aria-hidden="true">
 		    
             <div class="modal-dialog modal-dialog-centered">
@@ -1810,15 +1914,7 @@
 					            <input type="file" id="reviewImageFile" name="reviewImage" accept="image/*" class="d-none">
 					        </div>
 
-                            <!-- <div>
-                                <label for="reviewImageFile"
-                                       class="border rounded bg-light d-inline-flex align-items-center justify-content-center cursor-pointer overflow-hidden"
-                                       style="width: 84px; height: 84px;" id="reviewImgPreviewBox">
-                                    <i class="bi bi-plus-lg fs-3 text-secondary" id="reviewImgPlusIcon"></i>
-                                    <img id="reviewImgPreview" src="" alt="미리보기" class="w-100 h-100 object-fit-cover d-none">
-                                </label>
-                                <input type="file" id="reviewImageFile" name="reviewImage" accept="image/*" class="d-none">
-                            </div> -->
+                            
                         </div>
                         <div class="modal-footer border-0 justify-content-center pt-0">
                             <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">취소</button>
@@ -1833,7 +1929,7 @@
 
 
 
-        <!-- 2. 이미지 클릭 확대 모달 -->
+        <!-- 이미지 클릭 확대 모달 -->
         <div class="modal fade" id="imageZoomModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-lg">
                 <div class="modal-content bg-transparent border-0">
@@ -1849,7 +1945,7 @@
 
 
 
-        <!-- 3. 타이머 종료 알림 모달 -->
+        <!-- 타이머 종료 알림 모달 -->
         <div class="modal fade" id="timerEndModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-sm">
                 <div class="modal-content text-center">
@@ -1864,7 +1960,7 @@
         </div>
 
 
-		<!-- 4. 레시피 노트 모달 -->
+		<!-- 레시피 노트 모달 -->
 		<div class="modal fade" id="noteModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-lg">
                 <div class="modal-content	">
@@ -1888,7 +1984,7 @@
 
 
 
-		<!-- 5. 레시피 스크랩 모달 -->
+		<!-- 레시피 스크랩 모달 -->
 		<div class="modal fade" id="scrapModal" tabindex="-1" aria-hidden="true">
 		    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
 		        <div class="modal-content">

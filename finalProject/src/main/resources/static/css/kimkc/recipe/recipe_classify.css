@@ -85,3 +85,16 @@
     font-size: 0.8rem;
     z-index: 2;
 }
+
+.writer-avatar-fallback {
+    width: 24px;          /* 기존 .writer-avatar 크기에 맞춰 조정 (예: 24px ~ 28px) */
+    height: 24px;
+    border-radius: 50%;
+    background-color: #e9ecef;
+    color: #adb5bd;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+}

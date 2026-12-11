@@ -14,6 +14,7 @@
 <title>한식맛ZIP</title>
 
 <!-- 커스텀 css -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" type="text/css" th:href="@{/css/kimkc/recipe/recipe_classify.css}"> 
 
 <style type="text/css">
@@ -329,12 +330,22 @@
 	    											th:text="${recipe.r_subject}">요리 제목</a>
 	    							</div>
 	    							
-	    							<div class="recipe-caption-writer mb-2">
-	    								<a href="#" class="d-flex align-items-center gap-2 text-decoration-none text-secondary small">
-	    									<img class="writer-avatar" th:src="@{'/profileimage/' + ${recipe.profile_sysfilename}}" alt="" onerror="this.style.visibility='hidden'"/>
-	    									<span th:text=${recipe.nickname}>작성자 닉네임</span>
-	    								</a>
-	    							</div>
+	    							<div class="recipe-caption-writer mb-2"
+									     th:with="hasProfile=${recipe.profile_sysfilename != null and !#strings.isEmpty(recipe.profile_sysfilename) and recipe.profile_sysfilename != 'null'}">
+									    <a href="#" class="d-flex align-items-center gap-2 text-decoration-none text-secondary small">
+									        <img th:if="${hasProfile}"
+									             class="writer-avatar"
+									             th:src="@{/profileimage/{file}(file=${recipe.profile_sysfilename})}"
+									             onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+									             alt="작성자 프로필"/>
+									
+									        <span class="writer-avatar-fallback"
+									              th:classappend="${hasProfile} ? 'd-none' : ''">
+									            <i class="bi bi-person-fill"></i>
+									        </span>
+									        <span th:text="${recipe.nickname}">작성자 닉네임</span>
+									    </a>
+									</div>
 	    							
 	    							<div class="recipe-caption-rating d-flex align-items-center gap-3 small">
 	    								<span class="rating fw-semibold text-dark">

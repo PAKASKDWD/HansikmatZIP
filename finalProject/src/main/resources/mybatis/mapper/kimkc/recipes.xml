@@ -5,6 +5,18 @@
 <!-- ==== 루트 엘리먼트 & 네임스페이스 설정(프로젝트 전체내에서 유일해야 한다.) ==== -->
 <mapper namespace="com.spring.app.recipe.kimkc.model.RecipesDAO">
 
+	<!-- 팔로우 하기 -->
+	<insert id="followUser" >
+		INSERT INTO tbl_follow(follower_userseq, following_userseq, follow_date) 
+		VALUES(#{followerUserseq}, #{followingUserseq}, SYSDATE)  
+	</insert>
+
+	<!-- 언팔로우 하기 -->
+	<delete id="unfollowUser">
+		DELETE FROM tbl_follow
+		WHERE follower_userseq = #{followerUserseq} AND following_userseq = ${followingUserseq}
+	</delete>
+
 
 	<!-- 멤버십 활성화 여부 갖고오기 -->
 	<select id="isMembershipActive" parameterType="Long" resultType="int">
@@ -14,6 +26,14 @@
 			fk_userseq = #{userseq} AND
 			mbr_status = 1 AND
 			next_paydate >= SYSDATE
+	</select>
+
+	<!-- 작성자 팔로우 여부 구하기 -->
+	<select id="getIsFollowing" parameterType="HashMap" resultType="int">
+		SELECT COUNT(*)
+		FROM tbl_follow
+		WHERE follower_userseq = ${userseq}
+		AND following_userseq = ${writer}
 	</select>
 
 

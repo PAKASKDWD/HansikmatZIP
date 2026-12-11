@@ -17,6 +17,16 @@ import com.spring.app.recipe.kimkc.domain.ScrapFolderDTO;
 
 @Mapper
 public interface RecipesDAO {
+	
+
+	// 팔로우 하기
+	void followUser(@Param("followerUserseq") long followerUserseq, @Param("followingUserseq") int followingUserseq);
+
+	// 언팔로우 하기
+	void unfollowUser(@Param("followerUserseq") long followerUserseq, @Param("followingUserseq") int followingUserseq);
+
+	
+	
 
 	// 리뷰 평점 구하기
 	Double getAvgRating(String recipeseq);
@@ -71,6 +81,9 @@ public interface RecipesDAO {
 	// 기존 레시피 노트 수정하기
 	int updateNote(Map<String, String> paraMap);
 
+	// 작성자 팔로잉 여부 구하기
+	int getIsFollowing(Map<String, Long> paraMap);
+	
 	
 	
 	
@@ -139,6 +152,10 @@ public interface RecipesDAO {
 
 	// AI 리뷰요약 삭제하기
 	void deleteReviewSummary(long fk_recipeseq);
+
+
+
+	
 
 
 
