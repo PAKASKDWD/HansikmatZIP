@@ -35,7 +35,8 @@ public class AdminUserService_imple implements AdminUserService {
 				 .from(user)
 				 .where(searchWord != null && !searchWord.isBlank()
 		                ? user.nickname.contains(searchWord.trim())
-		                : null)
+		                : null,
+		                user.passwd.length().goe(15))
 				 .fetchOne();
 		
 		return (int)n;
@@ -56,7 +57,8 @@ public class AdminUserService_imple implements AdminUserService {
 	            .selectFrom(user)
 	            .where(searchWord != null && !searchWord.isBlank()
 	                   ? user.nickname.contains(searchWord.trim())
-	                   : null)
+	                   : null,
+	                   user.passwd.length().goe(15))
 	            .orderBy(user.userseq.desc())
 	            .offset((currentShowPageNo - 1L) * 10)
 	            .limit(10)

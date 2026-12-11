@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- ==== 루트 엘리먼트 & 네임스페이스 설정(프로젝트 전체내에서 유일해야 한다.) ==== -->
+<mapper namespace="com.spring.app.admin.km.chef.model.KmChefDAO">
+	
+	<select id="recipeCount" parameterType="long" resultType="int">
+		select count(*) 
+		from tbl_recipe
+		where fk_userseq = #{userseq}
+	
+	</select>
+	
+	<insert id="chefApply" parameterType="long">
+		insert into tbl_chef_apply_list (chefapplyseq, fk_userseq)
+		values(seq_chefapplyseq.nextval, #{userseq})
+	
+	</insert>
+	
+	<select id="applyReveal" parameterType="long" resultType="String">
+		select approval_status
+		from tbl_chef_apply_list
+		where fk_userseq = #{userseq}
+	</select>
+
+
+</mapper>
+

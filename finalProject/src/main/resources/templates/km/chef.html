@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div.container})}"
+      lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+<meta charset="UTF-8">
+<title>레시피 작성</title>
+
+<link rel="stylesheet" type="text/css" th:href="@{/css/km/chef.css}">
+<style type="text/css">
+</style>
+<script th:inline="javascript">
+/*<![CDATA[*/
+	
+	
+	$(function(){
+		
+		const JWT = JSON.parse(localStorage.getItem("JWT")) || {}; // JWT 토큰이 저장된 곳
+	    const jwttoken = JWT.accessToken;
+		
+	    const token = $("meta[name='_csrf']").attr("content");
+		const header = $("meta[name='_csrf_header']").attr("content");
+		
+		// 사용자 레시피 수 조회하기
+		$.ajax({
+        url: /*[[@{/km/recipeCount}]]*/"",
+        type: "GET",
+        headers: {
+            "Authorization": `Bearer ${jwttoken}`
+        },
+        dataType: "json",
+        success: function(json) {
+
+            if (json.n > 0) {
+
+                // 쉐프 신청 상태 조회
+                $.ajax({
+                    url: /*[[@{/km/applyReveal}]]*/"",
+                    type: "GET",
+                    headers: {
+                        "Authorization": `Bearer ${jwttoken}`
+                    },
+                    dataType: "json",
+                    success: function(json) {
+
+                        if (json.approval_status == "대기") {
+                            alert("이미 신청 완료되었습니다.");
+                            history.back();
+                            return;
+                        }
+                        else if (json.approval_status == "승인") {
+                            alert("이미 쉐프가 되셨습니다.");
+                            history.back();
+                            return;
+                        }
+
+                        // 신청 상태 확인이 끝난 후 실행
+                        if (!confirm("쉐프 신청을 하시겠습니까?")) {
+                            history.back();
+                            return;
+                        }
+
+                        // 쉐프 신청하기
+                        $.ajax({
+                            url: /*[[@{/km/chefApply}]]*/"",
+                            type: "POST",
+                            headers: {
+                                "Authorization": `Bearer ${jwttoken}`
+                            },
+                            dataType: "json",
+                            beforeSend: function(xhr) {
+                                if (header && token) {
+                                    xhr.setRequestHeader(header, token);
+                                }
+                            },
+                            success: function(json) {
+
+                                if (json.n == 1) {
+                                    alert("쉐프 신청이 완료되었습니다.");
+                                    location.href = /*[[@{/index}]]*/"";
+                                }
+
+                            },
+                            error: function(request, status, error) {
+                                alert("code: " + request.status + "\n"
+                                    + "message: " + request.responseText + "\n"
+                                    + "error: " + error);
+                            }
+                        }); // chefApply AJAX 끝
+
+                    },
+                    error: function(request, status, error) {
+                        alert("code: " + request.status + "\n"
+                            + "message: " + request.responseText + "\n"
+                            + "error: " + error);
+                    }
+                }); // applyReveal AJAX 끝
+
+            }
+            else {
+                alert("레시피가 최소 1개 이상이어야 합니다.");
+                history.back();
+            }
+
+        },
+        error: function(request, status, error) {
+            alert("code: " + request.status + "\n"
+                + "message: " + request.responseText + "\n"
+                + "error: " + error);
+        }
+    }); // recipeCount AJAX 끝
+	});
+/*]]>*/
+</script>
+</head>
+<body>
+    <div class="container">
+      
+    </div>
+</body>
+</html>

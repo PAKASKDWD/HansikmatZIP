@@ -64,7 +64,7 @@ public class AdminUserController {
         String pageBar = "<ul style='list-style:none;'>";
         String url = "adminUser";
         // *** [맨처음][이전] 만들기 *** //
-    	pageBar += "<li style='display:inline-block; width:70px; font-size:12pt;'><a href='" + url + "?currentShowPageNo="+sizePerPage+"' >[맨처음]</a></li>";
+    	pageBar += "<li style='display:inline-block; width:70px; font-size:12pt;'><a href='" + url + "?currentShowPageNo=1' >[맨처음]</a></li>";
         if(pageNo != 1) {
         	pageBar += "<li style='display:inline-block; width:50px; font-size:12pt;'><a href='" + url + "?currentShowPageNo="+(pageNo-1)+"' >[이전]</a></li>";
         }
@@ -93,12 +93,6 @@ public class AdminUserController {
         }
     	pageBar += "<li style='display:inline-block; width:70px; font-size:12pt;'><a href='" + url + "?currentShowPageNo="+totalPage+"' >[마지막]</a></li>";
 
-    	
-
-		request.setAttribute("pageBar", pageBar);
-
-        
-        
         pageBar += "</ul>";
 		
 		model.addAttribute("pageBar", pageBar);

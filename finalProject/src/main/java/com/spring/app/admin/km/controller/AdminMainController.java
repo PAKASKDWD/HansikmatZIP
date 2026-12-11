@@ -25,7 +25,7 @@ public class AdminMainController {
 
 	private final AdminService service;
 	
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("admin_index")   
     public String index() {
     	
@@ -34,7 +34,7 @@ public class AdminMainController {
     }// end of public String index() {}
 	
 	
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("todaymembership") 
 	@ResponseBody
     public Map<String,Integer> todaymembership() {
@@ -47,7 +47,7 @@ public class AdminMainController {
     	return map;
     }// end of public Map<String,Integer> todaymembership() {
 	
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("todaywriterecipe") 
 	@ResponseBody
     public Map<String,Integer> todaywriterecipe() {
@@ -60,7 +60,7 @@ public class AdminMainController {
     	return map;
     }// end of public Map<String,Integer> todaymembership() {
 	
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("todaynewchef") 
 	@ResponseBody
     public Map<String,Integer> todaynewchef() {
@@ -73,7 +73,7 @@ public class AdminMainController {
     	return map;
     }// end of public Map<String,Integer> todaymembership() {
 	
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("todayqna") 
 	@ResponseBody
     public List<Map<String,Object>> todayqna() {
@@ -83,7 +83,7 @@ public class AdminMainController {
     	return mapList;
     }// end of public List<Map<String,String>> todayqna() {
 
-	// @PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
+	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("endevent") 
 	@ResponseBody
     public List<Map<String,Object>> endevent() {
@@ -129,7 +129,7 @@ public class AdminMainController {
         String pageBar = "<ul style='list-style:none;'>";
         String url = "reveal";
         // *** [맨처음][이전] 만들기 *** //
-    	pageBar += "<li style='display:inline-block; width:70px; font-size:12pt;'><a href='" + url + "?currentShowPageNo="+sizePerPage+"' >[맨처음]</a></li>";
+    	pageBar += "<li style='display:inline-block; width:70px; font-size:12pt;'><a href='" + url + "?currentShowPageNo=1' >[맨처음]</a></li>";
         if(pageNo != 1) {
         	pageBar += "<li style='display:inline-block; width:50px; font-size:12pt;'><a href='" + url + "?currentShowPageNo="+(pageNo-1)+"' >[이전]</a></li>";
         }
@@ -157,10 +157,6 @@ public class AdminMainController {
         	pageBar += "<li style='display:inline-block; width:50px; font-size:12pt;'><a href='" + url + "?currentShowPageNo="+pageNo+"' >[다음]</a></li>";
         }
     	pageBar += "<li style='display:inline-block; width:70px; font-size:12pt;'><a href='" + url + "?currentShowPageNo="+totalPage+"' >[마지막]</a></li>";
-
-    	
-
-		request.setAttribute("pageBar", pageBar);
 
         
         
@@ -264,7 +260,7 @@ public class AdminMainController {
         String pageBar = "<ul style='list-style:none;'>";
         String url = "chefApprove";
         // *** [맨처음][이전] 만들기 *** //
-    	pageBar += "<li style='display:inline-block; width:70px; font-size:12pt;'><a href='" + url + "?currentShowPageNo="+sizePerPage+"' >[맨처음]</a></li>";
+    	pageBar += "<li style='display:inline-block; width:70px; font-size:12pt;'><a href='" + url + "?currentShowPageNo=1' >[맨처음]</a></li>";
         if(pageNo != 1) {
         	pageBar += "<li style='display:inline-block; width:50px; font-size:12pt;'><a href='" + url + "?currentShowPageNo="+(pageNo-1)+"' >[이전]</a></li>";
         }

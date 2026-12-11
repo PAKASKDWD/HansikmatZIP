@@ -82,9 +82,6 @@
 	// ================= 로그인한 경우 로그인 되어진 회원명 출력해주기 =================== //
 	// const JWT = JSON.parse(localStorage.getItem("JWT")) || {};// JWT 토큰이 저장된 곳 
 	// const name = JWT.name??'';
-		
-	const token = $("meta[name='_csrf']").attr("content");
-	const header = $("meta[name='_csrf_header']").attr("content");
     
 	$(function(){
 		const contextPath = /*[[@{/}]]*/ '';
@@ -107,11 +104,6 @@
        //     data: $("form[name=addFrm]").serialize(),
               dataType: "json",
             
-              // ▣ CSRF AJAX 사용시 설정 및 실행하기
-              beforeSend: function(xhr) {  
-              xhr.setRequestHeader(header, token);
-                 // 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
-              },
               
                 success: function(json) {
                  //  console.log(JSON.stringify(json));
@@ -120,21 +112,7 @@
        			   $('span[id="newmembershipcount"]').text(json.count);
                   
               },
-        /*      error: function(request, status, error){
-                 switch(request.status) {
-                    case 401:
-                        location.href = contextPath+"exception/noAuthentication";
-                       break;
-                    
-                    case 403:
-                        location.href = contextPath+"exception/accessDeny";
-                       break;
-                       
-                    default:
-                       console.log("code: "+request.status+"\n"+"message: "+request.responseText+"\n"+"error: "+error);     
-                       break;     
-                 }
-              } */
+
               error: function(request, status, error){
 				   alert("code: "+request.status+"\n"+"message: "+request.responseText+"\n"+"error: "+error);
 			  }
@@ -150,11 +128,6 @@
        //     data: $("form[name=addFrm]").serialize(),
               dataType: "json",
             
-              // ▣ CSRF AJAX 사용시 설정 및 실행하기
-              beforeSend: function(xhr) {  
-              xhr.setRequestHeader(header, token);
-                 // 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
-              },
               
                 success: function(json) {
                   // console.log(JSON.stringify(json));
@@ -163,21 +136,7 @@
        			   $('span[id="newrecipecount"]').text(json.count);
                   
               },
-        /*      error: function(request, status, error){
-                 switch(request.status) {
-                    case 401:
-                        location.href = contextPath+"exception/noAuthentication";
-                       break;
-                    
-                    case 403:
-                        location.href = contextPath+"exception/accessDeny";
-                       break;
-                       
-                    default:
-                       console.log("code: "+request.status+"\n"+"message: "+request.responseText+"\n"+"error: "+error);     
-                       break;     
-                 }
-              } */
+
               error: function(request, status, error){
 				   alert("code: "+request.status+"\n"+"message: "+request.responseText+"\n"+"error: "+error);
 			  }
@@ -193,11 +152,6 @@
          //     data: $("form[name=addFrm]").serialize(),
                 dataType: "json",
               
-                // ▣ CSRF AJAX 사용시 설정 및 실행하기
-                beforeSend: function(xhr) {  
-                xhr.setRequestHeader(header, token);
-                   // 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
-               },
                 
                   success: function(json) {
                     // console.log(JSON.stringify(json));
@@ -206,21 +160,7 @@
          			   $('span[id="newshefcount"]').text(json.count);
                     
                 },
-          /*      error: function(request, status, error){
-                   switch(request.status) {
-                      case 401:
-                          location.href = contextPath+"exception/noAuthentication";
-                         break;
-                      
-                      case 403:
-                          location.href = contextPath+"exception/accessDeny";
-                         break;
-                         
-                      default:
-                         console.log("code: "+request.status+"\n"+"message: "+request.responseText+"\n"+"error: "+error);     
-                         break;     
-                   }
-                } */
+
                 error: function(request, status, error){
   				   alert("code: "+request.status+"\n"+"message: "+request.responseText+"\n"+"error: "+error);
   			  }
@@ -234,14 +174,8 @@
            //        "Authorization": `Bearer ${jwttoken}`
            //     },
            //     data: $("form[name=addFrm]").serialize(),
-                  dataType: "json",
-                
-                  // ▣ CSRF AJAX 사용시 설정 및 실행하기
-                  beforeSend: function(xhr) {  
-                  xhr.setRequestHeader(header, token);
-                   // 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
-                  },
-                  
+                  dataType: "json",       
+
                     success: function(json) {
                     // console.log(JSON.stringify(json));
  				
@@ -276,21 +210,6 @@
     				
     				$('tbody#qnabody').html(v_html);      
                   },
-            /*      error: function(request, status, error){
-                     switch(request.status) {
-                        case 401:
-                            location.href = contextPath+"exception/noAuthentication";
-                           break;
-                        
-                        case 403:
-                            location.href = contextPath+"exception/accessDeny";
-                           break;
-                           
-                        default:
-                           console.log("code: "+request.status+"\n"+"message: "+request.responseText+"\n"+"error: "+error);     
-                           break;     
-                     }
-                  } */
                   error: function(request, status, error){
     				   alert("code: "+request.status+"\n"+"message: "+request.responseText+"\n"+"error: "+error);
     			  }
@@ -306,12 +225,6 @@
              //     data: $("form[name=addFrm]").serialize(),
                     dataType: "json",
                   
-                    // ▣ CSRF AJAX 사용시 설정 및 실행하기
-                    beforeSend: function(xhr) {  
-                    xhr.setRequestHeader(header, token);
-                       // 데이터를 전송하기 전에 헤더에 csrf값을 넣어준다.
-                    },
-                    
                       success: function(json) {
                       // console.log(JSON.stringify(json));
    				
@@ -344,21 +257,7 @@
       				
       				$('div[class="event-list"]').html(v_html);      
                     },
-              /*      error: function(request, status, error){
-                       switch(request.status) {
-                          case 401:
-                              location.href = contextPath+"exception/noAuthentication";
-                             break;
-                          
-                          case 403:
-                              location.href = contextPath+"exception/accessDeny";
-                             break;
-                             
-                          default:
-                             console.log("code: "+request.status+"\n"+"message: "+request.responseText+"\n"+"error: "+error);     
-                             break;     
-                       }
-                    } */
+
                     error: function(request, status, error){
       				   alert("code: "+request.status+"\n"+"message: "+request.responseText+"\n"+"error: "+error);
       			  }

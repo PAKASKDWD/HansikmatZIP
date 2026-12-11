@@ -42,6 +42,9 @@ create table tbl_authorities
 ,constraint CK_TBL_AUTHORITIES_AUTHORITY CHECK(authority in('ROLE_USER', 'ROLE_CHEF', 'ROLE_ADMIN'))
 );
 
+select * from tbl_authorities;
+
+select * from tbl_user;
 -- 권한 테이블 시퀀스
 create sequence seq_authseq;
 
@@ -58,6 +61,7 @@ create table tbl_chef_apply_list
 ,constraint CK_TBL_CHEF_APPLY_LIST_APPROVAL_STATUS CHECK(approval_status IN ('승인', '반려', '대기'))
 );
 
+commit;
 -- 쉐프 신청 목록 테이블 시퀀스
 create sequence seq_chefapplyseq;
 
@@ -428,3 +432,9 @@ FROM tbl_refreshtoken;
 
 SELECT * FROM tbl_refreshtoken
 WHERE fk_userseq = 63;
+
+select * from tbl_user
+where length(passwd) >= 15;
+
+select * from tbl_user;
+

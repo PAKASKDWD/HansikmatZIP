@@ -171,6 +171,118 @@
 	    ) t
 	
 	</insert>
+	
+	<select id="getRecipe" resultType="RecipeDTO1">
+	    select *
+	    from tbl_recipe
+	    where recipeseq = #{recipeseq}
+	</select>
+	
+	
+	<select id="getIngredientBundleList" resultType="Ingredient_bundleDTO">
+	    select *
+	    from tbl_ingredient_bundle
+	    where fk_recipeseq = #{recipeseq}
+	    order by ingredient_bundle_order asc
+	</select>
+	
+	
+	<select id="getIngredientList" resultType="IngredientDTO">
+	    select *
+	    from tbl_ingredient
+	    where fk_ingredient_bundleseq = #{ingredient_bundleseq}
+	    order by ingredient_order asc
+	</select>
+	
+	
+	<!-- 요리 순서 -->
+	<select id="getCookOrderList" resultType="com.spring.app.recipe.km.domain.Cook_orderDTO">
+	    select *
+	    from tbl_cook_order
+	    where fk_recipeseq = #{recipeseq}
+	    order by cook_order_step asc
+	</select>
+	
+	
+	<!-- 완성 사진 -->
+	<select id="getFinishedImageList" resultType="com.spring.app.recipe.km.domain.Finished_imageDTO">
+	    select *
+	    from tbl_finished_image
+	    where fk_recipeseq = #{recipeseq}
+	</select>
+	
+	
+	<!-- 해시태그 -->
+	<select id="getTagList" resultType="String">
+	    select tag_name
+	    from tbl_recipe_tag
+	    where fk_recipeseq = #{recipeseq}
+	</select>
+	
+	<update id="recipeUpdate" parameterType="RecipeDTO1">
+
+	    update tbl_recipe
+	    set r_subject = #{r_subject},
+	        r_intro = #{r_intro},
+	        r_orgimgname = #{r_orgimgname},
+	        r_imgname = #{r_imgname},
+	        r_url = #{r_url},
+	        r_time = #{r_time},
+	        r_level = #{r_level},
+	        people = #{people},
+	        paid_check = #{paid_check},
+	        tip_caution = #{tip_caution},
+	        situation_ca = #{situation_ca},
+	        type_ca = #{type_ca},
+	        main_ca = #{main_ca},
+	        recipe_ca = #{recipe_ca},
+	        view_check = #{view_check},
+	        ai_totalcalorie = #{ai_totalcalorie}
+	    where recipeseq = #{recipeseq}
+	      and fk_userseq = #{fk_userseq}
+	
+	</update>
+	
+	<delete id="deleteIngredient" parameterType="Integer">
+
+	    delete from tbl_ingredient
+	    where fk_ingredient_bundleseq in (
+	        select ingredient_bundleseq
+	        from tbl_ingredient_bundle
+	        where fk_recipeseq = #{recipeseq}
+	    )
+	
+	</delete>
+	
+	<delete id="deleteIngredientBundle" parameterType="Integer">
+
+	    delete from tbl_ingredient_bundle
+	    where fk_recipeseq = #{recipeseq}
+	
+	</delete>
+	
+	<delete id="deleteCookOrder" parameterType="Integer">
+
+	    delete from tbl_cook_order
+	    where fk_recipeseq = #{recipeseq}
+	
+	</delete>
+	
+	<delete id="deleteFinishedImage" parameterType="Integer">
+
+	    delete from tbl_finished_image
+	    where fk_recipeseq = #{recipeseq}
+	
+	</delete>
+	
+	<delete id="deleteRecipeTag" parameterType="Integer">
+
+	    delete from tbl_recipe_tag
+	    where fk_recipeseq = #{recipeseq}
+	
+	</delete>
+	
+	
 
 </mapper>
 

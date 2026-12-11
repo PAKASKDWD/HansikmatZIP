@@ -7,40 +7,41 @@
 	<!-- 1. 팔로우 발생 시 알림 생성 (팔로우 INSERT 직후 호출) -->
     <insert id="insertFollowNotice" parameterType="com.spring.app.notice.yukmg.domain.NoticeDTO">
         INSERT INTO tbl_notice (
-            noticeseq,
-            fk_userseq,
-            notice_contents,
-            fk_followerseq,
-            view_status
-        ) VALUES (
-            seq_noticeseq.nextval,
-            #{fk_userseq},      <!-- 알림 받는 사람 (팔로우 당한 유저) -->
-            #{notice_contents},
-            #{fk_followerseq},  <!-- 팔로우 건 사람 -->
-            0                   <!-- 초기 상태: 0 (신규/안읽음) -->
-        )
+	        noticeseq,
+	        fk_userseq,
+	        notice_contents,
+	        fk_followerseq,
+	        view_status
+	    ) VALUES (
+	        seq_noticeseq.nextval,
+	        #{fk_userseq},
+	        #{notice_contents},
+	        #{fk_followerseq},
+	        0
+	    )
     </insert>
 
     <!-- 2. 로그인 유저의 팔로우 알림 목록 조회 (신규 + 읽음 전체) -->
     <select id="selectFollowNoticeList" parameterType="int" resultType="com.spring.app.notice.yukmg.domain.NoticeDTO">
         SELECT 
-            N.noticeseq,
-            N.fk_userseq,
-            N.notice_contents,
-            N.fk_followerseq,
-            N.view_status,
-            U.nickname,
-            U.profile_sysfilename,
-            TO_CHAR(F.follow_date, 'YYYY.MM.DD HH24:MI:SS') AS notice_date
-        FROM tbl_notice N
-        JOIN tbl_user U 
-          ON N.fk_followerseq = U.userseq
-        LEFT JOIN tbl_follow F 
-          ON N.fk_followerseq = F.follower_userseq 
-         AND N.fk_userseq = F.following_userseq
-        WHERE N.fk_userseq = #{loginUserseq}
-          AND N.fk_followerseq IS NOT NULL
-        ORDER BY N.noticeseq DESC
+	        N.noticeseq,
+	        N.fk_userseq,
+	        N.notice_contents,
+	        N.fk_followerseq,
+	        N.fk_eventseq,
+	        N.fk_recipeseq,
+	        N.view_status,
+	        U.nickname,
+	        U.profile_sysfilename,
+	        TO_CHAR(F.follow_date, 'YYYY.MM.DD HH24:MI:SS') AS notice_date
+	    FROM tbl_notice N
+	    LEFT JOIN tbl_user U 
+	      ON N.fk_followerseq = U.userseq
+	    LEFT JOIN tbl_follow F 
+	      ON N.fk_followerseq = F.follower_userseq 
+	     AND N.fk_userseq = F.following_userseq
+	    WHERE N.fk_userseq = #{loginUserseq}
+	    ORDER BY N.noticeseq DESC
     </select>
 
     <!-- 3. '확인' 버튼 클릭 시 읽음 처리 -->

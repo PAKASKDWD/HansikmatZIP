@@ -1,81 +1,52 @@
 <!DOCTYPE html>
-<html th:replace="~{layout/layout_main :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div.container})}"
+<html th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div.container})}"
       lang="ko"
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
 <meta charset="UTF-8">
 <title>레시피 작성</title>
-
-<link rel="stylesheet" type="text/css" th:href="@{/bootstrap-5.3.8-dist/css/bootstrap.min.css}">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-<script type="text/javascript" th:src="@{/js/jquery-4.0.0.js}"></script>
-<script type="text/javascript" th:src="@{/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js}"></script>
-<script src="https://code.jquery.com/ui/1.14.1/jquery-ui.min.js"></script>
-<link rel="stylesheet" href="https://code.jquery.com/ui/1.14.1/themes/base/jquery-ui.css">
 <link rel="stylesheet" type="text/css" th:href="@{/css/km/recipeRegister.css}">
-
 <style type="text/css">
-  
 </style>
-
 <script th:inline="javascript">
 /*<![CDATA[*/
-
 	const JWT = JSON.parse(localStorage.getItem("JWT")) || {};// JWT 토큰이 저장된 곳 
 	const userseq = JWT.userseq??'';
-	
 	// ▣ CSRF AJAX 사용시 설정 및 실행하기 
 	// templates/layout/layout_main.html 파일의 meta 태그 안에있는 content를 가져와서 AJAX  beforeSend(데이터를 전송하기전) 에 HTTP Header 를 SET 해야 한다.
 	const token = $("meta[name='_csrf']").attr("content");
 	const header = $("meta[name='_csrf_header']").attr("content");
-		
 	$(function(){
-		
 		// 재료 수량은 숫자와 소수점만 입력 가능
 	    $(document).on("input", "input[name='quantity']", function() {
-
 	        $(this).val(
 	            $(this).val()
 	                .replace(/[^0-9.]/g, '')
 	                .replace(/(\..*)\./g, '$1')
 	        );
-
 	    });
-		
 		// 유튜브 썸네일 추가
-		$("#recipe-url	").on("input", function() {
-
+		$("#recipe-url").on("input", function() {
 	        const url = $(this).val();
-
 	        const regExp = /(?:youtube\.com\/(?:watch\?.*?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})(?![a-zA-Z0-9_-])/;
-
 	        const match = url.match(regExp);
-
 	        if(match) {
-
 	            const videoId = match[1];
-
 	            const thumbnail =
 	                "https://img.youtube.com/vi/"
 	                + videoId + "/hqdefault.jpg";
-
 	            $("#youtubeThumbnail")
 	                .attr("src", thumbnail)
 	                .show();
-
 	        }
 	        else {
 	            $("#youtubeThumbnail").hide().removeAttr("src");
 	        }
-
 	    });
-		
-		
-		
+		$('#recipe-url').trigger('input');
 		const $ingredientSection = $('.ingredient-section');
 		const $stepSection = $('.step-section');
-
 		$ingredientSection.sortable({
 		    items: '> .bundle-box',
 		    handle: '.bundle-handle',
@@ -100,7 +71,6 @@
 		        refreshIngredientSortables();
 		    }
 		});
-
 		// 요리 순서(.step-section) 드래그 정렬
 		$stepSection.sortable({
 		    items: '> .step-card',
@@ -121,38 +91,31 @@
 		        ui.placeholder.height(ui.item.outerHeight());
 		    }
 		});
-
 		// 초기 재료 목록 sortable 적용
 		initIngredientRowSortable();
-
 		// 사진 등록 칸 클릭 시 파일 선택창 열기
 		$(document).on('click', '.complete-photo-box', function(e) {
-
 		    if ($(e.target).hasClass('photo-remove')) {
 		        return;
 		    }
-
 		    const input = $(this).find('input[type="file"]')[0];
-
 		    if (input) {
 		        input.click();
 		    }
 		});
-
 		// 파일 input 클릭 이벤트 전파 방지
 		$(document).on('click', 'input[type="file"]', function(e) {
 		    e.stopPropagation();
 		});
-
 		// 2. 재료 추가 버튼
 		$(document).on('click', 'button.btn_addingred', function(){
 			const v_html = `
 				<div class="ingredient-row">
 			      <button type="button" class="drag-handle" title="드래그하여 순서 변경" aria-label="순서 변경">⋮⋮</button>
-	              <input type="text" name="ingredient_name" placeholder="음식명">
-	              <input type="text" name="quantity" placeholder="수량" class="ingredient-a">
-	              <input type="text" name="unit" placeholder="단위" class="ingredient-b">
-	              <input type="text" name="ing_note" placeholder="비고" class="ingredient-c">
+	              <input type="text" name="ingredient_name" placeholder="음식명" class="ingredient-a">
+	              <input type="text" name="quantity" placeholder="수량" class="ingredient-b">
+	              <input type="text" name="unit" placeholder="단위" class="ingredient-c">
+	              <input type="text" name="ing_note" placeholder="비고">
 	              <button type="button" class="btn-remove">X</button>
 	            </div>
 			`;
@@ -162,7 +125,6 @@
 				$list.sortable('refresh');
 			}
 		});
-
 		// 3. 재료 행 삭제
 		$(document).on('click', 'button.btn-remove', function(){
 			const $list = $(this).closest('.ingredient-list');
@@ -175,7 +137,6 @@
 				$list.sortable('refresh');
 			}
 		});
-
 		// 4. 재료 꾸러미 추가 버튼
 		$('button#btn_pocket').on('click', function(){
 			const v_html = `
@@ -185,7 +146,6 @@
 		            <input type="text" name="ingredient_bundle_name" placeholder="재료꾸러미명 (예: 주재료, 양념장)" class="ingredientname">
 		            <button type="button" class="btn-remove-bundle" title="꾸러미 삭제">X</button>
 		          </div>
-
 		          <div class="ingredient-list">
 		            <div class="ingredient-row">
 		              <button type="button" class="drag-handle" title="드래그하여 순서 변경" aria-label="순서 변경">⋮⋮</button>
@@ -212,7 +172,6 @@
 		              <button type="button" class="btn-remove">X</button>
 		            </div>
 		          </div>
-		          
 		          <div class="center-btn-wrap" id="addingred">
 		            <button type="button" class="btn_addingred">재료추가</button>
 		          </div>
@@ -223,15 +182,12 @@
 		    initIngredientRowSortable($newBundle);
 		    refreshIngredientSortables();
 		});
-
 		// 5. 요리 꾸러미 삭제
 		$(document).on('click', 'button.btn-remove-bundle', function(){
 			$(this).closest('.bundle-box').remove();
 			$ingredientSection.sortable('refresh');
 		});
-		
 		const isChef = /*[[${#authorization.expression('hasRole(''CHEF'')')}]]*/ false;
-		
 		// 6. 요리 순서 추가 버튼
 		$('button#btn-addcook').on('click', function(){
 			const v_html = `
@@ -241,29 +197,23 @@
 		          <div class="step-desc">
 		            <textarea rows="4" name="cook_description" placeholder="요리설명을 입력하세요." class="cookex"></textarea>
 		          </div>
-
 		          <div class="complete-photo-box step-photo-box">
-
 		          <span class="photo-placeholder">
 		              +<br>요리사진
 		          </span>
-
 		          <img class="complete-preview"
 		               alt="요리 순서 사진 미리보기"
 		               hidden>
-
 		          <input type="file"
 		                 name="cook_original_filename"
 		                 class="step-photo-input"
 		                 accept="image/*"
 		                 hidden>
-
+                  <input type="hidden" name="old_cook_stored_filename" value="">
 		          <button type="button"
 		                  class="photo-remove"
 		                  hidden>✕</button>
-
 		      </div>
-
 		          <div class="step-sub-inputs">
 		            <input type="text" name="order_tip" class="step-tip-input" placeholder="요리팁">
 		            ${isChef ? `
@@ -280,394 +230,330 @@
 		    $(this).parent().before($newBundle);
 		    $stepSection.sortable('refresh');
 		});
-		
 		// 요리순서 삭제
 		$(document).on('click', 'button.btn-remove-addcook', function(){
 			$(this).closest('.step-card').remove();
-			$ingredientSection.sortable('refresh');
+			$stepSection.sortable('refresh');
 		});
-		
 		// ================= 요리 완성 사진 ================= //
-
 		// 사진 선택 및 미리보기
 		$(document).on('change', '.complete-photo-box input[type="file"]', function() {
-
 		    const input = this;
-
 		    if (!input.files || input.files.length === 0) {
 		        return;
 		    }
-
 		    const file = input.files[0];
-
 		    if (!file.type.startsWith('image/')) {
 		        alert('이미지 파일만 등록할 수 있습니다!');
 		        $(input).val('');
 		        return;
 		    }
-
 		    const $box = $(input).closest('.complete-photo-box');
-
 		    const reader = new FileReader();
-
 		    reader.onload = function(e) {
-
 		        $box.find('.photo-placeholder').hide();
-
 		        $box.find('.complete-preview')
 		            .attr('src', e.target.result)
 		            .prop('hidden', false);
-
 		        $box.find('.photo-remove').prop('hidden', false);
-
 		        // 요리 완성 사진인 경우 다음 사진 등록 칸 표시
 		        const $item = $box.closest('.complete-photo-item');
-
 		        if ($item.length > 0) {
-
 		            const index = Number($item.data('index'));
-
 		            if (index < 3) {
 		                $('.complete-photo-item[data-index="' + (index + 1) + '"]').show();
 		            }
 		        }
 		    };
-
 		    reader.readAsDataURL(file);
 		});
-
-
 		// 사진 삭제
 		$(document).on('click', '.photo-remove', function(e) {
-
 		    e.stopPropagation();
-
 		    const $box = $(this).closest('.complete-photo-box');
 		    const $item = $box.closest('.complete-photo-item');
-
 		    $box.find('input[type="file"]').val('');
-
+        $box.find('input[name^="old_"]').val('');
 		    $box.find('.complete-preview')
 		        .attr('src', '')
 		        .prop('hidden', true);
-
 		    $box.find('.photo-placeholder').show();
-
 		    $box.find('.photo-remove').prop('hidden', true);
-
-		    // 요리 완성 사진인 경우 이후 사진도 초기화
-		    if ($item.length > 0) {
-
-		        const index = Number($item.data('index'));
-
-		        for (let i = index + 1; i <= 3; i++) {
-
-		            const $next = $('.complete-photo-item[data-index="' + i + '"]');
-
-		            $next.find('input[type="file"]').val('');
-
-		            $next.find('.complete-preview')
-		                .attr('src', '')
-		                .prop('hidden', true);
-
-		            $next.find('.photo-placeholder').show();
-
-		            $next.find('.photo-remove').prop('hidden', true);
-
-		            $next.hide();
-		        }
-		    }
+		    // 완성 사진은 선택한 사진만 삭제하고 나머지는 유지
+        if ($item.length > 0) {
+            $('.complete-photo-item').show();
+        }
 		});
-		
-	
 	}); // end of $(function(){})
-
 	function validatePublicRecipe() {
-
 	    // 1. 레시피 제목
 	    const $title = $('#recipe-title');
-
 	    if (!$title.val().trim()) {
 	        alert('레시피 제목을 입력해주세요!');
 	        $title.val('').focus();
 	        return false;
 	    }
-
+	    if($title.val().length > 100) {
+	    	alert('레시피 제목은 100자 이하로 해주세요!');
+	    	$title.focus();
+	        return false;
+	    }
 	    // 2. 레시피 소개
 	    const $intro = $('#recipe-intro');
-
 	    if (!$intro.val().trim()) {
 	        alert('레시피 소개를 입력해주세요!');
 	        $intro.val('').focus();
 	        return false;
 	    }
-
+	    if($intro.val().length > 500) {
+	    	alert('레시피 소개는 500자 이하로 해주세요!');
+	    	$intro.focus();
+	        return false;
+	    }
 	    // 3. 썸네일
 	    const thumbInput = document.getElementById('thumb-file');
-
-	    if (!thumbInput || !thumbInput.files.length) {
+	    if (!hasRecipePhoto($('.thumb-photo-box'))) {
 	        alert('썸네일을 등록해주세요!');
 	        return false;
 	    }
-
 	    // 4. 카테고리 7종
 	    const catIds = [
 	        '종류', '상황', '주재료', '방법',
 	        '인원', '요리시간', '난이도'
 	    ];
-
 	    for (const id of catIds) {
-
 	        const $select = $('#' + id);
-
 	        if (!$select.val() || !$select.val().trim()) {
 	            alert('레시피 ' + id + '를 선택해주세요!');
 	            $select.focus();
 	            return false;
 	        }
 	    }
-
 	    // 5. 재료 꾸러미 검사
 	    const $bundles = $('.bundle-box');
-
 	    if ($bundles.length === 0) {
 	        alert('재료 꾸러미를 하나 이상 등록해주세요!');
 	        return false;
 	    }
-
 	    for (let i = 0; i < $bundles.length; i++) {
-
 	        const $bundle = $bundles.eq(i);
 	        const $bundleName = $bundle.find('.ingredientname');
-
 	        if (!$bundleName.val().trim()) {
 	            alert('재료 꾸러미명을 입력해주세요!');
 	            $bundleName.val('').focus();
 	            return false;
 	        }
-
+	        if($bundleName.val().length > 20) {
+		    	alert('재료 꾸러미명은 20자 이하로 해주세요!');
+		    	$bundleName.focus();
+		        return false;
+		    }
 	        const $rows = $bundle.find('.ingredient-row');
-
 	        if ($rows.length === 0) {
 	            alert('재료를 하나 이상 등록해주세요!');
 	            return false;
 	        }
-
 	        for (let j = 0; j < $rows.length; j++) {
-
 	            const $row = $rows.eq(j);
-
 	            const $name = $row.find('[name="ingredient_name"]');
 	            const $quantity = $row.find('[name="quantity"]');
 	            const $unit = $row.find('[name="unit"]');
-
+	            const $ing_note = $row.find('[name="ing_note"]');
 	            if (!$name.val().trim()) {
 	                alert('음식명을 입력해주세요!');
 	                $name.val('').focus();
 	                return false;
 	            }
-
+	            if($name.val().length > 20) {
+			    	alert('음식명은 20자 이하로 해주세요!');
+			    	$name.focus();
+			        return false;
+			    }
 	            if (!$quantity.val().trim()) {
 	                alert('수량을 입력해주세요!');
 	                $quantity.val('').focus();
 	                return false;
 	            }
-
+	            if (!Number.isFinite(Number($quantity.val())) || Number($quantity.val()) <= 0) {
+                    alert('올바른 수량을 입력해주세요!');
+                    $quantity.focus();
+                    return false;
+                }
 	            if (!$unit.val().trim()) {
 	                alert('단위를 입력해주세요!');
 	                $unit.val('').focus();
 	                return false;
 	            }
+	            if($unit.val().length > 10) {
+			    	alert('단위는 10자 이하로 해주세요!');
+			    	$unit.focus();
+			        return false;
+			    }
+	            if($ing_note.val().length > 20) {
+			    	alert('비고는 20자 이하로 해주세요!');
+			    	$ing_note.focus();
+			        return false;
+			    }
 	        }
 	    }
-
 	    // 6. 요리 순서 검사
 	    const $steps = $('.step-card');
-
 	    if ($steps.length === 0) {
 	        alert('요리 순서를 하나 이상 등록해주세요!');
 	        return false;
 	    }
-
 	    for (let i = 0; i < $steps.length; i++) {
-
 	        const $step = $steps.eq(i);
-
 	        const $desc = $step.find('[name="cook_description"]');
 	        const photoInput = $step.find('.step-photo-input')[0];
-
 	        if (!$desc.val().trim()) {
 	            alert('요리 설명을 입력해주세요!');
 	            $desc.val('').focus();
 	            return false;
 	        }
-
-	        if (!photoInput || !photoInput.files.length) {
+	        if($desc.val().length > 500) {
+		    	alert('요리 설명은 500자 이하로 해주세요!');
+		    	$desc.focus();
+		        return false;
+		    }
+	        if (!hasRecipePhoto($step.find('.step-photo-box'))) {
 	            alert('요리 순서 사진을 등록해주세요!');
 	            return false;
 	        }
 	    }
-
 	    // 7. 완성 사진 최소 1장
-	    const uploadedCount = $('.complete-photo-item input[type="file"]')
-	        .filter(function() {
-	            return this.files && this.files.length > 0;
-	        }).length;
-
-	    if (uploadedCount === 0) {
-	        alert('요리 완성 사진을 최소 1장 이상 등록해주세요!');
+	    const uploadedCount =
+		    $('.complete-photo-item .complete-photo-box')
+		        .filter(function() {
+		            return hasRecipePhoto($(this));
+		        }).length;
+		if (uploadedCount === 0) {
+		    alert('요리 완성 사진을 최소 1장 이상 등록해주세요!');
+		    return false;
+		}
+	    // 8. 요리팁 주의사항 유효성검사
+	    const $tip_caution = $('textarea[name="tip_caution"]');
+	    if($tip_caution.val().length > 50) {
+	    	alert('요리팁 및 주의사항 은 50자 이하로 해주세요!');
+	    	$tip_caution.focus();
 	        return false;
 	    }
-
 	    return true;
 	}
-	
-	
 	function recipeRegister(num) {
-		
 		if (num == 2) {
-
 	        const hasTimer = $('.step-timer-group input').toArray()
 	            .some(input => Number(input.value) > 0);
-
 	        if (hasTimer) {
 	            alert('무료 레시피에는 타이머를 설정할 수 없습니다.');
 	            return;
 	        }
 	    }
-		
-	    const paidCheck = (num == 3) ? '유료' : '무료';
-
-	    $('#paid_check').val(paidCheck);
-
+	    const paidCheck = num == 1 ? $('#paid_check').val() : (num == 3 ? '유료' : '무료');
+	
 	    // =========================================
 	    // 1. 임시저장 (num == 1)
 	    // =========================================
 	    if (num == 1) {
-
 	        const $title = $('#recipe-title');
-
 	        if (!$title.val().trim()) {
 	            alert('레시피 제목을 입력해주세요!');
 	            $title.val('').focus();
 	            return;
 	        }
-
 	        const frm = new FormData(document.addFrm);
-
 	        frm.set('paid_check', paidCheck);
 	        frm.set('view_check', '임시저장');
-
 	        // AJAX 전송
 	        sendRecipeData(frm, 1);
-
 	    }
-
 	    // =========================================
 	    // 2. 무료 공개 / 유료 공개
 	    // =========================================
 	    else if (num == 2 || num == 3) {
-
 	        // 필수 항목 유효성 검사
 	        if (!validatePublicRecipe()) {
 	            return;
 	        }
-
 	        const frm = new FormData(document.addFrm);
-
 	        frm.set('paid_check', paidCheck);
 	        frm.set('view_check', '검수대기');
-
 	        // AJAX 전송
 	        sendRecipeData(frm, num);
 	    }
 	}
-
-
 	// =========================================
 	// AJAX 공통 전송 함수
 	// =========================================
 	function sendRecipeData(frm, num) {
-
 		 // 요리 순서 번호 추가
 	    $('.step-card').each(function(index) {
 	        frm.append('cook_order_step', index + 1);
 	    });
-
 	    // 재료 꾸러미 순서 및 재료 소속 번호 추가
 	    $('.bundle-box').each(function(index) {
-
 	        frm.append('ingredient_bundle_order', index + 1);
-
-	        $(this).find('.ingredient-row').each(function() {
+	        $(this).find('.ingredient-row').each(function(rowIndex) {
 	            frm.append('bundle_index', index);
+                frm.append('ingredient_order', rowIndex + 1);
 	        });
-
 	    });
-	    
 	    frm.set('fk_userseq', userseq);
-	    
+        const isEdit = Number(frm.get('recipeseq')) > 0;
+        
+        const editUrl = /*[[@{/km/recipe/recipeEdit}]]*/ "";
+        const registerUrl = /*[[@{/km/recipe/recipeRegister}]]*/ "";
+        
+        const requestUrl = isEdit ? editUrl : registerUrl;
 	    $.ajax({
-
-	        url: /*[[@{/km/recipe/recipeRegister}]]*/ "",
+	        url: requestUrl,
 	        type: 'POST',
 	        data: frm,
 	        processData: false,
 	        contentType: false,
 	        dataType: 'json',
-
 	        beforeSend: function(xhr) {
-	            xhr.setRequestHeader(header, token);
+	            if (header && token) xhr.setRequestHeader(header, token);
+	            $('.right-actions').hide();
 	        },
-
 	        success: function(json) {
-
 	            if (json.num == 1 || json.num == '1') {
-
 	                if (num == 1) {
 	                    alert('임시저장되었습니다.');
 	                }
 	                else {
-	                    alert('레시피가 등록되었습니다.');
+	                    alert(isEdit ? '레시피가 수정되었습니다.' : '레시피가 등록되었습니다.');
 	                }
-
-	                location.href = '/km/recipe/recipeList';
-
+	                location.href = /*[[@{/classify/list}]]*/"";
 	            }
 	            else {
-
+	            	$('.right-actions').show();
 	                if (num == 1) {
 	                    alert('임시저장에 실패했습니다.');
 	                }
 	                else {
-	                    alert('레시피 등록에 실패했습니다.');
+	                    alert(isEdit ? '레시피 수정에 실패했습니다.' : '레시피 등록에 실패했습니다.');
 	                }
 	            }
 	        },
-
 	        error: function(request, status, error) {
-
+	        	$('.right-actions').show();
 	            console.log("HTTP 상태 코드 : " + request.status);
 	            console.log("응답 내용 : " + request.responseText);
 	            console.log("상태 : " + status);
 	            console.log("오류 내용 : " + error);
-
 	        }
 	    });
 	}
-	
 	function refreshIngredientSortables() {
 		const $ingredientSection = $('.ingredient-section');
-
 	    if ($ingredientSection.hasClass('ui-sortable')) {
 	        $ingredientSection.sortable('refresh');
 	    }
-
 	    $('.ingredient-list.ui-sortable').each(function () {
 	        $(this).sortable('refresh');
 	    });
 	}
-	
 	function initIngredientRowSortable($target) {
 		const $lists = $target ? $target.find('.ingredient-list') : $('.ingredient-list');
 		$lists.each(function(){
@@ -688,360 +574,431 @@
 			}
 		});
 	}
-	
-	// 요리 완성 사진 전송
-	function appendCompletePhotos(frm) {
-
-	    frm.delete('rcp_original_file_name');
-
-	    $('.complete-photo-item input[type="file"]').each(function() {
-
-	        if (this.files && this.files.length > 0) {
-	            frm.append('rcp_original_file_name', this.files[0]);
-	        }
-
-	    });
+	function hasRecipePhoto($box) {
+	    const input = $box.find('input[type="file"]')[0];
+	    const hasNewFile =
+	        input && input.files && input.files.length > 0;
+	    const hasOldFile =
+	        $box.find('input[name^="old_"]').toArray()
+	            .some(input => input.value.trim() !== '');
+	    return hasNewFile || hasOldFile;
 	}
 /*]]>*/
 </script>
 </head>
 <body>
-
     <div class="container">
-    <h1 class="page-title">레시피 등록</h1>
-
-    <form name="addFrm" enctype="multipart/form-data" method="post">
-    <!-- CSRF 가 활성화된 경우 CSRF 토큰 설정하기 
+    <h1 class="page-title"
+    	th:text="${recipeDto.recipeseq != null and recipeDto.recipeseq > 0 ? '레시피 수정' : '레시피 등록'}"></h1>
+    <form name="addFrm" enctype="multipart/form-data" method="post" th:object="${recipeDto}">
 		<input type="hidden"
      	       th:name="${_csrf.parameterName}"
-                th:value="${_csrf.token}" /> -->
-      <input type="hidden" name="paid_check" id="paid_check" value="무료">
+                th:value="${_csrf.token}" />
+      <input type="hidden" name="recipeseq" th:value="${recipeDto.recipeseq}">
+      <input type="hidden" name="paid_check" id="paid_check" th:value="${recipeDto.paid_check == null ? '무료' : recipeDto.paid_check}">
       <!-- 1. 상단 기본 정보 & 썸네일 -->
       <section class="form-section top-section">
         <div class="top-body" style="display: flex; gap: 24px;">
           <div class="top-left" style="flex: 1.4;">
             <div>
               <label for="recipe-title">레시피 제목</label>
-              <input type="text" name="r_subject" id="recipe-title" placeholder="예) 소고기 미역국 끓이기">
+              <input type="text" name="r_subject" id="recipe-title" placeholder="예) 소고기 미역국 끓이기" th:value="${recipeDto.r_subject}">
             </div>
             <div>
               <label for="recipe-intro">레시피 소개</label>
-              <textarea id="recipe-intro" name="r_intro" rows="4" placeholder="이 레시피의 탄생배경을 적어주세요."></textarea>
+              <textarea id="recipe-intro" name="r_intro" rows="4" placeholder="이 레시피의 탄생배경을 적어주세요." th:text="${recipeDto.r_intro}"></textarea>
             </div>
             <div>
-              <label for="recipe-url">레시피 URL</label>
-              <input type="url" name="r_url" id="recipe-url" placeholder="레시피 동영상 등록은 유튜브만 가능합니다 https://까지 다 넣어주세요.">
-            </div>
-            <div>
-              <label for="recipe-tags">태그</label>
-              <input type="text" name="tag_name" id="recipe-tags" placeholder="예) #미역국 #생일상 #초간단">
-            </div>
-          </div>
-
+			    <label for="recipe-url">레시피 URL</label>
+			    <input type="url" name="r_url" id="recipe-url"
+			           placeholder="레시피 동영상 등록은 유튜브만 가능합니다."
+			           th:value="${recipeDto.r_url}">
+			</div>
+			<div>
+			    <label for="recipe-tags">태그</label>
+			    <input type="text" name="tag_name" id="recipe-tags"
+			           placeholder="예) #미역국 #생일상 #초간단"
+			           th:value="${#lists.isEmpty(recipeDto.tagList) 
+			                      ? '' : '#' + #strings.listJoin(recipeDto.tagList, ' #')}">
+			</div>
+          </div> <!-- top-left -->
           <div class="top-right" style="flex: 1;">
-
-		    <div class="complete-photo-box thumb-photo-box">
-		
-		        <span class="photo-placeholder">
-		            +<br>썸네일
-		        </span>
-		
-		        <img class="complete-preview"
-		             id="thumb-preview"
-		             alt="썸네일 미리보기"
-		             hidden>
-		
-		        <input type="file"
-			       name="recipeImage"
-			       id="thumb-file"
-			       accept="image/*"
-			       hidden>s
-		
-		        <button type="button"
-		                class="photo-remove"
-		                hidden>✕</button>
-		
-		    </div>
-		
-		    <img id="youtubeThumbnail"
-     		style="width: 300px; border-radius: 10px; display: none;">
-		
-		</div>
-
-        </div>
-      </section>
-
-      <!-- 2. 카테고리 7종 -->
-      <section class="form-section">
-        <h2 class="section-heading">카테고리 분류</h2>
-        <div class="category-section" style="margin-bottom: 0;">
-          <div>
-            <label for="종류">종류</label>
-            <select id="종류" name="type_ca">
-           	<option value="">선택</option>
-            	<option value="밥/죽/면">밥/죽/면</option>
-            	<option value="국/탕/찌개">국/탕/찌개</option>
-            	<option value="메인반찬">메인반찬</option>
-            	<option value="밑반찬">밑반찬</option>
-            	<option value="전/적/튀김">전/적/튀김</option>
-            	<option value="김치/젓갈/장아찌">김치/젓갈/장아찌</option>
-            	<option value="안주/야식/간식">안주/야식/간식</option>
-            </select>
-          </div>
-          <div>
-            <label for="상황">상황</label>
-            <select id="상황" name="situation_ca">
-            	<option value="">선택</option>
-            	<option value="혼밥/자취요리">혼밥/자취요리</option>
-            	<option value="손님초대/생일상">손님초대/생일상</option>
-            	<option value="술안주/해장">술안주/해장</option>
-            	<option value="다이어트/건강식">다이어트/건강식</option>
-            	<option value="도시락/밀키트">도시락/밀키트</option>
-            </select>
-          </div>
-          <div>
-            <label for="주재료">주재료</label>
-            <select id="주재료" name="main_ca">
-           	<option value="">선택</option>
-            	<option value="육류">육류</option>
-            	<option value="해산물/건어물">해산물/건어물</option>
-            	<option value="채소/버섯류">채소/버섯류</option>
-            	<option value="달걀/유제품">달걀/유제품</option>
-            	<option value="가공식품/기타">가공식품/기타</option>
-            </select>
-          </div>
-          <div>
-            <label for="방법">방법</label>
-            <select id="방법" name="recipe_ca">
-              <option value="">선택</option>
-            	<option value="볶음/조림/찜">볶음/조림/찜</option>
-            	<option value="끓이기">끓이기</option>
-            	<option value="전/구이/튀김">전/구이/튀김</option>
-            	<option value="무침/회">무침/회</option>
-            	<option value="에어프라이어/전자레인지">에어프라이어/전자레인지</option>
-            </select>
-          </div>
-          <div>
-            <label for="인원">인원</label>
-            <select id="인원" name="people">
-              <option value="">선택</option>
-            	<option value="1인분">1인분</option>
-            	<option value="2인분">2인분</option>
-            	<option value="3인분">3인분</option>
-            	<option value="4인분 이상">4인분 이상</option>
-            </select>
-          </div>
-          <div>
-            <label for="요리시간">요리시간</label>
-            <select id="요리시간" name="r_time">
-              <option value="">선택</option>
-            	<option value="5분이내">5분이내</option>
-            	<option value="10분이내">10분이내</option>
-            	<option value="15분이내">15분이내</option>
-            	<option value="20분이내">20분이내</option>
-            	<option value="30분이내">30분이내</option>
-            	<option value="1시간이내">1시간이내</option>
-            	<option value="1시간이상">1시간이상</option>
-            </select>
-          </div>
-          <div>
-            <label for="난이도">난이도</label>
-            <select id="난이도" name="r_level">
-              <option value="">선택</option>
-            	<option value="요린이">요린이</option>
-            	<option value="중급">중급</option>
-            	<option value="상급">상급</option> 
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. 재료 꾸러미 -->
-      <section class="form-section ingredient-section">
-        <h2 class="section-heading">재료 꾸러미</h2>
-        <div class="bundle-box">
-          <div class="bundle-header">
-            <span class="bundle-handle" title="꾸러미 순서 변경">☰</span>
-            <input type="text" name="ingredient_bundle_name" placeholder="재료꾸러미명 (예: 주재료, 양념장)" class="ingredientname">
-          </div>
-
-          <div class="ingredient-list">
-            <div class="ingredient-row first-ingredient">
-              <button type="button" class="drag-handle" title="드래그하여 순서 변경" aria-label="순서 변경">⋮⋮</button>
-              <input type="text" name="ingredient_name" placeholder="음식명" class="ingredient-a">
-              <input type="text" name="quantity" placeholder="수량" class="ingredient-b">
-              <input type="text" name="unit" placeholder="단위" class="ingredient-c">
-              <input type="text" name="ing_note" placeholder="비고">
-              <button type="button" class="btn-remove">X</button>
-            </div>
-            <div class="ingredient-row">
-              <button type="button" class="drag-handle" title="드래그하여 순서 변경" aria-label="순서 변경">⋮⋮</button>
-              <input type="text" name="ingredient_name" placeholder="음식명" class="ingredient-a">
-              <input type="text" name="quantity" placeholder="수량" class="ingredient-b">
-              <input type="text" name="unit" placeholder="단위" class="ingredient-c">
-              <input type="text" name="ing_note" placeholder="비고">
-              <button type="button" class="btn-remove">X</button>
-            </div>
-            <div class="ingredient-row">
-              <button type="button" class="drag-handle" title="드래그하여 순서 변경" aria-label="순서 변경">⋮⋮</button>
-              <input type="text" name="ingredient_name" placeholder="음식명" class="ingredient-a">
-              <input type="text" name="quantity" placeholder="수량" class="ingredient-b">
-              <input type="text" name="unit" placeholder="단위" class="ingredient-c">
-              <input type="text" name="ing_note" placeholder="비고">
-              <button type="button" class="btn-remove">X</button>
-            </div>
-          </div>
-
-          <div class="center-btn-wrap" id="addingred">
-            <button type="button" class="btn_addingred">재료추가</button>
-          </div>
-        </div>
-
-        <div class="center-btn-wrap">
-          <button type="button" class="btn-wide" id="btn_pocket">재료꾸러미 추가</button>
-        </div>
-      </section>
-
-      <!-- 4. 요리 순서 -->
-      <section class="form-section step-section">
-        <h2 class="section-heading">요리 순서</h2>
-
-        <div class="step-card">
-          <span class="bundle-handle" title="순서 변경" style="margin-bottom:10px;">☰</span>
-          <div class="step-desc">
-            <textarea rows="4" name="cook_description" placeholder="요리설명을 입력하세요." class="cookex"></textarea>
-          </div>
-
-          <div class="complete-photo-box step-photo-box">
-
-		    <span class="photo-placeholder">
-		        +<br>요리사진
+		    <div class="complete-photo-box thumb-photo-box"
+		     th:with="hasImage=${!#strings.isEmpty(#strings.trim(recipeDto.r_imgname))}">
+		    <span class="photo-placeholder"
+		          th:style="${hasImage ? 'display:none;' : ''}">
+		        +<br>썸네일
 		    </span>
-		
 		    <img class="complete-preview"
-		         alt="요리 순서 사진 미리보기"
-		         hidden>
-		
+		         id="thumb-preview"
+		         alt="썸네일 미리보기"
+		         th:src="${hasImage} ? @{/recipeimage/{filename}(filename=${recipeDto.r_imgname})} : null"
+		         th:hidden="${!hasImage}">
 		    <input type="file"
-		           name="cook_original_filename"
-		           id="cook-img"
-		           class="step-photo-input"
+		           name="recipeImage"
+		           id="thumb-file"
 		           accept="image/*"
 		           hidden>
-		
+		    <input type="hidden"
+		           name="old_r_imgname"
+		           th:value="${recipeDto.r_imgname}">
 		    <button type="button"
 		            class="photo-remove"
-		            hidden>✕</button>
-		
+		            th:hidden="${!hasImage}">✕</button>
 		</div>
-
-          <div class="step-sub-inputs">
-            <input type="text" name="order_tip" class="step-tip-input" placeholder="요리팁">
-            <th:block sec:authorize="hasRole('CHEF')">
-            <div class="step-timer-group">
-              <input type="number" name="timerh" min="0" max="99" placeholder="0"><span>시</span>
-              <input type="number" name="timerm" min="0" max="59" placeholder="0"><span>분</span>
-              <input type="number" name="timers" min="0" max="59" placeholder="0"><span>초</span>
-            </div>
-            </th:block>
-          </div>
-        </div>
-
-        <div class="center-btn-wrap">
-          <button type="button" class="btn-wide" id="btn-addcook">요리순서 추가</button>
+		    <img id="youtubeThumbnail"
+     		style="width: 300px; border-radius: 10px; display: none;">
+		</div>
         </div>
       </section>
-
-      <!-- 5. 요리 완성 사진 -->
-<section class="form-section">
-    <h2 class="section-heading">요리 완성 사진</h2>
-
-    <div class="complete-photos" id="complete-photos">
-
-        <!-- 첫 번째 사진 -->
-        <div class="complete-photo-item" data-index="1">
-            <div class="complete-photo-box">
-                <span class="photo-placeholder">
-                    +<br>요리 완성 사진
-                </span>
-
-                <img class="complete-preview"
-                     alt="완성 사진 미리보기"
-                     hidden>
-
-                <input type="file"
-                       name="rcp_original_file_name"
-                       id="cookend-img1"
-                       accept="image/*"
-                       hidden>
-
-                <button type="button"
-                        class="photo-remove"
-                        hidden>✕</button>
-            </div>
-        </div>
-
-        <!-- 두 번째 사진 -->
-        <div class="complete-photo-item"
-             data-index="2"
-             style="display:none;">
-
-            <div class="complete-photo-box">
-                <span class="photo-placeholder">
-                    +<br>요리 완성 사진
-                </span>
-
-                <img class="complete-preview"
-                     alt="완성 사진 미리보기"
-                     hidden>
-
-                <input type="file"
-                       name="rcp_original_file_name"
-                       id="cookend-img2"
-                       accept="image/*"
-                       hidden>
-
-                <button type="button"
-                        class="photo-remove"
-                        hidden>✕</button>
-            </div>
-        </div>
-
-        <!-- 세 번째 사진 -->
-        <div class="complete-photo-item"
-             data-index="3"
-             style="display:none;">
-
-            <div class="complete-photo-box">
-                <span class="photo-placeholder">
-                    +<br>요리 완성 사진
-                </span>
-
-                <img class="complete-preview"
-                     alt="완성 사진 미리보기"
-                     hidden>
-
-                <input type="file"
-                       name="rcp_original_file_name"
-                       id="cookend-img3"
-                       accept="image/*"
-                       hidden>
-
-                <button type="button"
-                        class="photo-remove"
-                        hidden>✕</button>
-            </div>
-        </div>
-
+      <!-- 2. 카테고리 7종 -->
+      <section class="form-section">
+	    <h2 class="section-heading">카테고리 분류</h2>
+	    <div class="category-section" style="margin-bottom: 0;">
+	        <div>
+	            <label for="종류">종류</label>
+	            <select id="종류" th:field="*{type_ca}">
+	                <option value="">선택</option>
+	                <option value="밥/죽/면">밥/죽/면</option>
+	                <option value="국/탕/찌개">국/탕/찌개</option>
+	                <option value="메인반찬">메인반찬</option>
+	                <option value="밑반찬">밑반찬</option>
+	                <option value="전/적/튀김">전/적/튀김</option>
+	                <option value="김치/젓갈/장아찌">김치/젓갈/장아찌</option>
+	                <option value="안주/야식/간식">안주/야식/간식</option>
+	            </select>
+	        </div>
+	        <div>
+	            <label for="상황">상황</label>
+	            <select id="상황" th:field="*{situation_ca}">
+	                <option value="">선택</option>
+	                <option value="혼밥/자취요리">혼밥/자취요리</option>
+	                <option value="손님초대/생일상">손님초대/생일상</option>
+	                <option value="술안주/해장">술안주/해장</option>
+	                <option value="다이어트/건강식">다이어트/건강식</option>
+	                <option value="도시락/밀키트">도시락/밀키트</option>
+	            </select>
+	        </div>
+	        <div>
+	            <label for="주재료">주재료</label>
+	            <select id="주재료" th:field="*{main_ca}">
+	                <option value="">선택</option>
+	                <option value="육류">육류</option>
+	                <option value="해산물/건어물">해산물/건어물</option>
+	                <option value="채소/버섯류">채소/버섯류</option>
+	                <option value="달걀/유제품">달걀/유제품</option>
+	                <option value="가공식품/기타">가공식품/기타</option>
+	            </select>
+	        </div>
+	        <div>
+	            <label for="방법">방법</label>
+	            <select id="방법" th:field="*{recipe_ca}">
+	                <option value="">선택</option>
+	                <option value="볶음/조림/찜">볶음/조림/찜</option>
+	                <option value="끓이기">끓이기</option>
+	                <option value="전/구이/튀김">전/구이/튀김</option>
+	                <option value="무침/회">무침/회</option>
+	                <option value="에어프라이어/전자레인지">에어프라이어/전자레인지</option>
+	            </select>
+	        </div>
+	        <div>
+	            <label for="인원">인원</label>
+	            <select id="인원" th:field="*{people}">
+	                <option value="">선택</option>
+	                <option value="1인분">1인분</option>
+	                <option value="2인분">2인분</option>
+	                <option value="3인분">3인분</option>
+	                <option value="4인분 이상">4인분 이상</option>
+	            </select>
+	        </div>
+	        <div>
+	            <label for="요리시간">요리시간</label>
+	            <select id="요리시간" th:field="*{r_time}">
+	                <option value="">선택</option>
+	                <option value="5분이내">5분이내</option>
+	                <option value="10분이내">10분이내</option>
+	                <option value="15분이내">15분이내</option>
+	                <option value="20분이내">20분이내</option>
+	                <option value="30분이내">30분이내</option>
+	                <option value="1시간이내">1시간이내</option>
+	                <option value="1시간이상">1시간이상</option>
+	            </select>
+	        </div>
+	        <div>
+	            <label for="난이도">난이도</label>
+	            <select id="난이도" th:field="*{r_level}">
+	                <option value="">선택</option>
+	                <option value="요린이">요린이</option>
+	                <option value="중급">중급</option>
+	                <option value="상급">상급</option>
+	            </select>
+	        </div>
 	    </div>
 	</section>
-
+      <!-- 3. 재료 꾸러미 -->
+      <section class="form-section ingredient-section">
+	    <h2 class="section-heading">재료 꾸러미</h2>
+	    <!-- 수정 시 기존 재료 꾸러미 -->
+	    <div class="bundle-box"
+	         th:each="bundle : ${recipeDto.ingredientBundleList}">
+	        <div class="bundle-header">
+	            <span class="bundle-handle"
+	                  title="꾸러미 순서 변경">☰</span>
+	            <input type="text"
+	                   name="ingredient_bundle_name"
+	                   placeholder="재료꾸러미명 (예: 주재료, 양념장)"
+	                   class="ingredientname"
+	                   th:value="${bundle.ingredient_bundle_name}">
+	            <button type="button"
+	                    class="btn-remove-bundle"
+	                    title="꾸러미 삭제">X</button>
+	        </div>
+	        <div class="ingredient-list">
+	            <div class="ingredient-row"
+	                 th:each="ingredient : ${bundle.ingredientDTOList}">
+	                <button type="button"
+	                        class="drag-handle"
+	                        title="드래그하여 순서 변경">⋮⋮</button>
+	                <input type="text"
+	                       name="ingredient_name"
+	                       placeholder="음식명"
+	                       class="ingredient-a"
+	                       th:value="${ingredient.ingredient_name}">
+	                <input type="text"
+	                       name="quantity"
+	                       placeholder="수량"
+	                       class="ingredient-b"
+	                       th:value="${ingredient.quantity}">
+	                <input type="text"
+	                       name="unit"
+	                       placeholder="단위"
+	                       class="ingredient-c"
+	                       th:value="${ingredient.unit}">
+	                <input type="text"
+	                       name="ing_note"
+	                       placeholder="비고"
+	                       th:value="${ingredient.ing_note}">
+	                <button type="button"
+	                        class="btn-remove">X</button>
+	            </div>
+	        </div>
+	        <div class="center-btn-wrap">
+	            <button type="button"
+	                    class="btn_addingred">재료추가</button>
+	        </div>
+	    </div>
+	    <!-- 신규 등록 또는 저장된 꾸러미가 없는 경우 -->
+	    <div class="bundle-box"
+	         th:if="${#lists.isEmpty(recipeDto.ingredientBundleList)}">
+	        <div class="bundle-header">
+	            <span class="bundle-handle"
+	                  title="꾸러미 순서 변경">☰</span>
+	            <input type="text"
+	                   name="ingredient_bundle_name"
+	                   placeholder="재료꾸러미명 (예: 주재료, 양념장)"
+	                   class="ingredientname">
+	        </div>
+	        <div class="ingredient-list">
+	            <div class="ingredient-row"
+	                 th:each="i : ${#numbers.sequence(1, 3)}">
+	                <button type="button"
+	                        class="drag-handle">⋮⋮</button>
+	                <input type="text" name="ingredient_name"
+	                       placeholder="음식명" class="ingredient-a">
+	                <input type="text" name="quantity"
+	                       placeholder="수량" class="ingredient-b">
+	                <input type="text" name="unit"
+	                       placeholder="단위" class="ingredient-c">
+	                <input type="text" name="ing_note"
+	                       placeholder="비고">
+	                <button type="button"
+	                        class="btn-remove">X</button>
+	            </div>
+	        </div>
+	        <div class="center-btn-wrap">
+	            <button type="button"
+	                    class="btn_addingred">재료추가</button>
+	        </div>
+	    </div>
+	    <div class="center-btn-wrap">
+	        <button type="button"
+	                class="btn-wide"
+	                id="btn_pocket">재료꾸러미 추가</button>
+	    </div>
+	</section>
+      <!-- 4. 요리 순서 -->
+      <section class="form-section step-section">
+	    <h2 class="section-heading">요리 순서</h2>
+	    <!-- 수정 시 기존 요리 순서 -->
+	    <div class="step-card"
+	         th:each="cook : ${recipeDto.cookOrderList}"
+	         th:with="hasImage=${!#strings.isEmpty(#strings.trim(cook.cook_stored_filename))},
+	                  totalTimer=${cook.timer == null ? 0 : cook.timer}">
+	        <span class="bundle-handle"
+	              title="순서 변경"
+	              style="margin-bottom:10px;">☰</span>
+	        <button type="button"
+	                class="btn-remove-addcook"
+	                title="요리순서 삭제">X</button>
+	        <div class="step-desc">
+	            <textarea rows="4"
+	                      name="cook_description"
+	                      placeholder="요리설명을 입력하세요."
+	                      class="cookex"
+	                      th:text="${cook.cook_description}"></textarea>
+	        </div>
+	        <div class="complete-photo-box step-photo-box">
+	            <span class="photo-placeholder"
+	                  th:style="${hasImage ? 'display:none;' : ''}">
+	                +<br>요리사진
+	            </span>
+	            <img class="complete-preview"
+	                 alt="요리 순서 사진 미리보기"
+	                 th:src="${hasImage} ? @{/cookorderimage/{filename}(filename=${cook.cook_stored_filename})} : null"
+	                 th:hidden="${!hasImage}">
+	            <input type="file"
+	                   name="cook_original_filename"
+	                   class="step-photo-input"
+	                   accept="image/*"
+	                   hidden>
+	            <input type="hidden"
+	                   name="old_cook_stored_filename"
+	                   th:value="${cook.cook_stored_filename}">
+	            <button type="button"
+	                    class="photo-remove"
+	                    th:hidden="${!hasImage}">✕</button>
+	        </div>
+	        <div class="step-sub-inputs">
+	            <input type="text"
+	                   name="order_tip"
+	                   class="step-tip-input"
+	                   placeholder="요리팁"
+	                   th:value="${cook.order_tip}">
+	            <th:block sec:authorize="hasRole('CHEF')">
+	                <div class="step-timer-group">
+	                    <input type="number"
+	                           name="timerh"
+	                           min="0" max="99"
+	                           placeholder="0"
+	                           th:value="${totalTimer / 3600}">
+	                    <span>시</span>
+	                    <input type="number"
+	                           name="timerm"
+	                           min="0" max="59"
+	                           placeholder="0"
+	                           th:value="${(totalTimer % 3600) / 60}">
+	                    <span>분</span>
+	                    <input type="number"
+	                           name="timers"
+	                           min="0" max="59"
+	                           placeholder="0"
+	                           th:value="${totalTimer % 60}">
+	                    <span>초</span>
+	                </div>
+	            </th:block>
+	        </div>
+	    </div>
+	    <!-- 신규 등록 또는 기존 요리 순서가 없는 경우 -->
+	    <div class="step-card"
+	         th:if="${#lists.isEmpty(recipeDto.cookOrderList)}">
+	        <span class="bundle-handle"
+	              title="순서 변경"
+	              style="margin-bottom:10px;">☰</span>
+	        <div class="step-desc">
+	            <textarea rows="4"
+	                      name="cook_description"
+	                      placeholder="요리설명을 입력하세요."
+	                      class="cookex"></textarea>
+	        </div>
+	        <div class="complete-photo-box step-photo-box">
+	            <span class="photo-placeholder">
+	                +<br>요리사진
+	            </span>
+	            <img class="complete-preview"
+	                 alt="요리 순서 사진 미리보기"
+	                 hidden>
+	            <input type="file"
+	                   name="cook_original_filename"
+	                   class="step-photo-input"
+	                   accept="image/*"
+	                   hidden>
+	            <input type="hidden"
+	                   name="old_cook_stored_filename"
+	                   value="">
+	            <button type="button"
+	                    class="photo-remove"
+	                    hidden>✕</button>
+	        </div>
+	        <div class="step-sub-inputs">
+	            <input type="text"
+	                   name="order_tip"
+	                   class="step-tip-input"
+	                   placeholder="요리팁">
+	            <th:block sec:authorize="hasRole('CHEF')">
+	                <div class="step-timer-group">
+	                    <input type="number" name="timerh"
+	                           min="0" max="99" placeholder="0">
+	                    <span>시</span>
+	                    <input type="number" name="timerm"
+	                           min="0" max="59" placeholder="0">
+	                    <span>분</span>
+	                    <input type="number" name="timers"
+	                           min="0" max="59" placeholder="0">
+	                    <span>초</span>
+	                </div>
+	            </th:block>
+	        </div>
+	    </div>
+	    <div class="center-btn-wrap">
+	        <button type="button"
+	                class="btn-wide"
+	                id="btn-addcook">요리순서 추가</button>
+	    </div>
+	</section>
+      <!-- 5. 요리 완성 사진 -->
+	<section class="form-section">
+	    <h2 class="section-heading">요리 완성 사진</h2>
+	    <div class="complete-photos" id="complete-photos"
+	         th:with="photoCount=${#lists.isEmpty(recipeDto.finishedImageList)
+	                              ? 0 : #lists.size(recipeDto.finishedImageList)}">
+	        <div class="complete-photo-item"
+	             th:each="i : ${#numbers.sequence(0, 2)}"
+	             th:data-index="${i + 1}"
+	             th:style="${i > photoCount ? 'display:none;' : ''}"
+	             th:with="photo=${i < photoCount ? recipeDto.finishedImageList[i] : null},
+	                      hasImage=${photo != null and !#strings.isEmpty(#strings.trim(photo.rcp_stored_file_name))}">
+	            <div class="complete-photo-box">
+	                <span class="photo-placeholder"
+	                      th:style="${hasImage ? 'display:none;' : ''}">
+	                    +<br>요리 완성 사진
+	                </span>
+	                <img class="complete-preview"
+	                     alt="완성 사진 미리보기"
+	                     th:src="${hasImage} ? @{/rcpfinishedimage/{filename}(filename=${photo.rcp_stored_file_name})} : null"
+	                     th:hidden="${!hasImage}">
+	                <input type="file"
+	                       name="rcp_original_file_name"
+	                       th:id="|cookend-img${i + 1}|"
+	                       accept="image/*"
+	                       hidden>
+	                <input type="hidden"
+	                       name="old_rcp_stored_file_name"
+	                       th:value="${hasImage ? photo.rcp_stored_file_name : ''}">
+	                <button type="button"
+	                        class="photo-remove"
+	                        th:hidden="${!hasImage}">✕</button>
+	            </div>
+	        </div>
+	    </div>
+	</section>
       <!-- 6. 요리팁/주의사항 -->
       <section class="form-section final-tip-section">
-        <h2 class="section-heading">요리팁 / 주의사항</h2>
-        <textarea rows="5" name="tip_caution" placeholder="요리팁/주의사항을 입력하세요."></textarea>
-      </section>
-
+	    <h2 class="section-heading">요리팁 / 주의사항</h2>
+	    <textarea rows="5"
+	              name="tip_caution"
+	              placeholder="요리팁/주의사항을 입력하세요."
+	              th:text="${recipeDto.tip_caution}"></textarea>
+	  </section>
       <!-- 7. 하단 액션 버튼 -->
       <footer class="bottom-actions">
         <button type="button">작성취소</button>
@@ -1055,6 +1012,5 @@
       </footer>
     </form>
   </div>
-
 </body>
 </html>

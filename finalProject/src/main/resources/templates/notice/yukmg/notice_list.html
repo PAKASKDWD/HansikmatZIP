@@ -138,8 +138,28 @@
 		            currentReadPage = targetPage;
 		        }
 	
+		        $("#noticeContent .accordion-button")
+		        .addClass("collapsed")
+		        .attr("aria-expanded", "false");
+		        
+			    $("#noticeContent .accordion-collapse")
+			        .removeClass("show collapsing")
+			        .css("height", "");
+		        
 		        updateNoticeCount();
 		    });
+		    
+		 	// 5. 신규 / 읽음 탭 전환 시 모든 아코디언 항목 닫기
+		    $(document).on("show.bs.tab", "#notice button[data-bs-toggle='tab']", function() {
+		        $("#noticeContent .accordion-button")
+		            .addClass("collapsed")
+		            .attr("aria-expanded", "false");
+		            
+		        $("#noticeContent .accordion-collapse")
+		            .removeClass("show collapsing")
+		            .css("height", "");
+		    });
+		    
 		});
 		
 		// UI 이동 공통 함수 (신규 -> 읽음 이동 시 '확인' 버튼을 '삭제' 버튼으로 교체)
@@ -261,12 +281,12 @@
 	<ul class="nav nav-tabs d-flex justify-content-end fw-bold" id="notice" role="tablist">
 	  <li class="nav-item" role="presentation">
 	    <button class="nav-link active" id="unread-tab" data-bs-toggle="tab" data-bs-target="#unread-pane" type="button" role="tab" aria-controls="unread-pane" aria-selected="false">
-	      신규 (<span id="unreadCount">9</span>)
+	      신규 (<span id="unreadCount"></span>)
 	    </button>
 	  </li>
 	  <li class="nav-item" role="presentation">
 	    <button class="nav-link" id="read-tab" data-bs-toggle="tab" data-bs-target="#read-pane" type="button" role="tab" aria-controls="read-pane" aria-selected="true">
-	      읽음 (<span id="readCount">0</span>)
+	      읽음 (<span id="readCount"></span>)
 	    </button>
 	  </li>
 	</ul>
@@ -276,41 +296,53 @@
 		<!-- /* 신규 알림 패널 */ -->
 	  <div class="tab-pane fade show active" id="unread-pane" role="tabpanel" aria-labelledby="unread-tab" tabindex="0">
 	    <!-- /* 알람 리스트 */ -->
-	    <div class="accordion">	
+	    <div class="accordion">
 			
 			<!-- 알람 항목 생성자 -->
 			<div class="accordion-item" th:each="notice : ${unreadList}" th:data-noticeseq="${notice.noticeseq}">
 			  <h4 class="accordion-header">
 			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
 			            th:data-bs-target="'#collapse' + ${notice.noticeseq}" aria-expanded="false">
-			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
-			        <i class="fa-solid fa-user-plus"></i>
-			      </span>
+			      
+			      <!-- 1. 알림 유형별 아이콘 분기 -->
+			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3"
+					      th:switch="${notice.noticeType}">
+					  <i th:case="'FOLLOW'" class="fa-solid fa-user-plus"></i>
+					  <i th:case="'COMMENT'" class="fa-solid fa-comment"></i>
+					  <i th:case="'REPLY'" class="fa-solid fa-comments"></i>
+					  <i th:case="'RECIPE_APPLY'" class="fa-solid fa-clipboard-check"></i>
+					  <i th:case="'EVENT'" class="fa-solid fa-trophy"></i>
+					  <i th:case="'CHEF_APPLY'" class="fa-solid fa-person-arrow-up-from-line"></i>
+					  <i th:case="'NEW_RECIPE'" class="fa-solid fa-user-pen"></i>
+					  <i th:case="*" class="fa-solid fa-bell"></i>
+					</span>
+			
 			      <span class="summary">
-			        <span class="date" th:text="${notice.notice_date}"></span>
-			        <span class="eventTit d-block mt-1" th:text="${notice.nickname} + '님이 나를 팔로우합니다.'"></span>
-			      </span>
+					  <span class="date" th:text="${notice.notice_date}"></span>
+					  <!-- 2. 알림 제목 (notice.notice_title -> notice.noticeTitle) -->
+					  <span class="eventTit d-block mt-1" th:text="${notice.noticeTitle}"></span>
+					</span>
 			    </button>
 			  </h4>
+			
 			  <div th:id="'collapse' + ${notice.noticeseq}" class="accordion-collapse collapse">
 			    <div class="accordion-body">
-			      <p class="p-0 m-0 msg" th:text="${notice.notice_contents}"></p>
+			      <!-- 3. 알림 본문 (줄바꿈 <br>이나 <em> 태그가 포함된 경우 th:utext 사용 가능) -->
+			      <p class="p-0 m-0 msg" th:utext="${notice.notice_contents}"></p>
+			      
 			      <div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
+			        <!-- 4. 이동할 URL이 있을 때만 '자세히' 버튼 표시 (쉐프 신청 결과 등은 자동 숨김) -->
 			        <button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill"
-			                th:data-url="@{/chef/profile(userseq=${notice.fk_followerseq})}">자세히</button>
+				        th:if="${notice.targetUrl != null and notice.targetUrl != '#'}"
+				        th:data-url="@{${notice.targetUrl}}">자세히</button>
 			        <button type="button" class="btnConfirm btn btn-sm btn-primary rounded-pill">확인</button>
 			      </div>
 			    </div>
 			  </div>
-			</div>			
+			</div>
 			
 		</div>
-	    <!-- /* 알람 리스트 끝 */ -->
-	    
-	    <!-- 신규 알림 없음 안내 문구 -->
-	    <div th:if="${#lists.isEmpty(unreadList)}" class="empty-msg text-center py-5 text-muted">
-	        새로운 알림이 없습니다.
-	    </div>
+	    <!-- /* 알람 리스트 끝 */ -->	    
 	    
 	    <!-- 신규 알림 페이저 영역 추가 -->
 	    <nav aria-label="신규 알림 페이지네이션" class="pager-default mt-4">
@@ -324,34 +356,47 @@
 	    <div class="accordion">
 	    	
 	    	<div class="accordion-item" th:each="notice : ${readList}" th:data-noticeseq="${notice.noticeseq}">
-		      <h4 class="accordion-header">
-		        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-		                th:data-bs-target="'#collapse' + ${notice.noticeseq}" aria-expanded="false">
-		          <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
-		            <i class="fa-solid fa-user-plus"></i>
-		          </span>
-		          <span class="summary">
-		            <span class="date" th:text="${notice.notice_date}"></span>
-		            <span class="eventTit d-block mt-1" th:text="${notice.nickname} + '님이 나를 팔로우합니다.'"></span>
-		          </span>
-		        </button>
-		      </h4>
-		      <div th:id="'collapse' + ${notice.noticeseq}" class="accordion-collapse collapse">
-		        <div class="accordion-body">
-		          <p class="p-0 m-0 msg" th:text="${notice.notice_contents}"></p>
-		          <div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-		            <button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill"
-		                    th:data-url="@{/chef/profile(userseq=${notice.fk_followerseq})}">자세히</button>
-                    <button type="button" class="btnDelete btn btn-sm btn-outline-danger rounded-pill">삭제</button>
-		          </div>
-		        </div>
-		      </div>
-		    </div>
-	    </div>    
-	    
-	    <!-- 읽음 알림 없음 안내 문구 -->
-	    <div th:if="${#lists.isEmpty(readList)}" class="empty-msg text-center py-5 text-muted">
-	        읽은 알림이 없습니다.
+			  <h4 class="accordion-header">
+			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+			            th:data-bs-target="'#collapse' + ${notice.noticeseq}" aria-expanded="false">
+			      
+			      <!-- 1. 알림 유형별 아이콘 분기 -->
+			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3"
+					      th:switch="${notice.noticeType}">
+					  <i th:case="'FOLLOW'" class="fa-solid fa-user-plus"></i>
+					  <i th:case="'COMMENT'" class="fa-solid fa-comment"></i>
+					  <i th:case="'REPLY'" class="fa-solid fa-comments"></i>
+					  <i th:case="'RECIPE_APPLY'" class="fa-solid fa-clipboard-check"></i>
+					  <i th:case="'EVENT'" class="fa-solid fa-trophy"></i>
+					  <i th:case="'CHEF_APPLY'" class="fa-solid fa-person-arrow-up-from-line"></i>
+					  <i th:case="'NEW_RECIPE'" class="fa-solid fa-user-pen"></i>
+					  <i th:case="*" class="fa-solid fa-bell"></i>
+					</span>
+			
+			      <span class="summary">
+					  <span class="date" th:text="${notice.notice_date}"></span>
+					  <!-- 2. 알림 제목 (notice.notice_title -> notice.noticeTitle) -->
+					  <span class="eventTit d-block mt-1" th:text="${notice.noticeTitle}"></span>
+					</span>
+			    </button>
+			  </h4>
+			
+			  <div th:id="'collapse' + ${notice.noticeseq}" class="accordion-collapse collapse">
+			    <div class="accordion-body">
+			      <!-- 3. 알림 본문 (줄바꿈 <br>이나 <em> 태그가 포함된 경우 th:utext 사용 가능) -->
+			      <p class="p-0 m-0 msg" th:utext="${notice.notice_contents}"></p>
+			      
+			      <div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
+			        <!-- 4. 이동할 URL이 '#'이 아닐 때만 '자세히' 버튼 표시 (notice.target_url -> notice.targetUrl) -->
+					<button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill"
+					        th:if="${notice.targetUrl != null and notice.targetUrl != '#'}"
+					        th:data-url="@{${notice.targetUrl}}">자세히</button>
+			        <button type="button" class="btnDelete btn btn-sm btn-outline-danger rounded-pill">삭제</button>
+			      </div>
+			    </div>
+			  </div>
+			</div>
+			
 	    </div>
 	    
 	    <!-- 읽음 알림 페이저 영역 추가 -->

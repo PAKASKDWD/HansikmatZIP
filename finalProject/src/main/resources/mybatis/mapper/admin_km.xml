@@ -27,12 +27,12 @@
 	<resultMap type="HashMap" id="todaymap">
 		<result property="qna_subject" column="qna_subject" javaType="String" />
 		<result property="nickname" column="nickname" javaType="String" />
-		<result property="question_date" column="question_date" javaType="java.time.LocalDateTime" />
+		<result property="question_date" column="question_date" javaType="String" />
 		<result property="qna_status" column="qna_status" javaType="String" />
 	</resultMap>
 	
 	<select id="todayqna" resultMap="todaymap">
-		select qna_subject, nickname, question_date, qna_status
+		select qna_subject, nickname, to_char(question_date,'yyyy-mm-dd') as question_date, qna_status
 		from tbl_qna A join tbl_user B
 		on A.fk_userseq = B.userseq
 		where trunc(question_date) = trunc(sysdate)
@@ -168,7 +168,7 @@
 	</resultMap>
 	
 	<select id="revealchef" parameterType="String" resultMap="revealChefmap">
-		select profile_sysfilename, U.userseq, userid, name, nickname, to_char(applicant_date, 'yyyy-mm-dd') as applicant_date 
+		select NVL(profile_sysfilename, 'default.png') as profile_sysfilename, U.userseq, userid, name, nickname, to_char(applicant_date, 'yyyy-mm-dd') as applicant_date 
 		from tbl_chef_apply_list C join tbl_user U
 		on C.fk_userseq = U.userseq
 		where approval_status = '대기'
