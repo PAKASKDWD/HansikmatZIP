@@ -161,5 +161,58 @@ public class MypageDAO_imple_kth implements MypageDAO_kth {
         return sqlsession.selectOne("mypage_kth.getMyReviewCounts", userseq);
     }
 
+ // 기본 스크랩 폴더 생성
+    @Override
+    public int createDefaultScrapFolder(long userseq) {
+        return sqlsession.insert("mypage_kth.createDefaultScrapFolder", userseq);
+    }
+
+    // 스크랩 폴더 목록 조회
+    @Override
+    public List<Map<String, Object>> getScrapFolders(long userseq) {
+        return sqlsession.selectList("mypage_kth.getScrapFolders", userseq);
+    }
+
+    // 스크랩 폴더 추가
+    @Override
+    public int createScrapFolder(Map<String, Object> paraMap) {
+        return sqlsession.insert("mypage_kth.createScrapFolder", paraMap);
+    }
+
+    // 스크랩 폴더 삭제
+    @Override
+    public int deleteScrapFolder(Map<String, Object> paraMap) {
+        return sqlsession.delete("mypage_kth.deleteScrapFolder", paraMap);
+    }
+
+    // 선택한 폴더 정보 조회
+    @Override
+    public Map<String, Object> getScrapFolder(Map<String, Object> paraMap) {
+        return sqlsession.selectOne("mypage_kth.getScrapFolder", paraMap);
+    }
+
+    // 폴더 내 레시피 전체 개수
+    @Override
+    public int getScrapRecipeTotalCount(Map<String, Object> paraMap) {
+        return sqlsession.selectOne("mypage_kth.getScrapRecipeTotalCount", paraMap);
+    }
+
+    // 폴더 내 레시피 목록 조회
+    @Override
+    public List<Map<String, Object>> getScrapRecipes(Map<String, Object> paraMap) {
+        return sqlsession.selectList("mypage_kth.getScrapRecipes", paraMap);
+    }
+
+    // 레시피 스크랩 추가
+    @Override
+    public int addScrapRecipe(Map<String, Object> paraMap) {
+        return sqlsession.insert("mypage_kth.addScrapRecipe", paraMap);
+    }
+
+    // 레시피 스크랩 삭제
+    @Override
+    public int deleteScrapRecipe(Map<String, Object> paraMap) {
+        return sqlsession.delete("mypage_kth.deleteScrapRecipe", paraMap);
+    }
 
 }

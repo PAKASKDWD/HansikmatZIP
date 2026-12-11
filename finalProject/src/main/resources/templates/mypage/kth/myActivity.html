@@ -7,9 +7,6 @@
 <!-- 마이페이지 사이드바 css -->
 <link rel="stylesheet" th:href="@{/css/kth/mypage.css}">
 <style>
-.mp-activity-info { min-width: 0; }
-.mp-activity-content { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin: 8px 0; }
-.mp-review-stars { color: #e9a323; display: flex; gap: 4px; margin: 6px 0; }
 </style>
 <script th:inline="javascript">
 document.addEventListener('DOMContentLoaded', function () {
@@ -20,12 +17,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const currentStatus = /*[[${status}]]*/ 'public';
     const currentSort = /*[[${sort}]]*/ 'latest';
     const currentSearchWord = /*[[${searchWord}]]*/ '';
+    const currentFolderseq = /*[[${folderseq}]]*/ 0;
     const totalPage = /*[[${totalPage}]]*/ 0;
 
-    function loadActivity(tab, status, sort, searchWord, pageNo, activityType = 'written') {
+    function loadActivity(tab, status, sort, searchWord, pageNo, activityType = 'written', folderseq = 0) {
         const params = new URLSearchParams({
             tab, status, sort, searchWord, activityType, currentShowPageNo: pageNo
         });
+        if (tab === 'scrap' && folderseq > 0) params.set('folderseq', folderseq);
         location.href = location.pathname + '?' + params.toString();
     }
 
@@ -55,9 +54,69 @@ document.addEventListener('DOMContentLoaded', function () {
         button.addEventListener('click', () => {
             const pageNo = Number(button.dataset.page);
             if (button.disabled || !Number.isInteger(pageNo) || pageNo < 1 || pageNo > totalPage) return;
-            loadActivity(currentTab, currentStatus, currentSort, currentSearchWord, pageNo, currentActivityType);
+            loadActivity(currentTab, currentStatus, currentSort, currentSearchWord, pageNo, currentActivityType, currentFolderseq);
         });
     });
+    const scrapUrls = {
+        create: /*[[@{/mypage/scrap/folder/create}]]*/ '',
+        folderDelete: /*[[@{/mypage/scrap/folder/delete}]]*/ '',
+        recipeDelete: /*[[@{/mypage/scrap/recipe/delete}]]*/ ''
+    };
+    async function scrapPost(url, data, button, errorBox = null) {
+        button.disabled = true;
+        try {
+            const headers = {'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest'};
+            const token = document.querySelector('meta[name="_csrf"]');
+            const header = document.querySelector('meta[name="_csrf_header"]');
+            if (token && header) headers[header.content] = token.content;
+            const response = await fetch(url, {method:'POST', headers, body:new URLSearchParams(data)});
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || '처리에 실패했습니다.');
+            location.reload();
+        } catch (error) {
+            if (errorBox) errorBox.textContent = error.message || '처리에 실패했습니다.';
+            else alert(error.message || '처리에 실패했습니다.');
+            button.disabled = false;
+        }
+    }
+    const createFolder = root.querySelector('#scrapFolderCreate');
+    const folderDialog = root.querySelector('#scrapFolderDialog');
+    if (createFolder && folderDialog) {
+        const form = folderDialog.querySelector('form');
+        const input = folderDialog.querySelector('#scrapFolderName');
+        const errorBox = folderDialog.querySelector('#scrapFolderError');
+        const submit = form.querySelector('button[type="submit"]');
+        createFolder.addEventListener('click', () => {
+            form.reset();
+            errorBox.textContent = '';
+            folderDialog.showModal();
+            input.focus();
+        });
+        folderDialog.querySelector('[data-folder-cancel]').addEventListener('click', () => folderDialog.close());
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            const folderName = input.value.trim();
+            errorBox.textContent = '';
+            if (!folderName || folderName.length > 20 || folderName === '보따리') {
+                errorBox.textContent = '사용 가능한 폴더 이름을 입력하세요. (최대 20자)';
+                return;
+            }
+            scrapPost(scrapUrls.create, {folderName}, submit, errorBox);
+        });
+    }
+    root.querySelectorAll('[data-delete-folder]').forEach(button => {
+        button.addEventListener('click', () => {
+            if (confirm('폴더와 폴더 안의 스크랩을 삭제하시겠습니까?'))
+                scrapPost(scrapUrls.folderDelete, {folderseq:button.dataset.deleteFolder}, button);
+        });
+    });
+    root.querySelectorAll('[data-delete-scrap]').forEach(button => {
+        button.addEventListener('click', () => {
+            if (confirm('이 레시피의 스크랩을 삭제하시겠습니까?'))
+                scrapPost(scrapUrls.recipeDelete, {folderseq:currentFolderseq, recipeseq:button.dataset.deleteScrap}, button);
+        });
+    });
+
     root.querySelectorAll('.mp-empty-icon').forEach(icon => {
         if (!icon.firstElementChild) return;
         const content = getComputedStyle(icon.firstElementChild, '::before').content;
@@ -230,7 +289,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="mp-recipe-buttons">
 				<button type="button"
 				        class="mp-recipe-edit"
-				        th:onclick="|location.href='@{/km/recipe/recipeRegister(recipeseq=${recipe.RECIPESEQ})}'|"
+				        th:onclick="|location.href='@{/km/recipe/recipeEdit(recipeseq=${recipe.RECIPESEQ})}'|"
 				        th:if="${recipe.VIEW_CHECK != '검수대기'}">
 				    <i class="fa-solid fa-pen"></i>
 				    <span th:text="${recipe.VIEW_CHECK == '임시저장'}
@@ -273,13 +332,69 @@ document.addEventListener('DOMContentLoaded', function () {
         </article>
     </div>
 
-    <div class="mp-empty" th:if="${tab != 'recipe' and totalCount == 0}">
+    <div class="mp-empty" th:if="${(tab == 'comment' or tab == 'review') and totalCount == 0}">
         <div class="mp-empty-icon" aria-hidden="true">
             <i th:class="${tab == 'review' ? 'fa-regular fa-star' : (tab == 'comment' ? 'fa-regular fa-comment-dots' : 'fa-solid fa-bookmark')}"></i>
         </div>
         <h1 th:text="${tab == 'review' ? (activityType == 'received' ? '아직 받은 요리후기가 없어요!' : '아직 작성한 요리후기가 없어요!') : (tab == 'comment' ? (activityType == 'received' ? '아직 받은 댓글이 없어요!' : '아직 작성한 댓글이 없어요!') : '아직 스크랩한 레시피가 없어요!')}"></h1>
         <p th:if="${activityType != 'received' or tab == 'scrap'}">새로운 활동을 시작해 보세요.</p>
     </div>
+
+    <!-- 스크랩 폴더 목록 -->
+    <section th:if="${tab == 'scrap' and folderseq == 0}">
+        <div class="mp-scrap-heading">
+            <h2>스크랩 폴더</h2>
+            <button type="button" class="mp-create" id="scrapFolderCreate"><i class="fa-solid fa-plus"></i> 폴더 추가</button>
+        </div>
+        <dialog id="scrapFolderDialog" aria-labelledby="scrapFolderDialogTitle">
+            <form>
+                <h2 id="scrapFolderDialogTitle">폴더 추가</h2>
+                <label for="scrapFolderName">폴더 이름</label>
+                <input id="scrapFolderName" name="folderName" type="text" maxlength="20" placeholder="폴더 이름을 입력해 주세요." autocomplete="off" required>
+                <p id="scrapFolderError" role="alert"></p>
+                <div class="mp-folder-dialog-actions">
+                    <button type="button" data-folder-cancel>취소</button>
+                    <button type="submit">추가</button>
+                </div>
+            </form>
+        </dialog>
+        <div class="mp-folder-list">
+            <article class="mp-folder-row" th:each="folder : ${scrapFolders}">
+                <a class="mp-folder-open" th:href="@{/myActivity(tab='scrap',folderseq=${folder.FOLDERSEQ})}">
+                    <i class="fa-solid fa-folder"></i>
+                    <span class="mp-folder-name"><strong th:text="${folder.FOLDER_NAME}">보따리</strong><small th:text="|레시피 ${folder.RECIPE_COUNT}개|">레시피 0개</small></span>
+                    <i class="fa-solid fa-chevron-right"></i>
+                </a>
+                <button type="button" class="mp-scrap-delete" th:if="${folder.FOLDER_NAME != '보따리'}" th:attr="data-delete-folder=${folder.FOLDERSEQ}"><i class="fa-regular fa-trash-can"></i> 삭제</button>
+            </article>
+        </div>
+    </section>
+    <!-- 선택한 폴더의 스크랩 레시피 -->
+    <section th:if="${tab == 'scrap' and folderseq > 0 and scrapFolder != null}">
+        <a class="mp-scrap-back" th:href="@{/myActivity(tab='scrap')}"><i class="fa-solid fa-arrow-left"></i> 폴더 목록</a>
+        <div class="mp-scrap-heading"><h2 th:text="${scrapFolder.FOLDER_NAME}"></h2><span th:text="|전체 ${totalCount}개|"></span></div>
+        <div class="mp-recipe-list" th:if="${!#lists.isEmpty(scrapRecipes)}">
+            <article class="mp-recipe-item" th:each="recipe : ${scrapRecipes}">
+                <div class="mp-recipe-thumb">
+                    <img th:if="${recipe.R_IMGNAME != null and recipe.R_IMGNAME != ''}" th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}" th:alt="${recipe.R_SUBJECT}" onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
+                    <i class="fa-solid fa-utensils" th:attr="hidden=${recipe.R_IMGNAME != null and recipe.R_IMGNAME != ''} ? 'hidden' : null"></i>
+                </div>
+                <div class="mp-recipe-info">
+                    <h3 class="mp-recipe-title" th:text="${recipe.R_SUBJECT}"></h3>
+                    <div class="mp-recipe-stats">
+                        <span><i class="fa-regular fa-eye"></i> <span th:text="${recipe.R_VIEWS}">0</span></span>
+                        <span><i class="fa-regular fa-comment-dots"></i> <span th:text="${recipe.COMMENT_COUNT}">0</span></span>
+                        <span><i class="fa-regular fa-bookmark"></i> <span th:text="${recipe.SCRAP_COUNT}">0</span></span>
+                    </div>
+                </div>
+                <button type="button" class="mp-scrap-delete" th:attr="data-delete-scrap=${recipe.RECIPESEQ}"><i class="fa-regular fa-trash-can"></i> 삭제</button>
+            </article>
+        </div>
+        <div class="mp-empty" th:if="${#lists.isEmpty(scrapRecipes)}">
+            <div class="mp-empty-icon"><i class="fa-solid fa-utensils"></i></div>
+            <h1>아직 스크랩한 레시피가 없어요!</h1>
+        </div>
+    </section>
 
     <!-- 레시피가 없을 경우 -->
     <div class="mp-empty"

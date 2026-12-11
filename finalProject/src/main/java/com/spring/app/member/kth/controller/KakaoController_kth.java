@@ -313,6 +313,7 @@ public class KakaoController_kth {
 
 	        } catch (Exception e) {
 
+	            e.printStackTrace(); // 추가
 	            redirectAttributes.addFlashAttribute(
 	                    "message", "카카오 회원가입에 실패했습니다.");
 

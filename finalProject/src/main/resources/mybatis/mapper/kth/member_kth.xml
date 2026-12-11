@@ -206,6 +206,28 @@
 
 </select>
 
+
+<!-- 카카오 신규 회원가입 -->
+<insert id="kakaoMemberRegister"
+        parameterType="com.spring.app.member.kth.domain.MemberDTO_kth">
+
+    <selectKey keyProperty="userseq"
+               resultType="long"
+               order="BEFORE">
+        SELECT seq_userseq.nextval FROM dual
+    </selectKey>
+
+    INSERT INTO tbl_user
+    (userseq, social_userid, userid, passwd,
+     name, nickname, email, mobile, email_checked)
+    VALUES
+    (#{userseq}, #{social_userid},
+     NVL(#{userid, jdbcType=VARCHAR}, 'kakao_' || #{social_userid}),
+     #{passwd}, #{name}, #{nickname},
+     #{email}, #{mobile}, 1)
+
+</insert>
+
 <!-- 기존 계정 카카오 연동 -->
 <update id="linkKakaoAccount" parameterType="Map">
     UPDATE tbl_user

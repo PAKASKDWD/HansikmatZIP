@@ -60,6 +60,34 @@ public interface MypageDAO_kth {
 
 	// 작성한 후기 및 받은 후기 건수
 	Map<String, Object> getMyReviewCounts(long userseq);
+	
+	
+	// 기본 스크랩 폴더 생성
+	int createDefaultScrapFolder(long userseq);
+
+	// 스크랩 폴더 목록 조회
+	List<Map<String, Object>> getScrapFolders(long userseq);
+
+	// 스크랩 폴더 추가
+	int createScrapFolder(Map<String, Object> paraMap);
+
+	// 스크랩 폴더 삭제
+	int deleteScrapFolder(Map<String, Object> paraMap);
+
+	// 선택한 폴더 정보 조회
+	Map<String, Object> getScrapFolder(Map<String, Object> paraMap);
+
+	// 폴더 내 레시피 전체 개수
+	int getScrapRecipeTotalCount(Map<String, Object> paraMap);
+
+	// 폴더 내 레시피 목록 조회
+	List<Map<String, Object>> getScrapRecipes(Map<String, Object> paraMap);
+
+	// 레시피 스크랩 추가
+	int addScrapRecipe(Map<String, Object> paraMap);
+
+	// 레시피 스크랩 삭제
+	int deleteScrapRecipe(Map<String, Object> paraMap);
 
 
 }
