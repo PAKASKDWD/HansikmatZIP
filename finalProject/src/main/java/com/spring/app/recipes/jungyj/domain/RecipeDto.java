@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 package com.spring.app.recipes.jungyj.domain;
 
 import lombok.Getter;
@@ -70,6 +71,8 @@ public class RecipeDto {
 	private String embedding;
 }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 package com.spring.app.recipes.jungyj.domain;
 
 import lombok.Getter;
@@ -140,4 +143,7 @@ public class RecipeDto {
 	private String embedding_text;
 	private String embedding;
 }
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e

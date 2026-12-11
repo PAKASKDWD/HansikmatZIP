@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 package com.spring.app.admin.qna.jungyj.service;
 
 
@@ -130,6 +131,8 @@ public class QnaService_imple implements QnaService {
 
 }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 package com.spring.app.admin.qna.jungyj.service;
 
 
@@ -260,4 +263,7 @@ public class QnaService_imple implements QnaService {
 
 
 }
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e

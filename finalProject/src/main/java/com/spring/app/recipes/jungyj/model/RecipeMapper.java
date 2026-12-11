@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 package com.spring.app.recipes.jungyj.model;
 
 import java.util.List;
@@ -20,6 +21,8 @@ public interface RecipeMapper {
 		       @Param("embedding") String embedding, @Param("limit") int limit);
 }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 package com.spring.app.recipes.jungyj.model;
 
 import java.util.List;
@@ -40,4 +43,7 @@ public interface RecipeMapper {
 	public List<Map<String, Object>> findBySimilarRecipes( 
 		       @Param("embedding") String embedding, @Param("limit") int limit);
 }
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e

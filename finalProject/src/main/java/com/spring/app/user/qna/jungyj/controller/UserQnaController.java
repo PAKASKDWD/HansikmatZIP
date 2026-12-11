@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 package com.spring.app.user.qna.jungyj.controller;
 
 import java.util.List;
@@ -133,6 +134,8 @@ public class UserQnaController {
 	}
 }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 package com.spring.app.user.qna.jungyj.controller;
 
 import java.util.List;
@@ -266,4 +269,7 @@ public class UserQnaController {
 		//  src/main/resources/templates/admin/jungyj/qna/userqnalist.html 페이지를 만들어야 한다.
 	}
 }
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e

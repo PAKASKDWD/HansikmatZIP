@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 package com.spring.app.recipes.jungyj.domain;
 
 import java.util.List;
@@ -30,6 +31,8 @@ public class RecipeEmbedDto {
 	
 }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 package com.spring.app.recipes.jungyj.domain;
 
 import java.util.List;
@@ -60,4 +63,7 @@ public class RecipeEmbedDto {
     private List<String> tags;
 	
 }
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e

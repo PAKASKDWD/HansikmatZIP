@@ -7,6 +7,7 @@ services:
       - "8000"
     environment:
       GEMINI_API_KEY: "${GEMINI_API_KEY:?시스템 환경변수 GEMINI_API_KEY를 설정하세요.}"
+<<<<<<< HEAD
       ORACLE_DB_PASSWORD: "${ORACLE_DB_PASSWORD:?시스템 환경변수 ORACLE_DB_PASSWORD를 설정하세요.}"
       POSTGRES_DB_PASSWORD: "${POSTGRES_DB_PASSWORD:?시스템 환경변수 POSTGRES_DB_PASSWORD를 설정하세요.}"
       JWT_SECRET: "${JWT_SECRET:?시스템 환경변수 JWT_SECRET을 설정하세요.}"
@@ -15,6 +16,8 @@ services:
       KAKAO_CLIENT_SECRET: "${KAKAO_CLIENT_SECRET:?시스템 환경변수 KAKAO_CLIENT_SECRET을 설정하세요.}"
       KAKAO_REDIRECT_URI: "${KAKAO_REDIRECT_URI:?시스템 환경변수 KAKAO_REDIRECT_URI를 설정하세요.}"
   
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
     volumes:
       - ./file_cookorderimage:/app/file_cookorderimage
       - ./file_eventimageimage:/app/file_eventimageimage

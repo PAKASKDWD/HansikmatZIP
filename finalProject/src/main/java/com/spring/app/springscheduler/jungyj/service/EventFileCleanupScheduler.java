@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 package com.spring.app.springscheduler.jungyj.service;
 
 import java.util.HashSet;
@@ -50,6 +51,8 @@ public class EventFileCleanupScheduler {
     
 }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 package com.spring.app.springscheduler.jungyj.service;
 
 import java.util.HashSet;
@@ -100,4 +103,7 @@ public class EventFileCleanupScheduler {
 
     
 }
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e

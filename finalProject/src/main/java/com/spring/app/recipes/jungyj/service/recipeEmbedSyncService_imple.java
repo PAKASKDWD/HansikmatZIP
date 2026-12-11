@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 package com.spring.app.recipes.jungyj.service;
 
 import java.util.List;
@@ -55,6 +56,8 @@ public class recipeEmbedSyncService_imple implements recipeEmbedSyncService {
 	
 }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 package com.spring.app.recipes.jungyj.service;
 
 import java.util.List;
@@ -110,4 +113,7 @@ public class recipeEmbedSyncService_imple implements recipeEmbedSyncService {
 
 	
 }
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e

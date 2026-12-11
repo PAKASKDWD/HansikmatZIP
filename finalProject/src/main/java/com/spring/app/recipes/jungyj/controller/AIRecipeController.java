@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 package com.spring.app.recipes.jungyj.controller;
 
 import java.time.Duration;
@@ -180,6 +181,8 @@ public class AIRecipeController {
 
 }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 package com.spring.app.recipes.jungyj.controller;
 
 import java.time.Duration;
@@ -325,4 +328,7 @@ public class AIRecipeController {
     }
 
 }
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e

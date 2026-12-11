@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 ﻿@charset "UTF-8";
 
 /* =========================================================
@@ -325,6 +326,8 @@
   .skeleton::after { animation: none; }
 }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 ﻿@charset "UTF-8";
 
 /* =========================================================
@@ -650,4 +653,7 @@
   .recipe-card:hover { transform: none; }
   .skeleton::after { animation: none; }
 }
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e

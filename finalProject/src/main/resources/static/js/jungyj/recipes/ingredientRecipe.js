@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 // ▣ CSRF AJAX 사용시 설정 및 실행하기 
 // templates/layout/layout_main.html 파일의 meta 태그 안에있는 content를 가져와서 AJAX  beforeSend(데이터를 전송하기전) 에 HTTP Header 를 SET 해야 한다.
 const token = $("meta[name='_csrf']").attr("content");
@@ -621,6 +622,8 @@ function guessEmoji(name) {
        });
    }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 // ▣ CSRF AJAX 사용시 설정 및 실행하기 
 // templates/layout/layout_main.html 파일의 meta 태그 안에있는 content를 가져와서 AJAX  beforeSend(데이터를 전송하기전) 에 HTTP Header 를 SET 해야 한다.
 const token = $("meta[name='_csrf']").attr("content");
@@ -1149,5 +1152,8 @@ function guessEmoji(name) {
        hideBrokenImages($results);
        
    }// end of function renderRecipes(recipes) {}---------------------------------------
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
      

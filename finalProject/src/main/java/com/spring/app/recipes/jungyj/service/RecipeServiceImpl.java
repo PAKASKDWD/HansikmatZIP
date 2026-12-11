@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 package com.spring.app.recipes.jungyj.service;
 
 import java.util.ArrayList;
@@ -426,6 +427,8 @@ public class RecipeServiceImpl implements RecipeService {
 	
 }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 package com.spring.app.recipes.jungyj.service;
 
 import java.util.ArrayList;
@@ -852,4 +855,7 @@ public class RecipeServiceImpl implements RecipeService {
     }
 	
 }
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e

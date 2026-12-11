@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 package com.spring.app.recipes.jungyj.model;
 
 import java.util.List;
@@ -18,6 +19,8 @@ public interface RecipeEmbedMapper {
 
 }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 package com.spring.app.recipes.jungyj.model;
 
 import java.util.List;
@@ -36,4 +39,7 @@ public interface RecipeEmbedMapper {
 	List<String> selectTagsByRecipeSeq(Long recipeSeq);
 
 }
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e

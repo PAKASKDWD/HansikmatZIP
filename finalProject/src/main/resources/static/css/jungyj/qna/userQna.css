@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 @charset "UTF-8";
 
 .qna-wrapper {
@@ -129,6 +130,8 @@
     opacity: 0.5;
     cursor: not-allowed;
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 @charset "UTF-8";
 
 .qna-wrapper {
@@ -258,5 +261,8 @@
 .upload-box.is-full {
     opacity: 0.5;
     cursor: not-allowed;
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 }

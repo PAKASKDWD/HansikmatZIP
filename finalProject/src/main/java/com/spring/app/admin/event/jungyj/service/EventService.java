@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 package com.spring.app.admin.event.jungyj.service;
 
 import java.util.List;
@@ -46,6 +47,8 @@ public interface EventService {
 
 }
 =======
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
 package com.spring.app.admin.event.jungyj.service;
 
 import java.util.List;
@@ -92,4 +95,7 @@ public interface EventService {
 
 
 }
+<<<<<<< HEAD
 >>>>>>> fc0a8a4 (finalproject First commit)
+=======
+>>>>>>> f7dbf0d98a007588ea5b379aff00b32e709e689e
