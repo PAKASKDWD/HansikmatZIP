@@ -94,7 +94,3 @@ hs_err_pid*
 replay_pid*
 
 # End of https://www.toptal.com/developers/gitignore/api/java,eclipse
-/finalProject/src/main/resources/application.yml
-/finalProject/src/main/java/com/spring/app/config/Datasource_FINAL_ORAUSER.java
-/finalProject/src/main/java/com/spring/app/config/Datasource_postgresql_Configuration.java
-/finalProject/src/main/resources/mybatis/mybatis-config.xml
