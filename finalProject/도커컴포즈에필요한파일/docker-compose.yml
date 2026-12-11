@@ -14,7 +14,15 @@ services:
       KAKAO_CLIENT_ID: "${KAKAO_CLIENT_ID:?시스템 환경변수 KAKAO_CLIENT_ID를 설정하세요.}"
       KAKAO_CLIENT_SECRET: "${KAKAO_CLIENT_SECRET:?시스템 환경변수 KAKAO_CLIENT_SECRET을 설정하세요.}"
       KAKAO_REDIRECT_URI: "${KAKAO_REDIRECT_URI:?시스템 환경변수 KAKAO_REDIRECT_URI를 설정하세요.}"
-
+    volumes:
+      - ./file_cookorderimage:/app/file_cookorderimage
+      - ./file_eventimageimage:/app/file_eventimageimage
+      - ./file_profileimage:/app/file_profileimage
+      - ./file_qnaimage:/app/file_qnaimage
+      - ./file_rcpfinishedimage:/app/file_rcpfinishedimage
+      - ./file_recipeimage:/app/file_recipeimage
+      - ./file_reviewimage:/app/file_reviewimage
+	  
   nginx:
     image: nginx:latest
     container_name: nginx
