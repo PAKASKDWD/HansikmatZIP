@@ -1,8 +1,8 @@
 
 services:
-  spring-finalprojectsample:
+  hansikmatzip:
     image: kickspace/hansikmatzip:latest
-    container_name: kickspace/hansikmatzip
+    container_name: hansikmatzip
     expose:
       - "8000"
     environment:
@@ -23,5 +23,5 @@ services:
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf
     depends_on:
-      - spring-finalprojectsample
+      - hansikmatzip
     restart: unless-stopped
