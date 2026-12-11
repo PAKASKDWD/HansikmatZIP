@@ -24,122 +24,232 @@
 	*/-->
 	<script th:inline="javascript">
 	 /*<![CDATA[*/ 
+	 	// 페이징 설정 및 현재 페이지 상태 관리
+		const ITEMS_PER_PAGE = 10; // 한 페이지당 출력할 알림 개수
+		const PAGE_BLOCK_SIZE = 10; // 한 번에 보여줄 페이지 번호 개수 (10페이지 단위)
+		let currentUnreadPage = 1;
+		let currentReadPage = 1;
+
 	 	$(document).ready(function() {
-	    updateNoticeCount();
+		    updateNoticeCount();
+		
+		    // 1. '확인' 버튼 클릭 이벤트 (신규 -> 읽음)
+		    $(document).on("click", "#unread-pane .btnConfirm", function() {
+		        const $btn = $(this);
+		        const $item = $btn.closest(".accordion-item");
+		        const noticeseq = $item.data("noticeseq");
+		        
+		        if (!noticeseq) {
+		            moveItemToRead($item, $btn);
+		            return;
+		        }
 	
-	    // 1. '확인' 버튼 클릭 이벤트 (신규 -> 읽음)
-	    $(document).on("click", "#unread-pane .btnConfirm", function() {
-	        const $btn = $(this);
-	        const $item = $btn.closest(".accordion-item");
-	        const noticeseq = $item.data("noticeseq");
-	        
-	        if (!noticeseq) {
-	            moveItemToRead($item, $btn);
-	            return;
-	        }
-
-	        const token = $("meta[name='_csrf']").attr("content");
-	        const header = $("meta[name='_csrf_header']").attr("content");
-
-	        $.ajax({
-	            url: /*[[@{/notice/read}]]*/ '/notice/read',
-	            type: "POST",
-	            data: { noticeseq: noticeseq },
-	            beforeSend: function(xhr) {
-	                if (token && header) {
-	                    xhr.setRequestHeader(header, token);
-	                }
-	            },
-	            success: function(res) {
-	                if (res.success) {
-	                    moveItemToRead($item, $btn);
-	                } else {
-	                    alert("읽음 처리에 실패했습니다.");
-	                }
-	            },
-	            error: function(xhr) {
-	                console.error(xhr);
-	                alert("알림 확인 처리 중 오류가 발생했습니다.");
-	            }
-	        });
-	    });
-
-	    // 2. '삭제' 버튼 클릭 이벤트 (읽음 탭에서 완전 삭제)
-	    $(document).on("click", "#read-pane .btnDelete", function() {
-	        if (!confirm("해당 알림을 삭제하시겠습니까?")) {
-	            return;
-	        }
-
-	        const $btn = $(this);
-	        const $item = $btn.closest(".accordion-item");
-	        const noticeseq = $item.data("noticeseq");
-
-	        // 더미 데이터일 경우 화면에서만 제거
-	        if (!noticeseq) {
-	            $item.remove();
-	            updateNoticeCount();
-	            return;
-	        }
-
-	        const token = $("meta[name='_csrf']").attr("content");
-	        const header = $("meta[name='_csrf_header']").attr("content");
-
-	        $.ajax({
-	            url: /*[[@{/notice/delete}]]*/ '/notice/delete',
-	            type: "POST",
-	            data: { noticeseq: noticeseq },
-	            beforeSend: function(xhr) {
-	                if (token && header) {
-	                    xhr.setRequestHeader(header, token);
-	                }
-	            },
-	            success: function(res) {
-	                if (res.success) {
-	                    $item.remove();
-	                    updateNoticeCount();
-	                } else {
-	                    alert("알림 삭제에 실패했습니다.");
-	                }
-	            },
-	            error: function(xhr) {
-	                console.error(xhr);
-	                alert("알림 삭제 중 오류가 발생했습니다.");
-	            }
-	        });
-	    });
-
-	    // 3. '자세히' 버튼 클릭 이벤트
-	    $(document).on("click", ".goDetail", function() {
-	        const url = $(this).data("url");
-	        if (url && url !== "#") {
-	            location.href = url;
-	        }
-	    });
-	});
+		        const token = $("meta[name='_csrf']").attr("content");
+		        const header = $("meta[name='_csrf_header']").attr("content");
 	
-	// UI 이동 공통 함수 (신규 -> 읽음 이동 시 '확인' 버튼을 '삭제' 버튼으로 교체)
- 	function moveItemToRead($item, $btn) {
- 	    const $btnWrap = $btn.closest(".btnWrap");
- 	    
- 	    $item.find(".accordion-button").addClass("collapsed").attr("aria-expanded", "false");
- 	    $item.find(".accordion-collapse").removeClass("show");
- 	    
- 	    $btn.remove();
- 	    $btnWrap.append('<button type="button" class="btnDelete btn btn-sm btn-outline-danger rounded-pill">삭제</button>');
- 	    
- 	    $item.prependTo("#read-pane .accordion");
- 	    updateNoticeCount();
-
- 	    if (typeof checkUnreadNotice === "function") {
- 	        checkUnreadNotice();
- 	    }
- 	}
-
-	// 신규 및 읽음 탭의 알림 개수 갱신 함수
-	function updateNoticeCount() {
-	    $("#unreadCount").text($("#unread-pane .accordion-item").length);
-	    $("#readCount").text($("#read-pane .accordion-item").length);
-	}
+		        $.ajax({
+		            url: /*[[@{/notice/read}]]*/ '/notice/read',
+		            type: "POST",
+		            data: { noticeseq: noticeseq },
+		            beforeSend: function(xhr) {
+		                if (token && header) {
+		                    xhr.setRequestHeader(header, token);
+		                }
+		            },
+		            success: function(res) {
+		                if (res.success) {
+		                    moveItemToRead($item, $btn);
+		                } else {
+		                    alert("읽음 처리에 실패했습니다.");
+		                }
+		            },
+		            error: function(xhr) {
+		                console.error(xhr);
+		                alert("알림 확인 처리 중 오류가 발생했습니다.");
+		            }
+		        });
+		    });
+	
+		    // 2. '삭제' 버튼 클릭 이벤트 (읽음 탭에서 완전 삭제)
+		    $(document).on("click", "#read-pane .btnDelete", function() {
+		        if (!confirm("해당 알림을 삭제하시겠습니까?")) {
+		            return;
+		        }
+	
+		        const $btn = $(this);
+		        const $item = $btn.closest(".accordion-item");
+		        const noticeseq = $item.data("noticeseq");
+	
+		        if (!noticeseq) {
+		            $item.remove();
+		            updateNoticeCount();
+		            return;
+		        }
+	
+		        const token = $("meta[name='_csrf']").attr("content");
+		        const header = $("meta[name='_csrf_header']").attr("content");
+	
+		        $.ajax({
+		            url: /*[[@{/notice/delete}]]*/ '/notice/delete',
+		            type: "POST",
+		            data: { noticeseq: noticeseq },
+		            beforeSend: function(xhr) {
+		                if (token && header) {
+		                    xhr.setRequestHeader(header, token);
+		                }
+		            },
+		            success: function(res) {
+		                if (res.success) {
+		                    $item.remove();
+		                    updateNoticeCount();
+		                } else {
+		                    alert("알림 삭제에 실패했습니다.");
+		                }
+		            },
+		            error: function(xhr) {
+		                console.error(xhr);
+		                alert("알림 삭제 중 오류가 발생했습니다.");
+		            }
+		        });
+		    });
+	
+		    // 3. '자세히' 버튼 클릭 이벤트
+		    $(document).on("click", ".goDetail", function() {
+		        const url = $(this).data("url");
+		        if (url && url !== "#") {
+		            location.href = url;
+		        }
+		    });
+	
+		    // 4. 페이저 번호 클릭 이벤트
+		    $(document).on("click", ".pagination .page-link", function(e) {
+		        e.preventDefault();
+		        const $li = $(this).closest(".page-item");
+		        if ($li.hasClass("disabled") || $li.hasClass("active")) {
+		            return;
+		        }
+	
+		        const targetPage = Number($(this).data("page"));
+		        const paneType = $(this).closest("ul").attr("id"); // 'unread-pagination' or 'read-pagination'
+	
+		        if (paneType === "unread-pagination") {
+		            currentUnreadPage = targetPage;
+		        } else if (paneType === "read-pagination") {
+		            currentReadPage = targetPage;
+		        }
+	
+		        updateNoticeCount();
+		    });
+		});
+		
+		// UI 이동 공통 함수 (신규 -> 읽음 이동 시 '확인' 버튼을 '삭제' 버튼으로 교체)
+	 	function moveItemToRead($item, $btn) {
+	 	    const $btnWrap = $btn.closest(".btnWrap");
+	 	    
+	 	    $item.find(".accordion-button").addClass("collapsed").attr("aria-expanded", "false");
+	 	    $item.find(".accordion-collapse").removeClass("show");
+	 	    
+	 	    $btn.remove();
+	 	    $btnWrap.append('<button type="button" class="btnDelete btn btn-sm btn-outline-danger rounded-pill">삭제</button>');
+	 	    
+	 	    $item.prependTo("#read-pane .accordion");
+	 	    currentReadPage = 1; // 새 읽음 알림이 맨 위로 오므로 1페이지로 초기화
+	 	    updateNoticeCount();
+	
+	 	    if (typeof checkUnreadNotice === "function") {
+	 	        checkUnreadNotice();
+	 	    }
+	 	}
+	
+		// 신규 및 읽음 탭의 알림 개수 갱신, 빈 목록 처리 및 페이징 렌더링 함수
+		function updateNoticeCount() {
+		    const $unreadItems = $("#unread-pane .accordion-item");
+		    const $readItems = $("#read-pane .accordion-item");
+	
+		    const unreadLen = $unreadItems.length;
+		    const readLen = $readItems.length;
+		    
+		    $("#unreadCount").text(unreadLen);
+		    $("#readCount").text(readLen);
+	
+		    // 1. 신규 알림 탭 빈 목록 처리
+		    const $unreadPane = $("#unread-pane");
+		    if (unreadLen === 0) {
+		        if ($unreadPane.find(".empty-msg").length === 0) {
+		            $unreadPane.find(".accordion").after('<div class="empty-msg text-center py-5 text-muted">새로운 알림이 없습니다.</div>');
+		        }
+		    } else {
+		        $unreadPane.find(".empty-msg").remove();
+		    }
+	
+		    // 2. 읽음 알림 탭 빈 목록 처리
+		    const $readPane = $("#read-pane");
+		    if (readLen === 0) {
+		        if ($readPane.find(".empty-msg").length === 0) {
+		            $readPane.find(".accordion").after('<div class="empty-msg text-center py-5 text-muted">읽은 알림이 없습니다.</div>');
+		        }
+		    } else {
+		        $readPane.find(".empty-msg").remove();
+		    }
+	
+		    // 3. 페이징 처리 적용
+		    currentUnreadPage = renderPagination($unreadItems, $("#unread-pagination"), currentUnreadPage);
+		    currentReadPage = renderPagination($readItems, $("#read-pagination"), currentReadPage);
+		}
+	
+		// 공통 페이징 렌더링 함수 (10개 초과 시 페이저 생성, 10페이지 단위 블록)
+		function renderPagination($items, $paginationUl, currentPage) {
+		    const totalItems = $items.length;
+		    const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
+	
+		    // 삭제/이동으로 인해 현재 페이지가 전체 페이지 수보다 커진 경우 보정
+		    if (currentPage > totalPages) {
+		        currentPage = totalPages > 0 ? totalPages : 1;
+		    }
+	
+		    // 현재 페이지에 해당하는 10개 아이템만 표시하고 나머지는 숨김
+		    const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+		    const endIdx = startIdx + ITEMS_PER_PAGE;
+		    $items.hide().slice(startIdx, endIdx).show();
+	
+		    $paginationUl.empty();
+	
+		    // 리스트가 10개 이하(1페이지 이하)면 페이저를 생성하지 않음
+		    if (totalItems <= ITEMS_PER_PAGE) {
+		        return currentPage;
+		    }
+	
+		    // 10페이지 단위 블록 계산 (예: 1~10, 11~20)
+		    const startPage = Math.floor((currentPage - 1) / PAGE_BLOCK_SIZE) * PAGE_BLOCK_SIZE + 1;
+		    const endPage = Math.min(startPage + PAGE_BLOCK_SIZE - 1, totalPages);
+	
+		    // [이전 블록(<<)] 및 [이전 페이지(<)] 버튼
+		    const prevBlockPage = startPage - 1;
+		    $paginationUl.append(`
+		        <li class="page-item ${startPage === 1 ? 'disabled' : ''}">
+		            <a class="page-link" href="#" data-page="${prevBlockPage}" aria-label="이전 10페이지">&laquo;</a>
+		        </li>
+		    `);
+	
+		    // 페이지 번호 (1 ~ 10)
+		    for (let i = startPage; i <= endPage; i++) {
+		        $paginationUl.append(`
+		            <li class="page-item ${i === currentPage ? 'active' : ''}">
+		                <a class="page-link" href="#" data-page="${i}">${i}</a>
+		            </li>
+		        `);
+		    }
+	
+		    // [다음 블록(>>)] 버튼
+		    const nextBlockPage = endPage + 1;
+		    $paginationUl.append(`
+		        <li class="page-item ${endPage >= totalPages ? 'disabled' : ''}">
+		            <a class="page-link" href="#" data-page="${nextBlockPage}" aria-label="다음 10페이지">&raquo;</a>
+		        </li>
+		    `);
+	
+		    return currentPage;
+		}
 	 /*]]>*/	
 	</script>
 </head>
@@ -163,6 +273,7 @@
 	
 	<!-- 탭 콘텐츠 영역 -->
 	<div class="tab-content p-3" id="noticeContent">
+		<!-- /* 신규 알림 패널 */ -->
 	  <div class="tab-pane fade show active" id="unread-pane" role="tabpanel" aria-labelledby="unread-tab" tabindex="0">
 	    <!-- /* 알람 리스트 */ -->
 	    <div class="accordion">	
@@ -195,7 +306,20 @@
 			
 		</div>
 	    <!-- /* 알람 리스트 끝 */ -->
+	    
+	    <!-- 신규 알림 없음 안내 문구 -->
+	    <div th:if="${#lists.isEmpty(unreadList)}" class="empty-msg text-center py-5 text-muted">
+	        새로운 알림이 없습니다.
+	    </div>
+	    
+	    <!-- 신규 알림 페이저 영역 추가 -->
+	    <nav aria-label="신규 알림 페이지네이션" class="pager-default mt-4">
+	        <ul class="pagination justify-content-center mb-0" id="unread-pagination"></ul>
+	    </nav>
 	  </div>
+	  <!-- /* 신규 알림 패널 끝 */ -->
+	  
+	  <!-- /* 읽은 알림 패널 */ -->
 	  <div class="tab-pane fade" id="read-pane" role="tabpanel" aria-labelledby="read-tab" tabindex="0">
 	    <div class="accordion">
 	    	
@@ -223,8 +347,20 @@
 		        </div>
 		      </div>
 		    </div>
+	    </div>    
+	    
+	    <!-- 읽음 알림 없음 안내 문구 -->
+	    <div th:if="${#lists.isEmpty(readList)}" class="empty-msg text-center py-5 text-muted">
+	        읽은 알림이 없습니다.
 	    </div>
+	    
+	    <!-- 읽음 알림 페이저 영역 추가 -->
+	    <nav aria-label="읽음 알림 페이지네이션" class="pager-default mt-4">
+	        <ul class="pagination justify-content-center mb-0" id="read-pagination"></ul>
+	    </nav>
 	  </div>
+	  <!-- /* 읽은 알림 패널 끝 */ -->
+	  
 	</div>
   </div>   
 </body>
