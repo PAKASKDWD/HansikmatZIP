@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.spring.app.chef.yukmg.domain.ChefDTO;
 import com.spring.app.chef.yukmg.model.ChefDAO;
 import com.spring.app.common.AES256;
+import com.spring.app.notice.yukmg.service.NoticeService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,9 +18,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ChefService_imple implements ChefService {
 
-	private final ChefDAO chefDAO;
-	
+	private final ChefDAO chefDAO;	
 	private final AES256 aes256;	
+	private final NoticeService noticeService;	// 알람 확인용
 
 	// 총 셰프 수 조회 (페이징 계산용)
 	@Override
@@ -55,6 +56,10 @@ public class ChefService_imple implements ChefService {
 	        return false; // 언팔로우됨
 	    } else {
 	    	chefDAO.insertFollow(paraMap);
+	    	
+	    	// ◀ 3. 팔로우 등록 직후 알림 생성 호출 (Long -> int 변환)
+	    	noticeService.createFollowNotice(followingUserseq.intValue(), followerUserseq.intValue());
+	    	
 	        return true;  // 팔로우됨
 	    }
 	}
