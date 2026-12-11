@@ -32,9 +32,172 @@
     border-radius: 35px;
 }
 
+/* 오늘의 레시피 */
+.today-recipe {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    padding: 25px 40px;
+}
+.today-recipe-photo {
+    flex: 0 0 34%;
+    height: 210px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: white;
+    color: #1E3A8A;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 13px;
+}
+.today-recipe-photo > i { font-size: 40px; }
+.today-recipe-photo img { width: 100%; height: 100%; object-fit: cover; }
+.today-recipe-info { flex: 1; min-width: 0; }
+.today-recipe-rank { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #1E3A8A; }
+.today-recipe-rank i { color: #EAB308; font-size: 23px; }
+.today-recipe-title { font-size: 27px; font-weight: 700; color: #111; margin: 12px 0 16px; overflow-wrap: anywhere; }
+.today-recipe-meta { display: flex; flex-wrap: wrap; gap: 12px 24px; color: #555; font-size: 14px; }
+.today-recipe-meta i { color: #1E3A8A; margin-right: 5px; }
+.today-recipe-btn { display: inline-flex; align-items: center; gap: 14px; padding: 11px 20px; margin-top: 23px; border: 0; border-radius: 10px; background: #1E3A8A; color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; }
+.today-recipe-btn:disabled { cursor: not-allowed; }
+@media (max-width: 640px) {
+    .today-recipe { flex-direction: column; align-items: stretch; padding: 22px; gap: 20px; }
+    .today-recipe-photo { flex: none; width: 100%; }
+    .today-recipe-title { font-size: 22px; }
+}
+
+/* 최신 / 베스트 / 최근 본 레시피 */
+.main-container .recipe-slider { box-sizing: border-box; }
+.main-carousel { display: flex; align-items: center; gap: 15px; padding: 24px 25px; }
+.main-track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 54px) / 4); gap: 18px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; }
+.main-track::-webkit-scrollbar { display: none; }
+.main-recipe-item { min-width: 0; scroll-snap-align: start; }
+.main-recipe-photo { height: 165px; border-radius: 16px; background:white; color: #1E3A8A; display: grid; place-items: center; overflow: hidden; }
+.main-recipe-photo i { font-size: 32px; }
+.main-recipe-photo img, .main-chef-photo img { width: 100%; height: 100%; object-fit: cover; }
+.main-recipe-item h3, .main-chef-item h3 { font-size: 15px; font-weight: 700; margin: 10px 0 4px; color: #111; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.main-recipe-item p, .main-chef-item p { font-size: 13px; color: #666; margin: 0; }
+.main-recipe-item p i, .main-chef-item p i { color: #1E3A8A; }
+.main-arrow { flex: 0 0 34px; width: 34px; height: 34px; border: 1px solid #dce3ef; border-radius: 50%; background: #fff; color: #1E3A8A; cursor: pointer; }
+.main-arrow:disabled { opacity: .3; cursor: default; }
+
+/* 이벤트 */
+.main-event {
+    position: relative;
+    padding: 20px;
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* 이벤트 캐러셀 영역 */
+.main-event .main-track {
+    display: flex;
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    gap: 0;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.main-event .main-track::-webkit-scrollbar {
+    display: none;
+}
+
+/* 이벤트 배너 */
+.main-event-banner {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: transparent;
+    overflow: hidden;
+    scroll-snap-align: start;
+}
+
+/* 이벤트 이미지 링크 */
+.main-event-banner a {
+    display: block;
+    width: 100%;
+    max-width: 600px;
+    aspect-ratio: 1200 / 630;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+/* 이벤트 이미지 */
+.main-event-banner img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+}
+
+/* 이벤트 캐러셀 버튼 */
+.main-event .main-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+}
+
+.main-event .main-prev {
+    left: 28px;
+}
+
+.main-event .main-next {
+    right: 28px;
+}
+/* 이달의 셰프 */
+.main-chefs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 20px; align-items: center; padding: 25px 40px; }
+.main-chef-item { min-width: 0; text-align: center; }
+.main-chef-photo { width: 105px; height: 105px; margin: 0 auto; border: 2px solid #1E3A8A; border-radius: 50%; display: grid; place-items: center; color: #1E3A8A; background: #edf2fc; overflow: hidden; }
+.main-chef-photo i { font-size: 38px; }
+@media (max-width: 760px) {
+    .main-track { grid-auto-columns: calc((100% - 18px) / 2); }
+    .main-chefs { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 24px; }
+    .main-carousel { padding: 20px 12px; gap: 8px; }
+    .main-recipe-photo { height: 140px; }
+}
+@media (max-width: 400px) {
+    .main-track { grid-auto-columns: 100%; }
+}
 
 
 
+/* 데이터가 없을 경우 공통 스타일 */
+.main-empty {
+    grid-column: 1 / -1; 
+    flex:1;
+    width: 100%;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #999;
+    text-align: center;
+}
 
+.main-empty i {
+    font-size: 36px;
+    color: #bbb;
+}
+
+.main-empty p {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+}
 
 

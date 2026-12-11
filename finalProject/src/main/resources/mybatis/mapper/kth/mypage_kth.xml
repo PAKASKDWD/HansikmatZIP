@@ -1,0 +1,374 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="mypage_kth">
+
+
+<!-- 회원의 기존 프로필 사진 정보 조회 -->
+
+
+<select id="getProfile"
+parameterType="long"
+resultType="com.spring.app.member.kth.domain.MemberDTO_kth">
+
+
+SELECT userseq
+     , profile_orgfilename
+     , profile_sysfilename
+FROM tbl_user
+WHERE userseq = #{userseq}
+FOR UPDATE
+
+
+</select>
+
+
+<!-- 프로필 사진 등록 및 변경 -->
+<update id="updateProfile" parameterType="Map">
+
+    UPDATE tbl_user
+    SET profile_orgfilename = #{profile_orgfilename}
+      , profile_sysfilename = #{profile_sysfilename}
+    WHERE userseq = #{userseq}
+
+</update>
+
+<!-- 기본 프로필로 변경 -->
+<update id="deleteProfile" parameterType="long">
+
+    UPDATE tbl_user
+    SET profile_orgfilename = NULL
+      , profile_sysfilename = NULL
+    WHERE userseq = #{userseq}
+
+</update>
+
+<!-- 화면 출력용 프로필 사진 조회 -->
+<select id="getProfileFilename"
+        parameterType="long"
+        resultType="String">
+
+    SELECT profile_sysfilename
+    FROM tbl_user
+    WHERE userseq = #{userseq}
+
+</select>
+
+
+<!-- 소개글 조회 -->
+<select id="getSummary" parameterType="long" resultType="String">
+SELECT summary FROM tbl_user WHERE userseq = #{userseq}
+</select>
+
+
+<update id="updateSummary" parameterType="Map">
+    UPDATE tbl_user
+    SET summary = #{summary,jdbcType=NVARCHAR}
+    WHERE userseq = #{userseq}
+</update>
+
+ <!-- 레시피 개수 조회 -->
+<select id="getRecipeCount" parameterType="long" resultType="int">
+    SELECT COUNT(*) FROM tbl_recipe
+    WHERE fk_userseq = #{userseq}
+    AND view_check IN ('공개')
+</select>
+
+<!-- 팔로워 수 조회 -->
+<select id="getFollowerCount" parameterType="long" resultType="int">
+    SELECT COUNT(*)
+    FROM tbl_follow
+    WHERE following_userseq = #{userseq}
+</select>
+
+<!-- 팔로잉 수 조회 -->
+<select id="getFollowingCount" parameterType="long" resultType="int">
+    SELECT COUNT(*)
+    FROM tbl_follow
+    WHERE follower_userseq = #{userseq}
+</select>
+
+
+<!-- 내 레시피 공통 조회 조건 -->
+<sql id="myRecipeCondition">
+
+
+WHERE r.fk_userseq = #{userseq}
+AND r.view_check = #{view_check}
+
+<if test="searchWord != null and searchWord != ''">
+
+    AND (
+        LOWER(r.r_subject)
+            LIKE '%' || LOWER(#{searchWord}) || '%'
+
+        OR EXISTS (
+            SELECT 1
+            FROM tbl_recipe_tag t
+            WHERE t.fk_recipeseq = r.recipeseq
+            AND LOWER(t.tag_name)
+                LIKE '%' || LOWER(#{searchWord}) || '%'
+        )
+
+        OR EXISTS (
+            SELECT 1
+            FROM tbl_ingredient_bundle b
+            JOIN tbl_ingredient i
+              ON b.ingredient_bundleseq =
+                 i.fk_ingredient_bundleseq
+            WHERE b.fk_recipeseq = r.recipeseq
+            AND LOWER(i.ingredient_name)
+                LIKE '%' || LOWER(#{searchWord}) || '%'
+        )
+    )
+
+</if>
+
+
+</sql>
+
+<!-- 내 레시피 전체 개수 (페이징용) -->
+<select id="getMyRecipeTotalCount"
+parameterType="map" resultType="int">
+
+
+SELECT COUNT(*)
+FROM tbl_recipe r
+
+<include refid="myRecipeCondition"/>
+
+
+</select>
+
+<!-- 내 레시피 목록 조회 (페이징 포함) -->
+<select id="getMyRecipes"
+parameterType="map" resultType="map">
+
+
+SELECT *
+FROM (
+    SELECT r.recipeseq,
+           r.fk_userseq,
+           r.r_subject,
+           r.r_imgname,
+           TO_CHAR(r.r_writedate, 'YYYY.MM.DD')
+               AS r_writedate,
+           r.r_views,
+           r.view_check,
+
+           (SELECT COUNT(*)
+            FROM tbl_recipe_comment c
+            WHERE c.fk_recipeseq = r.recipeseq)
+               AS comment_count,
+
+           (SELECT COUNT(*)
+            FROM tbl_scrap_recipe s
+            WHERE s.fk_recipeseq = r.recipeseq)
+               AS scrap_count,
+
+           ROW_NUMBER() OVER (
+               ORDER BY
+
+               <choose>
+                   <when test="sort == 'views'">
+                       r.r_views DESC,
+                       r.r_writedate DESC,
+                       r.recipeseq DESC
+                   </when>
+
+                   <otherwise>
+                       r.r_writedate DESC,
+                       r.recipeseq DESC
+                   </otherwise>
+               </choose>
+
+           ) AS rno
+
+    FROM tbl_recipe r
+
+    <include refid="myRecipeCondition"/>
+
+) v
+
+WHERE v.rno BETWEEN #{startRno} AND #{endRno}
+
+ORDER BY v.rno
+
+
+</select>
+
+<!-- 게시 상태별 레시피 개수 -->
+<select id="getMyRecipeCounts"
+parameterType="long" resultType="map">
+
+
+SELECT COUNT(CASE WHEN view_check = '공개'
+                  THEN 1 END) AS public_count,
+
+       COUNT(CASE WHEN view_check = '임시저장'
+                  THEN 1 END) AS draft_count,
+
+       COUNT(CASE WHEN view_check = '검수대기'
+                  THEN 1 END) AS pending_count
+
+FROM tbl_recipe
+WHERE fk_userseq = #{userseq}
+
+
+</select>
+
+
+<!-- 댓글 조회 조건 -->
+<sql id="myCommentCondition">
+    <choose>
+        <when test="activityType == 'received'">
+            WHERE r.fk_userseq = #{userseq}
+            AND c.fk_userseq != #{userseq}
+        </when>
+        <otherwise>
+            WHERE c.fk_userseq = #{userseq}
+        </otherwise>
+    </choose>
+</sql>
+
+<!-- 댓글 전체 건수 -->
+<select id="getMyCommentTotalCount"
+        parameterType="map" resultType="int">
+    SELECT COUNT(*)
+    FROM tbl_recipe_comment c
+    JOIN tbl_recipe r
+        ON c.fk_recipeseq = r.recipeseq
+    <include refid="myCommentCondition"/>
+</select>
+
+<!-- 댓글 목록 -->
+<select id="getMyComments"
+        parameterType="map" resultType="map">
+    SELECT *
+    FROM (
+        SELECT c.commentseq,
+               c.fk_recipeseq AS recipeseq,
+               r.r_subject,
+               c.comment_content,
+               u.nickname,
+               TO_CHAR(c.comment_created_at,
+                       'YYYY.MM.DD') AS comment_created_at,
+               ROW_NUMBER() OVER (
+                   ORDER BY c.comment_created_at DESC,
+                            c.commentseq DESC
+               ) AS rno
+        FROM tbl_recipe_comment c
+        JOIN tbl_recipe r
+            ON c.fk_recipeseq = r.recipeseq
+        JOIN tbl_user u
+            ON c.fk_userseq = u.userseq
+        <include refid="myCommentCondition"/>
+    ) v
+    WHERE v.rno BETWEEN #{startRno} AND #{endRno}
+    ORDER BY v.rno
+</select>
+
+
+
+
+<!-- 요리후기 조회 조건 -->
+<sql id="myReviewCondition">
+    <choose>
+        <when test="activityType == 'received'">
+            WHERE r.fk_userseq = #{userseq}
+            AND rv.fk_userseq != #{userseq}
+        </when>
+        <otherwise>
+            WHERE rv.fk_userseq = #{userseq}
+        </otherwise>
+    </choose>
+</sql>
+
+
+<!-- 요리후기 전체 건수 -->
+<select id="getMyReviewTotalCount"
+        parameterType="map" resultType="int">
+    SELECT COUNT(*)
+    FROM tbl_recipe_review rv
+    JOIN tbl_recipe r
+        ON rv.fk_recipeseq = r.recipeseq
+    <include refid="myReviewCondition"/>
+</select>
+
+<!-- 요리후기 목록 -->
+<select id="getMyReviews"
+        parameterType="map" resultType="map">
+    SELECT *
+    FROM (
+        SELECT rv.reviewseq,
+               rv.fk_recipeseq AS recipeseq,
+               r.r_subject,
+               r.r_imgname,
+               rv.review_rating,
+               rv.review_content,
+               rv.review_file_name,
+               u.nickname,
+               TO_CHAR(rv.review_created_at,
+                       'YYYY.MM.DD') AS review_created_at,
+               ROW_NUMBER() OVER (
+                   ORDER BY rv.review_created_at DESC,
+                            rv.reviewseq DESC
+               ) AS rno
+        FROM tbl_recipe_review rv
+        JOIN tbl_recipe r
+            ON rv.fk_recipeseq = r.recipeseq
+        JOIN tbl_user u
+            ON rv.fk_userseq = u.userseq
+        <include refid="myReviewCondition"/>
+    ) v
+    WHERE v.rno BETWEEN #{startRno} AND #{endRno}
+    ORDER BY v.rno
+</select>
+
+
+
+
+<!-- 작성한 댓글 / 받은 댓글 건수 -->
+<select id="getMyCommentCounts"
+        parameterType="long" resultType="map">
+    SELECT
+        COUNT(CASE
+            WHEN c.fk_userseq = #{userseq}
+            THEN 1
+        END) AS written_count,
+        COUNT(CASE
+            WHEN r.fk_userseq = #{userseq}
+            AND c.fk_userseq != #{userseq}
+            THEN 1
+        END) AS received_count
+    FROM tbl_recipe_comment c
+    JOIN tbl_recipe r
+        ON c.fk_recipeseq = r.recipeseq
+    WHERE c.fk_userseq = #{userseq}
+       OR r.fk_userseq = #{userseq}
+</select>
+
+<!-- 작성한 후기 / 받은 후기 건수 -->
+<select id="getMyReviewCounts"
+        parameterType="long" resultType="map">
+    SELECT
+        COUNT(CASE
+            WHEN rv.fk_userseq = #{userseq}
+            THEN 1
+        END) AS written_count,
+        COUNT(CASE
+            WHEN r.fk_userseq = #{userseq}
+            AND rv.fk_userseq != #{userseq}
+            THEN 1
+        END) AS received_count
+    FROM tbl_recipe_review rv
+    JOIN tbl_recipe r
+        ON rv.fk_recipeseq = r.recipeseq
+    WHERE rv.fk_userseq = #{userseq}
+       OR r.fk_userseq = #{userseq}
+</select>
+
+</mapper>

@@ -44,6 +44,18 @@ public interface MemberDAO_kth {
 
 		// 비밀번호 변경
 		int resetPwd(Map<String, String> paraMap);
+		
+		// 카카오 고유 ID로 회원 조회
+		MemberDTO_kth findBySocialUserid(String socialUserid);
+
+		// 이메일로 기존 회원 조회
+		MemberDTO_kth findByEmail(String email);
+		
+		// 카카오 신규 회원가입
+		int insertKakaoMember(MemberDTO_kth mbrdto);
+
+		//기존 계정 카카오 연동 
+		int linkKakaoAccount(long userseq, String encrypt, String socialUserid);
 
 	}
 

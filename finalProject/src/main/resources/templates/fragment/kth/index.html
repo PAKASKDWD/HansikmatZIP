@@ -24,7 +24,50 @@
 
 <style type="text/css"></style>
 
-<script th:inline="javascript"></script>
+<script th:inline="javascript">
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    document.querySelectorAll('.main-carousel').forEach(function (carousel) {
+
+        const track = carousel.querySelector('.main-track');
+        const prev = carousel.querySelector('.main-prev');
+        const next = carousel.querySelector('.main-next');
+
+        // 데이터가 없거나 버튼이 없는 경우 실행하지 않음
+        if (!track || !prev || !next) return;
+
+        // 이벤트와 레시피의 캐러셀 간격 구분
+        const gap = carousel.classList.contains('main-event') ? 0 : 18;
+
+        function update() {
+            prev.disabled = track.scrollLeft <= 2;
+            next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+        }
+
+        // 이전 버튼
+        prev.addEventListener('click', () => track.scrollBy({
+            left: -(track.clientWidth + gap),
+            behavior: 'smooth'
+        }));
+
+        // 다음 버튼
+        next.addEventListener('click', () => track.scrollBy({
+            left: track.clientWidth + gap,
+            behavior: 'smooth'
+        }));
+
+        track.addEventListener('scroll', update, {passive: true});
+
+        window.addEventListener('resize', update);
+
+        update();
+
+    });
+
+});
+
+</script>
 
 </head>
 <body>
@@ -34,42 +77,365 @@
 
 
 <!-- 메인 -->
+
 <main class="main-container">
 
     <!-- 1. 오늘의 레시피 -->
-    <section class="recipe-section">
-        <h2 class="section-title">오늘의 레시피</h2>
-        <div class="recipe-slider"></div>
-    </section>
+<section class="recipe-section">
+
+    <h2 class="section-title">오늘의 레시피</h2>
+
+    <div class="recipe-slider today-recipe">
+
+        <!-- 데이터가 있을 경우 -->
+        <th:block th:if="${todayRecipe != null}">
+
+            <div class="today-recipe-photo">
+                <img th:src="@{/recipeimage/{img}(img=${todayRecipe.R_IMGNAME})}"
+                     th:alt="${todayRecipe.R_SUBJECT}">
+            </div>
+
+            <div class="today-recipe-info">
+
+                <div class="today-recipe-rank">
+                    <i class="fa-solid fa-crown"></i>
+                    오늘의 TOP 1
+                </div>
+
+                <h3 class="today-recipe-title"
+                    th:text="${todayRecipe.R_SUBJECT}">
+                </h3>
+
+                <div class="today-recipe-meta">
+
+                    <span>
+                        <i class="fa-regular fa-clock"></i>
+                        <span th:text="|${todayRecipe.R_TIME}분|"></span>
+                    </span>
+
+                    <span>
+                        <i class="fa-solid fa-user-group"></i>
+                        <span th:text="|${todayRecipe.PEOPLE}인분|"></span>
+                    </span>
+
+                    <span>
+                        <i class="fa-regular fa-eye"></i>
+                        <span th:text="|오늘 ${todayRecipe.TODAY_VIEWS}회|"></span>
+                    </span>
+
+                </div>
+
+                <a class="today-recipe-btn"
+                   th:href="@{/recipe/detail(recipeseq=${todayRecipe.RECIPESEQ})}">
+                    레시피 보러가기
+                    <i class="fa-solid fa-arrow-right"></i>
+                </a>
+
+            </div>
+
+        </th:block>
+
+        <!-- 데이터가 없을 경우 -->
+        <div class="main-empty"
+             th:if="${todayRecipe == null}">
+
+            <i class="fa-solid fa-utensils"></i>
+            <p>오늘의 레시피가 없습니다.</p>
+
+        </div>
+
+    </div>
+
+</section>
+
 
     <!-- 2. 최신 레시피 -->
     <section class="recipe-section">
+
         <h2 class="section-title">최신 레시피</h2>
-        <div class="recipe-slider"></div>
+
+        <div class="recipe-slider main-carousel">
+             
+
+            <button type="button"
+                    class="main-arrow main-prev"
+                    aria-label="이전 레시피" th:unless="${#lists.isEmpty(latestRecipes)}">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+
+            <div class="main-track" tabindex="0"
+                 aria-label="레시피 목록" th:unless="${#lists.isEmpty(latestRecipes)}">
+
+                <article class="main-recipe-item"
+                         th:each="recipe : ${latestRecipes}"
+                         th:onclick="|location.href='@{/recipe/detail(recipeseq=${recipe.RECIPESEQ})}'|">
+
+                    <div class="main-recipe-photo">
+
+                         <img th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
+                             th:alt="${recipe.R_SUBJECT}">
+
+                    </div>
+
+                    <h3 th:text="${recipe.R_SUBJECT}"></h3>
+
+                </article>
+             
+            
+
+            </div>
+            
+             <!-- 데이터가 없을 경우 -->
+             <div class="main-empty"
+              th:if="${#lists.isEmpty(latestRecipes)}">
+
+                <i class="fa-solid fa-utensils"></i>
+                <p>등록된 레시피가 없습니다.</p>
+
+            </div>
+            
+         <button type="button"
+                    class="main-arrow main-next"
+                    aria-label="다음 레시피">
+                <i class="fa-solid fa-chevron-right" th:unless="${#lists.isEmpty(latestRecipes)}"></i>
+            </button>
+
+        </div>
+
+        
+
     </section>
 
-    <!-- 3. 이벤트 -->
-    <section class="recipe-section">
-        <h2 class="section-title">이벤트</h2>
-        <div class="recipe-slider"></div>
-    </section>
+
+	<!-- 3. 이벤트 -->
+	<section class="recipe-section">
+
+	    <h2 class="section-title">이벤트</h2>
+
+	    <div class="recipe-slider main-event main-carousel">
+
+	        <!-- 이전 버튼 -->
+	        <button type="button"
+	                class="main-arrow main-prev"
+	                aria-label="이전 이벤트"
+	                th:if="${activeEvents != null and !#lists.isEmpty(activeEvents)}">
+
+	            <i class="fa-solid fa-chevron-left"></i>
+
+	        </button>
+
+	        <!-- 이벤트 목록 -->
+	        <div class="main-track"
+	             tabindex="0"
+	             aria-label="이벤트 목록"
+	             th:if="${activeEvents != null and !#lists.isEmpty(activeEvents)}">
+
+	            <div class="main-event-banner"
+	                 th:each="event : ${activeEvents}">
+
+	                <a th:href="@{/event/detail(eventseq=${event.EVENTSEQ})}">
+
+	                    <img th:src="@{/eventimageimage/{filename}(filename=${event.EVENT_IMAGE_FILENAME})}"
+     th:alt="${event.EVENT_SUBJECT}">
+
+	                </a>
+
+	            </div>
+
+	        </div>
+
+	        <!-- 데이터가 없을 경우 -->
+	        <div class="main-empty"
+	             th:if="${activeEvents == null or #lists.isEmpty(activeEvents)}">
+
+	            <i class="fa-solid fa-image"></i>
+
+	            <p>현재 진행 중인 이벤트가 없습니다.</p>
+
+	        </div>
+
+	        <!-- 다음 버튼 -->
+	        <button type="button"
+	                class="main-arrow main-next"
+	                aria-label="다음 이벤트"
+	                th:if="${activeEvents != null and !#lists.isEmpty(activeEvents)}">
+
+	            <i class="fa-solid fa-chevron-right"></i>
+
+	        </button>
+
+	    </div>
+
+	</section>
 
     <!-- 4. 이달의 셰프 -->
     <section class="recipe-section">
+
         <h2 class="section-title">이달의 셰프</h2>
-        <div class="recipe-slider"></div>
+
+        <div class="recipe-slider main-chefs">
+            
+
+            <article class="main-chef-item"
+                     th:each="chef : ${monthlyChefs}">
+
+                <div class="main-chef-photo">
+
+                    <img th:if="${chef.PROFILE_SYSFILENAME != null}"
+                         th:src="@{/images/profile/{img}(img=${chef.PROFILE_SYSFILENAME})}"
+                         th:alt="${chef.NICKNAME}">
+
+                    <i th:if="${chef.PROFILE_SYSFILENAME == null}"
+                       class="fa-solid fa-user"></i>
+
+                </div>
+
+                <h3 th:text="${chef.NICKNAME}"></h3>
+
+                <p>
+                    <i class="fa-regular fa-eye"></i>
+
+                    <span th:text="|이번 달 ${#numbers.formatInteger(chef.MONTHLY_VIEWS, 1, 'COMMA')}회|">
+                    </span>
+                </p>
+
+            </article>
+            
+            <!-- 데이터가 없을 경우 -->
+             <div class="main-empty"
+              th:if="${#lists.isEmpty(monthlyChefs)}">
+
+                <i class="fa-solid fa-user"></i>
+                <p>등록된 셰프가 없습니다.</p>
+
+            </div>
+            
+
+        </div>
+
+      
+
     </section>
+
 
     <!-- 5. 베스트 레시피 -->
     <section class="recipe-section">
+
         <h2 class="section-title">베스트 레시피</h2>
-        <div class="recipe-slider"></div>
+
+        <div class="recipe-slider main-carousel">
+
+            <button type="button"
+                    class="main-arrow main-prev"
+                    aria-label="이전 레시피">
+                <i class="fa-solid fa-chevron-left" th:unless="${#lists.isEmpty(bestRecipes)}"></i>
+            </button>
+
+            <div class="main-track" tabindex="0"
+                 aria-label="레시피 목록"  th:unless="${#lists.isEmpty(bestRecipes)}">
+
+                <article class="main-recipe-item"
+                         th:each="recipe : ${bestRecipes}"
+                         th:onclick="|location.href='@{/recipe/detail(recipeseq=${recipe.RECIPESEQ})}'|">
+
+                    <div class="main-recipe-photo">
+
+                        <img th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
+                             th:alt="${recipe.R_SUBJECT}">
+
+                    </div>
+
+                    <h3 th:text="${recipe.R_SUBJECT}"></h3>
+
+                    <p>
+                        <i class="fa-regular fa-eye"></i>
+
+                        <span th:text="|${#numbers.formatInteger(recipe.R_VIEWS, 1, 'COMMA')}회|">
+                        </span>
+                    </p>
+
+                </article>
+                
+              
+
+            </div>
+  
+           <!-- 데이터가 없을 경우 -->
+            <div class="main-empty"
+                 th:if="${#lists.isEmpty(bestRecipes)}">
+
+                <i class="fa-solid fa-utensils"></i>
+                <p>아직 베스트 레시피가 없습니다.</p>
+
+            </div>
+
+
+            <button type="button"
+                    class="main-arrow main-next"
+                    aria-label="다음 레시피" th:unless="${#lists.isEmpty(bestRecipes)}">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+
+        </div>
+
     </section>
+
 
     <!-- 6. 최근 본 레시피 -->
     <section class="recipe-section">
+
         <h2 class="section-title">최근 본 레시피</h2>
-        <div class="recipe-slider"></div>
+
+        <div class="recipe-slider main-carousel">
+            
+
+            <button type="button"
+                    class="main-arrow main-prev"
+                    aria-label="이전 레시피" th:unless="${#lists.isEmpty(recentRecipes)}">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+
+            <div class="main-track" tabindex="0"
+                 aria-label="레시피 목록" th:unless="${#lists.isEmpty(recentRecipes)}">
+
+                <article class="main-recipe-item"
+                         th:each="recipe : ${recentRecipes}"
+                         th:onclick="|location.href='@{/recipe/detail(recipeseq=${recipe.RECIPESEQ})}'|">
+
+                    <div class="main-recipe-photo">
+
+                        <img th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
+                             th:alt="${recipe.R_SUBJECT}">
+
+                    </div>
+
+                    <h3 th:text="${recipe.R_SUBJECT}"></h3>
+
+                </article>
+                
+           
+
+            </div>
+            
+              <!-- 데이터가 없을 경우 -->
+            <div class="main-empty"
+                 th:if="${#lists.isEmpty(recentRecipes)}">
+
+                <i class="fa-solid fa-utensils"></i>
+                <p>최근 본 레시피가 없습니다.</p>
+
+            </div>
+
+            <button type="button"
+                    class="main-arrow main-next"
+                    aria-label="다음 레시피" th:unless="${#lists.isEmpty(recentRecipes)}">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+
+        </div>
+
+       
+
     </section>
 
 </main>

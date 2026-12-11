@@ -61,6 +61,7 @@ public class MemberController_kth {
 		    return "member/kth/kakaoRegister";
 		}
 	 	*/
+	
 	   //카카오 로그인 예시
 	 	@GetMapping("/kakaoRegister")
 	 	public String kakaoRegister(Model model) {

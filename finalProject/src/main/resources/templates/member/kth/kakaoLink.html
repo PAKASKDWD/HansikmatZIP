@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div})}"
+      lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+<meta charset="UTF-8">
+<title>카카오 계정 연동</title>
+
+<link rel="stylesheet" th:href="@{/css/kth/kakaoRegister.css}" />
+
+<style>
+    .kakao-link-guide {
+        color: #64748b;
+        font-size: 12px;
+        text-align: left;
+        line-height: 1.6;
+    }
+</style>
+
+<script th:inline="javascript">
+    $(function() {
+
+        $("form[name=linkFrm]").on("submit", function(e) {
+
+            if ($("#passwd").val().length === 0) {
+                e.preventDefault();
+                $("#passwdError").text("비밀번호를 입력해 주세요.").show();
+                $("#passwd").focus();
+                return;
+            }
+
+            $("#memberRegisterBtn").prop("disabled", true);
+        });
+
+        $("#passwd").on("input", function() {
+            $("#passwdError").hide();
+        });
+
+    });
+</script>
+</head>
+
+<body>
+
+<div class="register-page kakao-register-page">
+    <div class="register-container">
+
+        <h2 class="register-title">카카오 계정 연동</h2>
+
+        <p class="register-desc">
+            이미 동일한 이메일로 가입된 계정이 있습니다.<br>
+            기존 계정의 비밀번호를 입력해 주세요.
+        </p>
+
+        <div class="register-box">
+
+            <form name="linkFrm" method="post"
+                  th:action="@{/auth/kakao/link}">
+
+                <!-- 서버 오류 메시지 -->
+                <p class="kakao-server-error"
+                   th:if="${linkError != null}"
+                   th:text="${linkError}"
+                   role="alert">
+                </p>
+
+                <!-- 이메일 -->
+                <div class="register-row">
+                    <label for="email">이메일</label>
+
+                    <div class="register-input-wrap kakao-email">
+                        <i class="fa-regular fa-envelope"></i>
+
+                        <input type="email"
+                               class="register-input"
+                               id="email"
+                               th:value="${kakaoEmail}"
+                               readonly />
+
+                        <i class="fa-solid fa-lock"></i>
+                    </div>
+
+                    <span class="kakao-email-guide">
+                        카카오 계정에서 제공받은 이메일입니다.
+                    </span>
+                </div>
+
+                <!-- 비밀번호 -->
+                <div class="register-row">
+                    <label for="passwd">비밀번호</label>
+
+                    <div class="register-input-wrap">
+                        <i class="fa-solid fa-lock"></i>
+
+                        <input type="password"
+                               class="register-input"
+                               name="passwd"
+                               id="passwd"
+                               placeholder="기존 한식맛ZIP 계정의 비밀번호를 입력해 주세요."
+                               autocomplete="current-password"/>
+                    </div>
+
+
+                    <span class="register-error"
+                          id="passwdError"
+                          style="display:none;"
+                          role="alert">
+                    </span>
+                </div>
+
+                <!-- 계정 연동 버튼 -->
+                <div class="register-bottom-buttons">
+                    <button type="submit" id="memberRegisterBtn">
+                        계정 연동하기
+                    </button>
+                </div>
+
+            </form>
+
+            <!-- 연동 취소 -->
+            <form method="post"
+                  th:action="@{/auth/kakao/cancel}"
+                  class="kakao-cancel-form">
+
+                <button type="submit" class="kakao-cancel">
+                    연동 취소
+                </button>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

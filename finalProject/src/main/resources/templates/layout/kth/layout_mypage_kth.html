@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<aside class="mypage-sidebar"
+       xmlns:th="http://www.thymeleaf.org"
+       th:fragment="sidebar">
+
+    <article class="mypage-profile2">
+
+        <figure class="mypage-avatar">
+
+            <!-- 기본 프로필 아이콘 -->
+            <i class="fa-solid fa-user"
+               id="defaultProfileIcon"
+               th:hidden="${not #strings.isEmpty(profileFilename)}">
+            </i>
+
+            <!-- 저장된 프로필 사진 -->
+            <img id="profilePreview"
+                 alt="프로필 사진"
+                 th:src="${#strings.isEmpty(profileFilename)} ? null : @{/profileimage/{filename}(filename=${profileFilename})}"
+                 th:hidden="${#strings.isEmpty(profileFilename)}">
+
+            <!-- 카메라 버튼 -->
+            <button type="button"
+                    class="mypage-camera"
+                    id="profileCamera"
+                    title="프로필 사진 설정"
+                    aria-label="프로필 사진 설정"
+                    aria-expanded="false">
+
+                <i class="fa-solid fa-camera"></i>
+
+            </button>
+
+            <!-- 프로필 사진 선택 메뉴 -->
+            <div class="profile-menu" id="profileMenu" hidden>
+
+                <button type="button" id="changeProfile">
+
+                    <i class="fa-solid fa-image"></i>
+                    프로필 사진 변경
+
+                </button>
+
+                <button type="button"
+                        id="resetProfile"
+                        th:hidden="${#strings.isEmpty(profileFilename)}">
+
+                    <i class="fa-solid fa-user"></i>
+                    기본 프로필로 변경
+
+                </button>
+
+            </div>
+
+            <!-- 프로필 이미지 첨부 -->
+            <input type="file"
+                   id="profileImage"
+                   name="profileImage"
+                   accept="image/jpeg,image/png"
+                   hidden>
+
+        </figure>
+
+        <!-- 회원 닉네임 -->
+        <h2 th:text="${nickname}">회원 닉네임</h2>
+
+        <!-- 회원 소개글 -->
+        <button type="button" class="mypage-summary" id="summaryEdit"
+                data-bs-toggle="modal" data-bs-target="#summaryModal">
+            <i class="fa-solid fa-pencil" aria-hidden="true"></i>
+            <span id="summaryText" th:text="${#strings.isEmpty(summary) ? '소개글을 입력할 수 있습니다.' : summary}">소개글을 입력할 수 있습니다.</span>
+        </button>
+        <input type="hidden" id="savedSummary" th:value="${summary}">
+
+
+        <!-- 회원 활동 정보 -->
+        <ul class="mypage-stats">
+
+            <li>
+                <i class="fa-solid fa-book-open"></i>
+                <span>레시피</span>
+                <strong th:text="${recipeCount}">0</strong>
+            </li>
+
+            <li>
+                <i class="fa-solid fa-heart"></i>
+                <span>팔로워</span>
+                <strong th:text="${followerCount}">0</strong>
+            </li>
+
+            <li>
+                <i class="fa-solid fa-user-plus"></i>
+                <span>팔로잉</span>
+                <strong th:text="${followingCount}">0</strong>
+            </li>
+
+
+
+        </ul>
+
+    </article>
+
+		<!-- 이벤트 배너 -->
+<article class="mypage-promo main-carousel main-event">
+
+    <button type="button"
+            class="main-arrow main-prev"
+            th:if="${activeEvents != null and #lists.size(activeEvents) > 0}">
+        <i class="fa-solid fa-chevron-left"></i>
+    </button>
+
+    <div class="main-track"
+         th:if="${activeEvents != null and !#lists.isEmpty(activeEvents)}">
+
+        <div class="mypage-event-banner"
+             th:each="event : ${activeEvents}">
+
+            <a th:href="@{/event/detail(eventseq=${event.EVENTSEQ})}">
+                <img th:src="@{/eventimageimage/{filename}(filename=${event.EVENT_IMAGE_FILENAME})}"
+     th:alt="${event.EVENT_SUBJECT}">
+            </a>
+
+        </div>
+
+    </div>
+
+    <button type="button"
+            class="main-arrow main-next"
+            th:if="${activeEvents != null and #lists.size(activeEvents) > 0}">
+        <i class="fa-solid fa-chevron-right"></i>
+    </button>
+
+    <div class="main-empty"
+         th:if="${activeEvents == null or #lists.isEmpty(activeEvents)}">
+
+        <i class="fa-solid fa-image"></i>
+        <p>현재 진행 중인 이벤트가 없습니다.</p>
+
+    </div>
+
+</article>
+
+
+       <!-- 소개글 수정 모달 -->
+    <div class="modal fade" id="summaryModal" tabindex="-1"
+         aria-labelledby="summaryModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content mp-summary-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="summaryModalTitle">소개글 수정</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+                </div>
+                <form id="summaryForm">
+                    <div class="modal-body">
+                        <label for="summaryInput" class="form-label">나를 소개하는 짧은 글을 작성해 주세요.</label>
+                        <textarea class="form-control" id="summaryInput" name="summary"
+                                  rows="4" maxlength="100" placeholder="소개글을 입력해 주세요."></textarea>
+                        <div class="mp-summary-count"><span id="summaryCount">0</span> / 100자</div>
+                        <p class="mp-summary-help">빈 내용으로 저장하면 소개글이 삭제됩니다.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">취소</button>
+                        <button type="submit" class="btn mp-summary-save">저장</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+
+        document.addEventListener('DOMContentLoaded', function () {
+
+            const avatar = document.querySelector('.mypage-avatar');
+
+            if (!avatar) return;
+
+            const profileImage = document.getElementById('profileImage');
+            const profilePreview = document.getElementById('profilePreview');
+            const defaultProfileIcon = document.getElementById('defaultProfileIcon');
+
+            const profileCamera = document.getElementById('profileCamera');
+            const profileMenu = document.getElementById('profileMenu');
+            const changeProfile = document.getElementById('changeProfile');
+            const resetProfile = document.getElementById('resetProfile');
+
+
+            // 서버 요청 주소
+            const uploadUrl = /*[[@{/mypage/profile/upload}]]*/ '';
+            const deleteUrl = /*[[@{/mypage/profile/delete}]]*/ '';
+            const imageUrl = /*[[@{/profileimage/}]]*/ '';
+
+
+            // CSRF 토큰
+            const csrfToken = /*[[${_csrf.token}]]*/ '';
+            const csrfHeader = /*[[${_csrf.headerName}]]*/ '';
+
+
+            // 서버 요청 처리 여부
+            let processing = false;
+
+
+            // 서버 요청 중 중복 클릭 방지
+            function setProcessing(value) {
+
+                processing = value;
+
+                profileCamera.disabled = value;
+                changeProfile.disabled = value;
+                resetProfile.disabled = value;
+                profileImage.disabled = value;
+
+            }
+
+
+            // 메뉴 닫기
+            function closeMenu() {
+
+                profileMenu.hidden = true;
+
+                profileCamera.setAttribute(
+                    'aria-expanded', 'false'
+                );
+
+            }
+
+
+            // 카메라 버튼 클릭
+            profileCamera.addEventListener('click', function () {
+
+                if (processing) return;
+
+                profileMenu.hidden = !profileMenu.hidden;
+
+                profileCamera.setAttribute(
+                    'aria-expanded', String(!profileMenu.hidden)
+                );
+
+            });
+
+
+            // 프로필 사진 변경 버튼
+            changeProfile.addEventListener('click', function () {
+
+                if (processing) return;
+
+                closeMenu();
+
+                profileImage.value = '';
+
+                profileImage.click();
+
+            });
+
+
+            // 프로필 사진 등록 및 변경
+            profileImage.addEventListener('change', async function () {
+
+                if (processing) return;
+
+                const file = this.files[0];
+
+                if (!file) return;
+
+
+                // 이미지 형식 확인
+                if (!['image/jpeg', 'image/png'].includes(file.type)) {
+
+                    alert('JPG, PNG 이미지만 첨부할 수 있습니다.');
+
+                    this.value = '';
+
+                    return;
+
+                }
+
+
+                // 이미지 용량 제한
+                if (file.size > 5 * 1024 * 1024) {
+
+                    alert('5MB 이하의 이미지만 첨부할 수 있습니다.');
+
+                    this.value = '';
+
+                    return;
+
+                }
+
+
+                // 서버로 전송할 이미지 데이터
+                const formData = new FormData();
+
+                formData.append('profileImage', file);
+
+
+                // 중복 요청 방지
+                setProcessing(true);
+
+
+                try {
+
+                    const response = await fetch(uploadUrl, {
+
+                        method: 'POST',
+
+                        headers: {
+                            [csrfHeader]: csrfToken
+                        },
+
+                        body: formData
+
+                    });
+
+
+                    // 서버 응답 확인
+                    const data = await response.json().catch(() => null);
+
+                    if (!response.ok || !data || !data.success) {
+
+                        throw new Error(
+                            data?.message ||
+                            '프로필 사진 저장에 실패했습니다.'
+                        );
+
+                    }
+
+
+                    // 서버에 저장된 이미지 출력
+                    profilePreview.src =
+                        imageUrl + encodeURIComponent(data.profileFilename);
+
+                    profilePreview.hidden = false;
+
+                    defaultProfileIcon.hidden = true;
+
+                    resetProfile.hidden = false;
+
+
+                } catch (error) {
+
+                    alert(error.message);
+
+                } finally {
+
+                    profileImage.value = '';
+
+                    setProcessing(false);
+
+                }
+
+            });
+
+
+            // 기본 프로필로 변경
+            resetProfile.addEventListener('click', async function () {
+
+                if (processing) return;
+
+                closeMenu();
+
+
+                // 기본 프로필 변경 여부 확인
+                if (!confirm('기본 프로필로 변경하시겠습니까?')) {
+
+                    return;
+
+                }
+
+
+                // 중복 요청 방지
+                setProcessing(true);
+
+
+                try {
+
+                    const response = await fetch(deleteUrl, {
+
+                        method: 'POST',
+
+                        headers: {
+                            [csrfHeader]: csrfToken
+                        }
+
+                    });
+
+
+                    // 서버 응답 확인
+                    const data = await response.json().catch(() => null);
+
+                    if (!response.ok || !data || !data.success) {
+
+                        throw new Error(
+                            data?.message ||
+                            '프로필 사진 삭제에 실패했습니다.'
+                        );
+
+                    }
+
+
+                    // 첨부 파일 초기화
+                    profileImage.value = '';
+
+
+                    // 기존 프로필 사진 숨기기
+                    profilePreview.removeAttribute('src');
+
+                    profilePreview.hidden = true;
+
+
+                    // 기본 프로필 아이콘 출력
+                    defaultProfileIcon.hidden = false;
+
+
+                    // 기본 프로필 변경 버튼 숨기기
+                    resetProfile.hidden = true;
+
+
+                } catch (error) {
+
+                    alert(error.message);
+
+                } finally {
+
+                    setProcessing(false);
+
+                }
+
+            });
+
+
+            // 메뉴 바깥 클릭 시 닫기
+            document.addEventListener('click', function (e) {
+
+                if (!avatar.contains(e.target)) {
+
+                    closeMenu();
+
+                }
+
+            });
+
+
+            // ESC 키로 메뉴 닫기
+            document.addEventListener('keydown', function (e) {
+
+                if (e.key === 'Escape') {
+
+                    closeMenu();
+
+                }
+
+            });
+
+            // 소개글 수정 모달
+            const modal = document.getElementById('summaryModal');
+            const input = document.getElementById('summaryInput');
+            const count = document.getElementById('summaryCount');
+            const saved = document.getElementById('savedSummary');
+            const display = document.getElementById('summaryText');
+            function updateCount() {
+                count.textContent = input.value.length;
+            }
+            modal.addEventListener('show.bs.modal', function () {
+                input.value = saved.value;
+                updateCount();
+            });
+            modal.addEventListener('shown.bs.modal', function () {
+                input.focus();
+            });
+            input.addEventListener('input', updateCount);
+            const summaryUrl = /*[[@{/mypage/summary/update}]]*/ '';
+            const summaryForm = document.getElementById('summaryForm');
+            const summarySave = summaryForm.querySelector('button[type="submit"]');
+            let summaryProcessing = false;
+            summaryForm.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                if (summaryProcessing || input.value.length > 100) return;
+                summaryProcessing = true;
+                summarySave.disabled = true;
+                input.readOnly = true;
+                try {
+                    const body = new URLSearchParams();
+                    body.set('summary', input.value);
+                    const response = await fetch(summaryUrl, {
+                        method: 'POST',
+                        headers: { [csrfHeader]: csrfToken },
+                        body: body
+                    });
+                    const data = await response.json().catch(() => null);
+                    if (!response.ok || !data || !data.success) {
+                        throw new Error(data?.message || '소개글 저장에 실패했습니다.');
+                    }
+                    saved.value = data.summary;
+                    display.textContent = saved.value || '소개글을 입력할 수 있습니다.';
+                    bootstrap.Modal.getOrCreateInstance(modal).hide();
+                } catch (error) {
+                    alert(error.message);
+                } finally {
+                    summaryProcessing = false;
+                    summarySave.disabled = false;
+                    input.readOnly = false;
+                }
+            });
+
+        });
+
+    </script>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const carousel = document.querySelector('.mypage-promo.main-carousel');
+
+        if (!carousel) return;
+
+        const track = carousel.querySelector('.main-track');
+        const prev = carousel.querySelector('.main-prev');
+        const next = carousel.querySelector('.main-next');
+
+        if (!track || !prev || !next) return;
+
+        // 캐러셀 버튼 활성화 및 비활성화
+        function update() {
+
+            prev.disabled = track.scrollLeft <= 2;
+
+            next.disabled =
+                track.scrollLeft + track.clientWidth
+                >= track.scrollWidth - 2;
+        }
+
+        // 왼쪽 이동
+        prev.addEventListener('click', function () {
+            track.scrollBy({
+                left: -track.clientWidth,
+                behavior: 'smooth'
+            });
+        });
+
+        // 오른쪽 이동
+        next.addEventListener('click', function () {
+            track.scrollBy({
+                left: track.clientWidth,
+                behavior: 'smooth'
+            });
+        });
+
+        track.addEventListener('scroll', update);
+        window.addEventListener('resize', update);
+        window.addEventListener('load', update);
+
+        update();
+    });
+</script>
+
+</aside>
+
+</body>
+</html>

@@ -4,7 +4,9 @@ package com.spring.app.member.kth.model;
 
 import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.ibatis.session.SqlSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +14,6 @@ import org.springframework.stereotype.Repository;
 
 import com.spring.app.common.AES256;
 import com.spring.app.member.kth.domain.MemberDTO_kth;
-import java.util.Map;
 
 @Repository
 public class MemberDAO_imple_kth implements MemberDAO_kth {
@@ -162,5 +163,50 @@ public class MemberDAO_imple_kth implements MemberDAO_kth {
 
 	}
 	
+	// 카카오 고유 ID로 회원 조회
+	@Override
+	public MemberDTO_kth findBySocialUserid(String socialUserid) {
+
+	    String userid = sqlsession.selectOne(
+	        "member_kth.findBySocialUserid", socialUserid
+	    );
+
+	    return userid == null ? null : findByUsername(userid);
+	}
+
+
+	// 이메일로 기존 회원 조회
+	@Override
+	public MemberDTO_kth findByEmail(String email) {
+
+	    String userid = sqlsession.selectOne(
+	        "member_kth.findByEmail", email
+	    );
+
+	    return userid == null ? null : findByUsername(userid);
+	}
+	
+	// 카카오 신규 회원가입
+	@Override
+	public int insertKakaoMember(MemberDTO_kth mbrdto) {
+
+	    int n = sqlsession.insert(
+	            "member_kth.kakaoMemberRegister", mbrdto);
+
+	    return n;
+	}
+
+	//기존 계정 카카오 연동
+	@Override
+	public int linkKakaoAccount(long userseq, String email, String socialUserid) {
+
+	    Map<String, Object> paraMap = new HashMap<>();
+
+	    paraMap.put("userseq", userseq);
+	    paraMap.put("email", email);
+	    paraMap.put("socialUserid", socialUserid);
+
+	    return sqlsession.update("member_kth.linkKakaoAccount", paraMap);
+	}
 	
 }

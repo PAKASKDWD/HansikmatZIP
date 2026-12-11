@@ -38,7 +38,9 @@
 
 	        // 카카오 로그인은 추후 구현
 	        $("button#btnKakaoLogin").on("click", function() {
-	            
+	 
+	        	    location.href = contextPath + "auth/kakao/login";
+
 	        });
 	        
 	        
@@ -788,13 +790,12 @@
             </div>
 
 		   <!-- 카카오 로그인 -->
-				<button type="button" id="btnKakaoLogin"
-				        th:onclick="|location.href='@{/kakaoRegister}'|">
+				<button type="button" id="btnKakaoLogin">
 				
 				    <img th:src="@{/images/kth/login/kakaologin.png}"
 				         class="kakao-icon" alt="카카오">
 				
-				    카카오로 간편 로그인
+				       카카오로 간편 로그인
 				
 				</button>
 

@@ -164,28 +164,42 @@ header {
 .header-icons .mypage-profile {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 12px;
     padding: 12px 10px;
-    text-align:center;
 }
 
 /* 프로필 아이콘 */
 .mypage-profile > i {
-    font-size: 30px;
+    font-size: 20px;
     color: #203681;
-    position:relative;
-    left: -30px;
-    
+    flex-shrink: 0;
+    width: 30px;
+    text-align: center;
 }
 
 /* 프로필 닉네임 */
 .mypage-profile > span {
+    flex: 1;
+    min-width: 0;
     font-size: 14px;
     font-weight: 600;
     color: #222222;
-    position:relative;
-    left:-18px;
+    text-align: center;
+    padding-right:40px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 닉네임 6~7자 */
+.mypage-profile > span.nickname-medium {
+    font-size: 12px;
+}
+
+/* 닉네임 8~10자 */
+.mypage-profile > span.nickname-long {
+    font-size: 10px;
 }
 
 /* 메뉴 구분선 */
