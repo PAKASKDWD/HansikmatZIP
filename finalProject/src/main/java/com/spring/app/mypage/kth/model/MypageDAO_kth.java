@@ -42,6 +42,24 @@ public interface MypageDAO_kth {
 
 	// 게시 상태별 레시피 개수
 	Map<String, Object> getMyRecipeCounts(long userseq);
+	
+	// 내가 작성한 댓글 전체 개수 조회
+	int getMyCommentTotalCount(Map<String, Object> paraMap);
+
+	// 내가 작성한 댓글 목록 조회 (페이징)
+	List<Map<String, Object>> getMyComments(Map<String, Object> paraMap);
+
+	// 내가 작성한 요리후기 전체 개수 조회
+	int getMyReviewTotalCount(Map<String, Object> paraMap);
+
+	// 내가 작성한 요리후기 목록 조회 (페이징)
+	List<Map<String, Object>> getMyReviews(Map<String, Object> paraMap);
+	
+	// 작성한 댓글 및 받은 댓글 건수
+	Map<String, Object> getMyCommentCounts(long userseq);
+
+	// 작성한 후기 및 받은 후기 건수
+	Map<String, Object> getMyReviewCounts(long userseq);
 
 
 }

@@ -119,8 +119,8 @@
              th:each="event : ${activeEvents}">
 
             <a th:href="@{/event/detail(eventseq=${event.EVENTSEQ})}">
-                <img th:src="@{/images/event/{img}(img=${event.EVENT_IMAGE_FILENAME})}"
-                     th:alt="${event.EVENT_SUBJECT}">
+                <img th:src="@{/eventimageimage/{filename}(filename=${event.EVENT_IMAGE_FILENAME})}"
+     th:alt="${event.EVENT_SUBJECT}">
             </a>
 
         </div>

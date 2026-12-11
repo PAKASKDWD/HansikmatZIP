@@ -8,14 +8,25 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.spring.app.index.kth.service.IndexService_kth;
 
 @Controller
+@RequestMapping(value="/")
 public class IndexController {
 
 	@Autowired
 	private IndexService_kth service;
+	
+	
+    //=== 메인 페이지 요청 === 
+@GetMapping("/") 
+public String main() {
+	return "redirect:/index";
+	
+}
+
 	
     @GetMapping("/index")
     public String main(Model model) {

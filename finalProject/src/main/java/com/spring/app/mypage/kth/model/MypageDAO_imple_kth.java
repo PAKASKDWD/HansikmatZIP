@@ -117,6 +117,49 @@ public class MypageDAO_imple_kth implements MypageDAO_kth {
             "mypage_kth.getMyRecipeCounts", userseq
         );
     }
+    
+    
+    
+ // 내가 작성한 댓글 전체 개수 조회
+    @Override
+    public int getMyCommentTotalCount(Map<String, Object> paraMap) {
+        return sqlsession.selectOne("mypage_kth.getMyCommentTotalCount", paraMap);
+    }
+
+
+    // 내가 작성한 댓글 목록 조회
+    @Override
+    public List<Map<String, Object>> getMyComments(Map<String, Object> paraMap) {
+        return sqlsession.selectList("mypage_kth.getMyComments", paraMap);
+    }
+
+
+    // 내가 작성한 요리후기 전체 개수 조회
+    @Override
+    public int getMyReviewTotalCount(Map<String, Object> paraMap) {
+        return sqlsession.selectOne("mypage_kth.getMyReviewTotalCount", paraMap);
+    }
+
+
+    // 내가 작성한 요리후기 목록 조회
+    @Override
+    public List<Map<String, Object>> getMyReviews(Map<String, Object> paraMap) {
+        return sqlsession.selectList("mypage_kth.getMyReviews", paraMap);
+    }
+    
+    
+    
+    // 작성한 댓글 및 받은 댓글 건수
+    @Override
+    public Map<String, Object> getMyCommentCounts(long userseq) {
+        return sqlsession.selectOne("mypage_kth.getMyCommentCounts", userseq);
+    }
+
+    // 작성한 후기 및 받은 후기 건수
+    @Override
+    public Map<String, Object> getMyReviewCounts(long userseq) {
+        return sqlsession.selectOne("mypage_kth.getMyReviewCounts", userseq);
+    }
 
 
 }

@@ -91,7 +91,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <th:block th:if="${todayRecipe != null}">
 
             <div class="today-recipe-photo">
-                <img th:src="@{/images/recipe/{img}(img=${todayRecipe.R_IMGNAME})}"
+                <img th:src="@{/recipeimage/{img}(img=${todayRecipe.R_IMGNAME})}"
                      th:alt="${todayRecipe.R_SUBJECT}">
             </div>
 
@@ -172,7 +172,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     <div class="main-recipe-photo">
 
-                        <img th:src="@{/images/recipe/{img}(img=${recipe.R_IMGNAME})}"
+                         <img th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
                              th:alt="${recipe.R_SUBJECT}">
 
                     </div>
@@ -235,8 +235,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
 	                <a th:href="@{/event/detail(eventseq=${event.EVENTSEQ})}">
 
-	                    <img th:src="@{/images/event/{img}(img=${event.EVENT_IMAGE_FILENAME})}"
-	                         th:alt="${event.EVENT_SUBJECT}">
+	                    <img th:src="@{/eventimageimage/{filename}(filename=${event.EVENT_IMAGE_FILENAME})}"
+     th:alt="${event.EVENT_SUBJECT}">
 
 	                </a>
 
@@ -340,7 +340,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     <div class="main-recipe-photo">
 
-                        <img th:src="@{/images/recipe/{img}(img=${recipe.R_IMGNAME})}"
+                        <img th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
                              th:alt="${recipe.R_SUBJECT}">
 
                     </div>
@@ -404,7 +404,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     <div class="main-recipe-photo">
 
-                        <img th:src="@{/images/recipe/{img}(img=${recipe.R_IMGNAME})}"
+                        <img th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
                              th:alt="${recipe.R_SUBJECT}">
 
                     </div>
