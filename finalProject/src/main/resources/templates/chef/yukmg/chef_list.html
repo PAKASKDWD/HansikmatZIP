@@ -141,7 +141,7 @@
 	<!--/* 쉐프 신청 */-->
 	<div class="chef-apply-wrap p-3">
 		<div class="chef-apply">
-			<a href="#" class="rounded-3">
+			<a th:href="@{km/chef(userseq=${dto.userseq})}" class="rounded-3">
 				<img alt="쉐프 신청 배너" th:src="@{/images/yukmg/apply-chef.png}" class="">
 			</a>
 		</div>
