@@ -1,0 +1,599 @@
+.mypage-wrap {
+    --mp-blue: #1E3A8A;
+    --mp-accent: #203681;
+    --mp-soft: #edf2fc;
+    width: 1225px;
+    max-width: 94%;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 22px;
+    color: #222;
+    align-items: start;
+}
+.mypage-wrap * { box-sizing: border-box; }
+.mypage-sidebar { display: grid; gap: 18px; }
+.mypage-profile2 { background: #fff; border-radius: 14px; padding: 40px 18px 35px; text-align: center; border: 1px solid #e5e7eb; }
+.mypage-avatar { position: relative; display: grid; place-items: center; width: 95px; height: 95px; border-radius: 50%; background: white; color: var(--mp-blue); font-size: 43px; margin: 0 auto 12px;  
+  /* 프로필 테두리 */
+  border: 2px solid var(--mp-blue);
+  box-sizing: border-box;}
+.mypage-camera { position: absolute; bottom: 0; right: 0; border: 2px solid white; background: #e2e8f0; color: #64748b; border-radius: 50%; width: 25px; height: 25px; display: grid; place-items: center; font-size: 11px; }
+.mypage-profile2 h2 { font-size: 19px; font-weight: 700; margin: 0 0 8px; }
+.mypage-summary { color: #777; font-size: 12px; margin: 0 0 20px; overflow-wrap: anywhere; }
+.mypage-stats { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #eee; padding: 16px 0 0; margin: 0; }
+.mypage-stats li { display: grid; gap: 5px; font-size: 12px; color: #666; }
+.mypage-stats li + li { border-left: 1px solid #eee; }
+.mypage-stats i { color: var(--mp-blue); font-size: 16px; }
+.mypage-stats strong { color: #222; font-size: 16px; }
+
+/* 마이페이지 이벤트 배너 */
+.mypage-promo {
+    position: relative;
+    display: flex;
+    padding: 0;
+    min-width: 0;
+    min-height: 190px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+/* 이벤트 캐러셀 영역 */
+.mypage-promo .main-track {
+    display: flex;
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+}
+
+.mypage-promo .main-track::-webkit-scrollbar {
+    display: none;
+}
+
+/* 이벤트 배너 */
+.mypage-event-banner {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    scroll-snap-align: start;
+    overflow: hidden;
+}
+
+/* 이벤트 이미지 링크 */
+.mypage-event-banner a {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1200 / 630;
+    overflow: hidden;
+}
+
+/* 이벤트 이미지 */
+.mypage-event-banner img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+}
+.mypage-promo .main-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    color: #333;
+    cursor: pointer;
+}
+
+.mypage-promo .main-prev {
+    left: 8px;
+}
+
+.mypage-promo .main-next {
+    right: 8px;
+}
+
+.mypage-promo .main-arrow:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.mypage-activity { background:#fff; border-radius:35px; min-height:550px; padding:30px 48px 26px; display:flex; flex-direction:column; }
+.mypage-activity [hidden] { display:none !important; }
+.mypage-activity button { font:inherit; cursor:pointer; border:0; background:none; color:#777; }
+.mp-tabs { display:flex; gap:22px; border-bottom:1px solid #eee; }
+.mp-tabs button { padding:10px 8px 13px; font-size:15px; font-weight:600; border-bottom:3px solid transparent; }
+.mp-tabs button.active { color:var(--mp-blue); border-bottom-color:var(--mp-blue); }
+.mp-tabs i { margin-right:5px; }
+.mp-toolbar { display:flex; justify-content:space-between; align-items:center; padding:13px 0; border-bottom:1px solid #eee; gap:8px; }
+.mp-filters,.mp-sort { display:flex; gap:5px; }
+.mp-toolbar button { font-size:12px; padding:5px 11px; border-radius:20px; }
+.mp-toolbar button.active { background:var(--mp-soft); color:var(--mp-blue); font-weight:700; }
+.mp-empty { flex:1; min-height:310px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px 0; }
+.mp-empty-icon { color:var(--mp-blue); font-size:80px; line-height:1; margin-bottom:20px; }
+.mp-icon-fallback { display:none; }
+.mp-empty-icon.use-fallback > i:first-child { display:none; }
+.mp-empty-icon.use-fallback .mp-icon-fallback { display:inline-block; }
+.mp-empty h1 { font-size:23px; font-weight:700; margin:0 0 10px; }
+.mp-empty p { font-size:14px; line-height:1.65; color:#777; margin:0 0 22px; }
+.mp-empty .mp-create { background:var(--mp-blue); color:white; padding:11px 27px; border-radius:24px; font-size:14px; font-weight:700; }
+.mp-create:disabled { cursor:default; }
+.mp-create i { margin-right:6px; }
+.mp-search { display:flex; align-items:center; gap:10px; width:420px; max-width:100%; margin:0 auto; border:1px solid #ddd; border-radius:24px; padding:9px 17px; color:var(--mp-blue); }
+.mp-search input { width:100%; min-width:0; border:0; outline:none; font:inherit; font-size:13px; background:transparent; }
+.mp-search:focus-within { border-color:var(--mp-blue); }
+@media(max-width:850px){.mypage-wrap{grid-template-columns:1fr}.mypage-sidebar{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.mypage-activity{padding:20px 16px;border-radius:20px}.mypage-sidebar{grid-template-columns:1fr}.mp-tabs{gap:5px}.mp-tabs button{font-size:13px}.mp-toolbar button{padding:5px 6px}.mp-empty h1{font-size:19px}}
+
+/* 프로필 사진 */
+#profilePreview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
+}
+
+/* 카메라 버튼 */
+.mypage-camera {
+    cursor: pointer;
+    z-index: 2;
+    padding: 0;
+}
+
+.mypage-camera:hover {
+    background: #cbd5e1;
+}
+
+/* 프로필 사진 선택 메뉴 */
+.profile-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 185px;
+    padding: 5px;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    z-index: 10;
+}
+
+/* 메뉴 버튼 */
+.profile-menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background: #fff;
+    color: #333;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.profile-menu button i {
+    color: var(--mp-blue);
+}
+
+.profile-menu button:hover {
+    background: var(--mp-soft);
+}
+
+.mypage-avatar [hidden] {
+    display: none !important;
+}
+
+/* 소개글 수정 */
+button.mypage-summary {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto 20px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    line-height: 1.6;
+    text-align: center;
+}
+
+button.mypage-summary:hover {
+    color: var(--mp-blue);
+}
+
+.mypage-summary i {
+    margin: 3px 0 0;
+    flex-shrink: 0;
+}
+
+#summaryText {
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+
+
+.mp-summary-modal { border-radius: 16px; text-align: left; }
+.mp-summary-modal .modal-title { font-size: 18px; font-weight: 700; }
+.mp-summary-modal .form-label { font-size: 14px; color: #555; }
+.mp-summary-modal textarea { margin-right:30px; resize: vertical; font-size: 14px; }
+.mp-summary-modal textarea:focus { border-color: #1E3A8A; box-shadow: 0 0 0 3px #edf2fc; }
+.mp-summary-count { text-align: right; font-size: 12px; color: #777; margin-top: 8px; }
+.mp-summary-help { font-size: 12px; color: #777; margin: 8px 0 0; }
+.mp-summary-save { background: #1E3A8A; color: #fff; }
+.mp-summary-save:hover, .mp-summary-save:focus-visible { background: #203681; color: #fff; }
+
+
+
+
+/* 멤버십 */
+.mypage-membership { background: #fff; border-radius: 35px; min-height: 510px; padding: 60px 35px; }
+.mypage-heading { text-align: center; margin-bottom: 32px; }
+.mypage-heading .mypage-brand { color: var(--mp-blue); font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.mypage-heading h1 { font-size: clamp(20px, 2.2vw, 27px); font-weight: 700; margin: 0 0 10px; }
+.mypage-heading p { font-size: 13px; color: #777; margin: 0; }
+.mypage-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 550px; margin: 0 auto; }
+.mypage-plan { border: 1px solid #ddd; border-radius: 12px; padding: 22px 18px; min-height: 255px; background: #fff; }
+.mypage-plus { border-color: var(--mp-blue); background: #fafbff; }
+.mypage-plan h2 { font-size: 18px; font-weight: 700; margin: 0 0 8px; }
+.mypage-tag { font-size: 11px; color: var(--mp-blue); background: var(--mp-soft); padding: 3px 7px; border-radius: 12px; }
+.mypage-price { font-size: 27px; font-weight: 700; margin: 0 0 16px; }
+.mypage-price small { font-size: 12px; font-weight: 400; color: #777; }
+.mypage-current, .mypage-subscribe { display: block; width: 100%; border-radius: 24px; padding: 9px 5px; font-size: 13px; font-weight: 600; text-align: center; }
+.mypage-current { border: 1px solid #e5e7eb; color: #777; }
+.mypage-subscribe { border: 0; background: var(--mp-blue); color: #fff; cursor: not-allowed; }
+.mypage-plan ul { list-style: none; padding: 16px 0 0; margin: 16px 0 0; border-top: 1px solid #e5e7eb; }
+.mypage-plan li { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; margin-bottom: 13px; line-height: 1.5; }
+.mypage-plan li i { color: var(--mp-accent); margin-top: 3px; }
+.mypage-plan li small { display: block; font-size: 11px; color: #777; }
+
+
+
+
+/* 검색창 및 레시피 등록 버튼 */
+.mp-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.mp-actions .mp-search {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.mp-actions .mp-search input {
+    width: 100%;
+    min-width: 0;
+}
+
+.mp-actions .mp-create {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 10px;
+    background: #1E3A8A;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.mp-actions .mp-create:hover {
+    background: #172e70;
+}
+
+.mp-actions[hidden] {
+    display: none;
+}
+
+/* =========================================
+   마이페이지 - 레시피 목록
+========================================= */
+
+/* 레시피 목록 전체 */
+.mp-recipe-list {
+    width: 100%;
+}
+
+/* 전체 개수 및 현재 페이지 */
+.mp-list-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0 14px;
+    font-size: 13px;
+    color: #777;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.mp-list-summary strong {
+    color: var(--mp-blue);
+    font-weight: 700;
+}
+
+/* 레시피 개별 항목 */
+.mp-recipe-item {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 1px solid #eee;
+}
+
+/* 레시피 썸네일 */
+.mp-recipe-thumb {
+    flex-shrink: 0;
+    width: 110px;
+    height: 95px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f3f4f6;
+    border-radius: 12px;
+    overflow: hidden;
+    color: #bbb;
+    font-size: 32px;
+}
+
+.mp-recipe-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* 레시피 정보 */
+.mp-recipe-info {
+    flex: 1;
+    min-width: 0;
+}
+
+/* 레시피 제목 */
+.mp-recipe-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #222;
+    margin: 0 0 9px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 등록일 */
+.mp-recipe-date {
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: #999;
+}
+
+/* 조회수, 댓글수, 스크랩수 */
+.mp-recipe-stats {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    font-size: 12px;
+    color: #777;
+}
+
+.mp-recipe-stats i {
+    margin-right: 3px;
+}
+
+/* 수정 및 삭제 버튼 영역 */
+.mp-recipe-buttons {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 8px;
+}
+
+/* 수정 및 삭제 공통 */
+.mp-recipe-buttons button {
+    padding: 8px 13px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #fff;
+    transition: background 0.2s;
+}
+
+/* 수정 버튼 */
+.mp-recipe-buttons .mp-recipe-edit {
+    color: var(--mp-blue);
+}
+
+.mp-recipe-buttons .mp-recipe-edit:hover {
+    background: var(--mp-soft);
+    border-color: var(--mp-blue);
+}
+
+/* 삭제 버튼 */
+.mp-recipe-buttons .mp-recipe-delete {
+    color: #dc2626;
+}
+
+.mp-recipe-buttons .mp-recipe-delete:hover {
+    background: #fef2f2;
+    border-color: #dc2626;
+}
+
+
+/* =========================================
+   마이페이지 - 공통 페이징바
+========================================= */
+
+.mp-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    margin-top: 28px;
+    padding: 8px 0;
+}
+
+.mp-pagination button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #666;
+    background: #fff;
+}
+
+.mp-pagination button:hover:not(:disabled) {
+    background: var(--mp-soft);
+    color: var(--mp-blue);
+}
+
+/* 현재 페이지 */
+.mp-pagination button.active,
+.mp-pagination button.active:hover {
+    background: var(--mp-blue);
+    color: #fff;
+    font-weight: 700;
+}
+
+/* 비활성화 버튼 */
+.mp-pagination button:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+
+/* 모바일 대응 */
+@media (max-width: 520px) {
+
+    .mp-recipe-item {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .mp-recipe-thumb {
+        width: 80px;
+        height: 80px;
+    }
+
+    .mp-recipe-title {
+        font-size: 14px;
+    }
+
+    .mp-recipe-buttons {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .mp-pagination {
+        gap: 3px;
+    }
+
+}
+
+
+/* 게시 상태별 개수 */
+.mp-filters button span {
+    margin-left: 3px;
+    font-weight: 700;
+}
+
+/* 임시저장 / 검수대기 상태 */
+.mp-recipe-status {
+    display: inline-block;
+    padding: 4px 10px;
+    background: var(--mp-soft);
+    color: var(--mp-blue);
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 15px;
+}
+
+/* 검색 버튼 */
+.mp-search button {
+    flex-shrink: 0;
+    color: var(--mp-blue);
+    padding: 0;
+    font-size: 15px;
+}
+
+.mp-search input {
+    flex: 1;
+    min-width: 0;
+}
+
+/* 작성중 버튼 줄바꿈 방지 */
+.mp-recipe-buttons button {
+    white-space: nowrap;
+}
+
+/* 레시피 제목 */
+.mp-recipe-title {
+    cursor: default;
+}
+
+/* 모바일 대응 */
+@media (max-width: 520px) {
+
+    .mp-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .mp-actions .mp-create {
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+
+}
+
+
+/* 사이드바 캐러셀 버튼 */
+.mypage-promo .main-arrow {
+    background: #fff;
+    color: #1E3A8A;
+    border: 1px solid #e5e7eb;
+    border-radius: 50%;
+    cursor: pointer;
+    opacity: 1;
+    transition: opacity 0.2s;
+}
+
+/* 이동할 수 없는 방향 */
+.mypage-promo .main-arrow:disabled {
+    opacity: 0.25;
+    cursor: default;
+    pointer-events: none;
+}

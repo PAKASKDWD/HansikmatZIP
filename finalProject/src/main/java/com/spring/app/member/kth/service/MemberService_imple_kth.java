@@ -153,6 +153,15 @@ public class MemberService_imple_kth implements MemberService_kth {
         // 2. 아이디와 비밀번호가 올바른지 인증하기
         Authentication authentication =
                 authenticationManager.authenticate(authenticationToken);
+        
+        return issueLoginToken(authentication, request, response);
+    }
+
+    // JWT 공통 로그인 처리
+    private JwtToken_kth issueLoginToken(
+            Authentication authentication,
+            HttpServletRequest request,
+            HttpServletResponse response) {
 
         // 3. 인증된 회원정보를 가지고 JWT 토큰 생성하기
         JwtToken_kth jwtToken =
@@ -217,6 +226,44 @@ public class MemberService_imple_kth implements MemberService_kth {
     }
     
     
+ // 카카오 JWT 로그인
+    @Override
+    public JwtToken_kth kakaoLogin(
+            String socialUserid,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+
+        // 카카오 고유 ID로 회원정보 조회
+        MemberDTO_kth memberDto =
+                dao.findBySocialUserid(socialUserid);
+
+        if (memberDto == null) {
+            throw new BadCredentialsException(
+                    "존재하지 않는 카카오 회원입니다.");
+        }
+
+        // 인증 객체에 비밀번호 정보가 포함되지 않도록 제거
+        memberDto.setPasswd(null);
+
+        // 인증된 회원정보 생성
+        CustomUserDetails_kth principal =
+                new CustomUserDetails_kth(memberDto);
+
+        // 카카오 인증이 완료된 회원의 인증 객체 생성
+        Authentication authentication =
+                new UsernamePasswordAuthenticationToken(
+                        principal,
+                        "",
+                        principal.getAuthorities());
+
+        // 공통 JWT 로그인 처리
+        return issueLoginToken(authentication, request, response);
+    }
+    
+    
+    
+    
+    
     // JWT 토큰 재발급하기
     @Override
     public JwtToken_kth reissue(String refreshToken,
@@ -258,6 +305,8 @@ public class MemberService_imple_kth implements MemberService_kth {
         // 기존 인증 회원과 Refresh Token 회원이 일치하는지 확인하기
         Authentication currentAuthentication =
                 SecurityContextHolder.getContext().getAuthentication();
+        
+        
 
         if(currentAuthentication != null
                 && currentAuthentication.isAuthenticated()

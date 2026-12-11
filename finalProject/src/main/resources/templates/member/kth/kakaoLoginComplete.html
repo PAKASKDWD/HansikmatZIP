@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>카카오 로그인</title>
+
+    <script th:inline="javascript">
+
+        const contextPath = /*[[@{/}]]*/ '';
+
+        // JWT 로그인 정보
+        const jwt = {
+            grantType: /*[[${grantType}]]*/ null,
+            accessToken: /*[[${accessToken}]]*/ null,
+            accessTokenExpiresIn:
+                /*[[${accessTokenExpiresIn}]]*/ null,
+            userseq: /*[[${userseq}]]*/ null
+        };
+
+        // JWT 토큰 확인
+        if (jwt.accessToken) {
+
+            // 기존 일반 로그인과 동일하게 JWT 저장
+            localStorage.setItem("JWT", JSON.stringify(jwt));
+
+            // 메인 페이지 이동
+            location.replace(contextPath + "index");
+ 			
+			
+        } else {
+
+            alert("카카오 로그인에 실패했습니다.");
+            location.replace(contextPath + "login");
+
+        }
+
+    </script>
+</head>
+<body>
+</body>
+</html>

@@ -27,6 +27,12 @@ public interface MemberService_kth {
     JwtToken_kth login(String userid, String passwd,
                        HttpServletRequest request,
                        HttpServletResponse response);
+    
+    // 카카오 JWT 로그인
+    JwtToken_kth kakaoLogin(String socialUserid,
+                            HttpServletRequest request,
+                            HttpServletResponse response);
+    
     // JWT 토큰 재발급하기
     JwtToken_kth reissue(String refreshToken,
                          HttpServletRequest request,

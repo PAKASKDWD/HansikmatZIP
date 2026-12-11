@@ -36,8 +36,13 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
         <div class="header-icons">
 
 			<a sec:authorize="isAuthenticated()"
-			   href="#" class="icon-circle bell" aria-label="알림">
+			   th:href="@{/notice/notice_list}" class="icon-circle bell position-relative" aria-label="알림">
 			    <i class="fa-solid fa-bell"></i>
+			    
+			    <!-- 신규 알림 있을 때만 렌더링하거나 d-none 클래스 제거 -->
+			    <span id="noti-dot" class="d-none position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle">
+			        <span class="visually-hidden">New alerts</span>
+			    </span>
 			</a>
            
 		    
@@ -57,26 +62,30 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 			class="dropdown-menu mypage-menu"
 			aria-labelledby="mypageDropdown">
 		
-		        <!-- 프로필 영역 -->
-		        <a class="dropdown-item mypage-profile" href="#">
-		            <i class="fa-solid fa-circle-user"></i>
-		            <span sec:authentication="principal.nickname"></span>
-		        </a>
+			<!-- 프로필 영역 -->
+			<a class="dropdown-item mypage-profile" href="#">
+			    <i class="fa-solid fa-circle-user"></i>
+
+			    <span sec:authentication="principal.nickname"
+			          th:classappend="${#strings.length(#authentication.principal.nickname) >= 8 ? 'nickname-long' :
+			                          (#strings.length(#authentication.principal.nickname) >= 6 ? 'nickname-medium' : '')}">
+			    </span>
+			</a>
 		
 		        <div class="mypage-divider"></div>
 		
 		        <!-- 메뉴 영역 -->
 		        <div class="mypage-menu-list">
 		
-		            <a class="dropdown-item" th:href="@{/}">내 활동</a>
+		            <a class="dropdown-item" th:href="@{/myActivity}">내 활동</a>
 		
 		            <a class="dropdown-item" th:href="@{/}">노트</a>
 		
-		            <a class="dropdown-item" th:href="@{/}">문의하기</a>
+		            <a class="dropdown-item" th:href="@{/qna/list}">문의하기</a>
 		
-		            <a class="dropdown-item" th:href="@{/}">나만의 냉장고</a>
+		            <a class="dropdown-item" th:href="@{/recipes/ingredientView}">나만의 냉장고</a>
 		
-		            <a class="dropdown-item" th:href="@{/}">멤버십</a>
+		            <a class="dropdown-item" th:href="@{/membership}">멤버십</a>
 		
 		            <a class="dropdown-item" th:href="@{/}">회원정보수정</a>
 		
@@ -95,7 +104,7 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 
 			<a sec:authorize="isAuthenticated()"
-			   href="#" class="icon-circle write" aria-label="글쓰기">
+			   th:href="@{/km/recipe/recipeRegister}" class="icon-circle write" aria-label="글쓰기">
 			    <i class="fa-solid fa-pen-to-square"></i>
 			</a>
             
@@ -133,19 +142,37 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
             <li><a th:href="@{/knowhow/list}">노하우</a></li>
             <li><a th:href="@{/event/list}">이벤트</a></li>
             <li><a th:href="@{/chef/chef_list}">쉐프</a></li>
-            <li><a th:href="@{/academy/nearbyAcademy}">내주변 학원</a></li>
+            <li><a th:href="@{/academy/nearbyAcademy}">내주변 학원</a></li>            
             
-            <!-- 제미나이AI -->
-            <li class="nav-item dropdown">
-		      <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" data-bs-toggle="dropdown">레시피AI</a>  
-		      <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-		         <a class="dropdown-item" th:href="@{/recipes/home}">레시피홈</a>
-		      </div>
-		   	</li>
-            <!-- 제미나이AI 끝 -->
         </ul>
     </nav>
 
+	<!-- 로그인 상태일 때만 안 읽은 알림 개수 체크 스크립트 실행 -->
+    <script sec:authorize="isAuthenticated()" th:inline="javascript">
+    /*<![CDATA[*/
+        $(document).ready(function() {
+            checkUnreadNotice();
+        });
+
+        function checkUnreadNotice() {
+            $.ajax({
+                url: /*[[@{/notice/unread-count}]]*/ '/notice/unread-count',
+                type: "GET",
+                dataType: "json",
+                success: function(res) {
+                    if (res.unreadCount > 0) {
+                        $("#noti-dot").removeClass("d-none");
+                    } else {
+                        $("#noti-dot").addClass("d-none");
+                    }
+                },
+                error: function(xhr) {
+                    console.error("알림 상태 조회 실패:", xhr);
+                }
+            });
+        }
+    /*]]>*/
+    </script>
 </header>
 
 		
