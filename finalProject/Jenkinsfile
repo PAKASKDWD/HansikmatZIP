@@ -23,8 +23,10 @@ pipeline {
 
         stage('Build with Gradle') {
             steps {
+				dir('finalProject'){
                 sh 'chmod +x ./gradlew'
                 sh './gradlew clean build'
+                }
             }
         }
 
@@ -53,6 +55,7 @@ pipeline {
                             cd $APP_DIR
                             docker compose pull
                             docker compose up -d --force-recreate
+                            docker image prune -f
                         '
                     """
                 }
