@@ -11,7 +11,7 @@
 			(noticeseq, fk_userseq, notice_contents, fk_followerseq, view_status)
 		VALUES
 			(seq_noticeseq.nextval, #{followingUserseq}, 
-			#{follwerNick} || '님이 나를 팔로우합니다.', #{followerUserseq}, 0)
+			#{followerNick} || '님이 나를 팔로우합니다.', #{followerUserseq}, 0)
 	</insert>
 
 	<!-- 언팔로우 -->
