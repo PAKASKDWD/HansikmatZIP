@@ -197,13 +197,13 @@
 							<span class="ranking-num fs-3 fw-semibold" 
 								th:text="${(currentShowPageNo - 1) * sizePerPage + status.count}">1</span>
 							<div class="profile-zone">
-								<a href="#">
+								<a th:href="@{/myActivity(userseq=${dto.userseq})}">
 									<img alt="프사" th:src="@{/profileimage/{filename}(filename=${dto.profile_sysfilename})}" class="profile-photo">
 								</a>								
 							</div>
 							<div class="desc-zone">
 								<div class="name-zone d-flex justify-content-start flex-row align-items-center gap-4">
-									<a href="#" class="chef-name">
+									<a th:href="@{/myActivity(userseq=${dto.userseq})}" class="chef-name">
 										<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
 									</a>
 									<button type="button" 
@@ -300,13 +300,13 @@
 							<!-- <span class="ranking-num fs-3 fw-semibold" 
 								th:text="${(currentShowPageNo - 1) * sizePerPage + status.count}">1</span> -->
 							<div class="profile-zone">
-								<a href="#">
+								<a th:href="@{/myActivity(userseq=${dto.userseq})}">
 									<img alt="프사" th:src="@{/profileimage/{filename}(filename=${dto.profile_sysfilename})}" class="profile-photo">
 								</a>								
 							</div>
 							<div class="desc-zone">
 								<div class="name-zone d-flex justify-content-start flex-row align-items-center gap-4">
-									<a href="#" class="chef-name">
+									<a th:href="@{/myActivity(userseq=${dto.userseq})}" class="chef-name">
 										<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
 									</a>
 									<button type="button" 
@@ -402,13 +402,13 @@
 					<!-- /* 쉐프 카드 */ -->
 					<li th:each="dto, status: ${chefDTOList}" class="rounded-3 border p-3 d-flex justify-content-start align-items-center gap-4 mb-3">
 						<div class="profile-zone">
-							<a href="#">
+							<a th:href="@{/myActivity(userseq=${dto.userseq})}">
 								<img alt="프사" th:src="@{/profileimage/{filename}(filename=${dto.profile_sysfilename})}" class="profile-photo">
 							</a>								
 						</div>
 						<div class="desc-zone">
 							<div class="name-zone d-flex justify-content-start flex-row align-items-center gap-4">
-								<a href="#" class="chef-name">
+								<a th:href="@{/myActivity(userseq=${dto.userseq})}" class="chef-name">
 									<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
 								</a>
 								<button type="button" 
