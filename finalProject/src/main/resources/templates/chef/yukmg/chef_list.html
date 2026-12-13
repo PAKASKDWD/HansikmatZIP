@@ -24,7 +24,17 @@
 	*/-->
 	<script th:inline="javascript">
 	 /*<![CDATA[*/ 
+		/* 팔로잉 쉐프 탭 클릭 시 비로그인 체크 */
+		$(document).on("click", "#following-chef-link", function(e) {
+		    const loginUserseq = /*[[${loginUserseq}]]*/ 0;
 		
+		    if (!loginUserseq || loginUserseq === 0) {
+		        e.preventDefault(); // 기본 링크 이동(/chef/following_list) 차단
+		        if (confirm("로그인이 필요한 서비스입니다. 로그인 페이지로 이동하시겠습니까?")) {
+		            location.href = /*[[@{/login}]]*/ '/login';
+		        }
+		    }
+		});
 	 	
 		 $(document).on("click", ".sub-tab-btn", function() {
 		    const tab = $(this).data("tab"); // 'ranking' 또는 'new'
@@ -43,7 +53,7 @@
 		    }
 		    location.href = url;
 		});
-		 		 
+		 
 		 /* 팔로우 버튼 클릭 이벤트 */
 		 $(document).on("click", ".followBtn", function() {
 			const $btn = $(this);
