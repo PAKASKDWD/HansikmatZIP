@@ -15,13 +15,13 @@
 	    ) VALUES (
 	        seq_noticeseq.nextval,
 	        #{fk_userseq},
-	        #{notice_contents},
+	        (SELECT nickname || ' 님이 나를 팔로우합니다.' FROM tbl_user WHERE userseq = #{fk_followerseq}),
 	        #{fk_followerseq},
 	        0
 	    )
     </insert>
 
-    <!-- 2. 로그인 유저의 팔로우 알림 목록 조회 (신규 + 읽음 전체) -->
+    <!-- 2. 로그인 유저의 알림 목록 조회 (신규 + 읽음 전체) -->
     <select id="selectFollowNoticeList" parameterType="int" resultType="com.spring.app.notice.yukmg.domain.NoticeDTO">
         SELECT 
 	        N.noticeseq,
@@ -31,15 +31,12 @@
 	        N.fk_eventseq,
 	        N.fk_recipeseq,
 	        N.view_status,
+	        TO_CHAR(N.notice_date, 'YYYY.MM.DD HH24:MI:SS') AS notice_date,
 	        U.nickname,
-	        U.profile_sysfilename,
-	        TO_CHAR(F.follow_date, 'YYYY.MM.DD HH24:MI:SS') AS notice_date
+	        U.profile_sysfilename
 	    FROM tbl_notice N
 	    LEFT JOIN tbl_user U 
-	      ON N.fk_followerseq = U.userseq
-	    LEFT JOIN tbl_follow F 
-	      ON N.fk_followerseq = F.follower_userseq 
-	     AND N.fk_userseq = F.following_userseq
+	      ON N.fk_followerseq = U.userseq	    
 	    WHERE N.fk_userseq = #{loginUserseq}
 	    ORDER BY N.noticeseq DESC
     </select>

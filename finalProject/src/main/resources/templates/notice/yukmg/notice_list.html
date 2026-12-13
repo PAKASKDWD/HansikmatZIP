@@ -304,18 +304,10 @@
 			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
 			            th:data-bs-target="'#collapse' + ${notice.noticeseq}" aria-expanded="false">
 			      
-			      <!-- 1. 알림 유형별 아이콘 분기 -->
-			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3"
-					      th:switch="${notice.noticeType}">
-					  <i th:case="'FOLLOW'" class="fa-solid fa-user-plus"></i>
-					  <i th:case="'COMMENT'" class="fa-solid fa-comment"></i>
-					  <i th:case="'REPLY'" class="fa-solid fa-comments"></i>
-					  <i th:case="'RECIPE_APPLY'" class="fa-solid fa-clipboard-check"></i>
-					  <i th:case="'EVENT'" class="fa-solid fa-trophy"></i>
-					  <i th:case="'CHEF_APPLY'" class="fa-solid fa-person-arrow-up-from-line"></i>
-					  <i th:case="'NEW_RECIPE'" class="fa-solid fa-user-pen"></i>
-					  <i th:case="*" class="fa-solid fa-bell"></i>
-					</span>
+			      <!-- 1. 단일 알림 아이콘 -->
+			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
+					  <i class="fa-solid fa-bell"></i>
+				  </span>
 			
 			      <span class="summary">
 					  <span class="date" th:text="${notice.notice_date}"></span>
@@ -327,14 +319,13 @@
 			
 			  <div th:id="'collapse' + ${notice.noticeseq}" class="accordion-collapse collapse">
 			    <div class="accordion-body">
-			      <!-- 3. 알림 본문 (줄바꿈 <br>이나 <em> 태그가 포함된 경우 th:utext 사용 가능) -->
-			      <p class="p-0 m-0 msg" th:utext="${notice.notice_contents}"></p>
+			      <!-- 3. 알림 본문 (NoticeDTO.getNoticeContents() 호출) -->
+			      <p class="p-0 m-0 msg" th:text="${notice.notice_contents}"></p>
 			      
 			      <div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			        <!-- 4. 이동할 URL이 있을 때만 '자세히' 버튼 표시 (쉐프 신청 결과 등은 자동 숨김) -->
 			        <button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill"
-				        th:if="${notice.targetUrl != null and notice.targetUrl != '#'}"
-				        th:data-url="@{${notice.targetUrl}}">자세히</button>
+					        th:if="${notice.targetUrl != null and notice.targetUrl != '#'}"
+					        th:data-url="@{${notice.targetUrl}}">자세히</button>
 			        <button type="button" class="btnConfirm btn btn-sm btn-primary rounded-pill">확인</button>
 			      </div>
 			    </div>
@@ -360,18 +351,10 @@
 			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
 			            th:data-bs-target="'#collapse' + ${notice.noticeseq}" aria-expanded="false">
 			      
-			      <!-- 1. 알림 유형별 아이콘 분기 -->
-			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3"
-					      th:switch="${notice.noticeType}">
-					  <i th:case="'FOLLOW'" class="fa-solid fa-user-plus"></i>
-					  <i th:case="'COMMENT'" class="fa-solid fa-comment"></i>
-					  <i th:case="'REPLY'" class="fa-solid fa-comments"></i>
-					  <i th:case="'RECIPE_APPLY'" class="fa-solid fa-clipboard-check"></i>
-					  <i th:case="'EVENT'" class="fa-solid fa-trophy"></i>
-					  <i th:case="'CHEF_APPLY'" class="fa-solid fa-person-arrow-up-from-line"></i>
-					  <i th:case="'NEW_RECIPE'" class="fa-solid fa-user-pen"></i>
-					  <i th:case="*" class="fa-solid fa-bell"></i>
-					</span>
+			      <!-- 1. 단일 알림 아이콘 -->
+			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
+					  <i class="fa-solid fa-bell"></i>
+				  </span>
 			
 			      <span class="summary">
 					  <span class="date" th:text="${notice.notice_date}"></span>
@@ -383,11 +366,10 @@
 			
 			  <div th:id="'collapse' + ${notice.noticeseq}" class="accordion-collapse collapse">
 			    <div class="accordion-body">
-			      <!-- 3. 알림 본문 (줄바꿈 <br>이나 <em> 태그가 포함된 경우 th:utext 사용 가능) -->
-			      <p class="p-0 m-0 msg" th:utext="${notice.notice_contents}"></p>
+			      <!-- 3. 알림 본문 (NoticeDTO.getNoticeContents() 호출) -->
+			      <p class="p-0 m-0 msg" th:text="${notice.notice_contents}"></p>
 			      
 			      <div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			        <!-- 4. 이동할 URL이 '#'이 아닐 때만 '자세히' 버튼 표시 (notice.target_url -> notice.targetUrl) -->
 					<button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill"
 					        th:if="${notice.targetUrl != null and notice.targetUrl != '#'}"
 					        th:data-url="@{${notice.targetUrl}}">자세히</button>
