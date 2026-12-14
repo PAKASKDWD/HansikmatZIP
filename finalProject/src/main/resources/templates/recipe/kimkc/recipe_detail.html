@@ -1372,20 +1372,36 @@
                   상단 메인 이미지, 프로필 오버랩, 제목, 요약정보
                  ========================================================= -->
             <section class="recipe-section text-center">
-                <div class="position-relative mx-auto rounded overflow-hidden bg-secondary-subtle" style="max-width: 900px; height: 420px;">
-                    <div th:if="${recipe.paid_check == '유료'}" class="paid-badge-triangle" title="유료 프리미엄 레시피">
-                        <i class="bi bi-star-fill"></i>
-                    </div>
-                    <img th:src="@{${'/recipeimage/' + (recipe.r_imgname != null ? recipe.r_imgname : '/images/no-image.png')}}"
-                         alt="레시피 메인 이미지" class="w-100 h-100 object-fit-cover">
-                         
-                    <!-- 우하단 조회수 배지 -->
+                <div class="position-relative mx-auto rounded overflow-hidden bg-secondary-subtle border"
+				     style="max-width: 900px; height: 420px;"
+				     th:with="hasMainImg=${recipe.r_imgname != null and !#strings.isEmpty(recipe.r_imgname) and recipe.r_imgname != 'null'}">
+				
+				    <!-- 유료 프리미엄 배지 -->
+				    <div th:if="${recipe.paid_check == '유료'}" class="paid-badge-triangle" title="유료 프리미엄 레시피">
+				        <i class="bi bi-star-fill"></i>
+				    </div>
+				
+				    <!-- 1) DB에 메인 이미지 파일명이 있을 때 (로드 실패 시 숨기고 아래 대체 박스 노출) -->
+				    <img th:if="${hasMainImg}"
+				         th:src="@{'/recipeimage/' + ${recipe.r_imgname}}"
+				         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+				         alt="레시피 메인 이미지"
+				         class="w-100 h-100 object-fit-cover">
+				
+				    <!-- 2) DB에 파일명이 없거나 실제 경로에 이미지가 없을 때 표시되는 대체 영역 -->
+				    <div class="w-100 h-100 d-flex flex-column justify-content-center align-items-center text-secondary"
+				         th:classappend="${hasMainImg} ? 'd-none' : ''">
+				        <i class="bi bi-image fs-1 mb-2"></i>
+				        <span>이미지 없음</span>
+				    </div>
+				
+				    <!-- 우하단 조회수 배지 -->
 				    <div class="position-absolute bottom-0 end-0 m-3 px-3 py-1 rounded-pill bg-dark bg-opacity-75 text-white small d-flex align-items-center gap-1 shadow-sm"
 				         style="backdrop-filter: blur(2px);">
 				        <i class="bi bi-eye"></i>
 				        <span th:text="${#numbers.formatInteger(recipe.r_views ?: 0, 1, 'COMMA')}">0</span>
 				    </div>
-                </div>
+				</div>
 
                 <div class="author-profile-wrapper">
                     <a th:href="@{/myActivity}" class="text-decoration-none d-block">
