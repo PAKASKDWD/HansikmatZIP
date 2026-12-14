@@ -3,6 +3,7 @@ package com.spring.app.user.qna.jungyj.controller;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -15,11 +16,13 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.ModelAndView;
 
 import com.spring.app.member.kth.domain.CustomUserDetails_kth;
+import com.spring.app.mypage.kth.controller.MypageSidebar_kth;
 import com.spring.app.qna.jungyj.domain.QnaDTO;
 import com.spring.app.user.qna.jungyj.service.UserQnaService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 
 @Controller
 @RequestMapping("/qna/")       // value 제거해도 상관 없음
@@ -27,6 +30,9 @@ import lombok.RequiredArgsConstructor;
 public class UserQnaController {
 
 	private final UserQnaService userQnaService;
+	
+	 @Autowired
+	    private MypageSidebar_kth mypageSidebar;
 	
 	@GetMapping("register")
 	public ModelAndView register(ModelAndView mav) {
@@ -71,7 +77,7 @@ public class UserQnaController {
 	@GetMapping("list")
 	public String list(Model model,
 	                   @RequestParam(value="pageno",    defaultValue="1") int currentShowPageNo, /* 현재 페이지번호 */   
-	                   HttpServletRequest request,
+	                   HttpServletRequest request,Authentication authentication,
 	                   @AuthenticationPrincipal CustomUserDetails_kth userDetails) {
 		
 		// 원래 userseq 도 같인 넘겨줘야 함
@@ -126,6 +132,8 @@ public class UserQnaController {
 	    model.addAttribute("currentShowPageNo", correctedPageNo);
 	    model.addAttribute("sizePerPage", sizePerPage);
 		
+	    // 기존 마이페이지 사이드바 정보
+        mypageSidebar.setSidebarInfo(authentication, model);
 		
 		return "jungyj/qna/userqnalist";
 		//  src/main/resources/templates/admin/jungyj/qna/userqnalist.html 페이지를 만들어야 한다.

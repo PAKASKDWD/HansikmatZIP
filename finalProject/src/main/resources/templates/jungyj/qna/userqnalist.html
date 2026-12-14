@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"
-      xmlns:th="http://www.thymeleaf.org">
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link.qna-css}, ~{::style}, ~{::script.qna-script}, ~{::.qna-page2})}">
 
 <head>
     <meta charset="UTF-8">
@@ -15,9 +16,14 @@
 	
 	<!-- /* 초기화 CSS */ -->
 	<link rel="stylesheet" th:href="@{/css/reset.css}">
+	
+	<!-- 마이페이지 사이드바 css -->
+	<link class="qna-css" rel="stylesheet" th:href="@{/css/kth/mypage.css}">
 
-    <link rel="stylesheet" type="text/css" th:href="@{/css/jungyj/qna/qna.css}">
+    <link class="qna-css" rel="stylesheet" type="text/css" th:href="@{/css/jungyj/qna/userQna.css}">
     <style type="text/css"></style>
+    
+   
     
     <!--/* Optional JavaScript */-->
 	<script type="text/javascript" th:src="@{/js/jquery-4.0.0.js}"></script>
@@ -28,8 +34,8 @@
 
 <body>
 
-<div class="container mt-5">
-    <div class="qna-wrapper mx-auto">
+<div class="qna-page2 mypage-wrap">
+    <div class="qna-wrapper2 mx-auto">
 
         <!-- 상단 제목 및 문의 등록 버튼 -->
         <div class="d-flex justify-content-between align-items-center mb-4">
@@ -146,7 +152,11 @@
         </div>
 
     </div>
+    <aside th:replace="~{layout/kth/layout_mypage_kth :: sidebar}">
+    </aside>
 </div>
+
+
 
 </body>
 
@@ -163,10 +173,12 @@
     </div>
 </div>
 
-<script>
+<script class="qna-script">
     document.getElementById('imageModal').addEventListener('show.bs.modal', function (event) {
         const clickedImg = event.relatedTarget; // 클릭한 <img> 요소
         document.getElementById('modalPreviewImg').src = clickedImg.src;
     });
 </script>
+
+
 </html>

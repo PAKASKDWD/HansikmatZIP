@@ -128,3 +128,24 @@
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+
+
+
+
+/* 문의사항 페이지 전체 영역 */
+.qna-page2 {
+    width: 1225px; 
+    max-width: 94%;
+    margin: 0 auto;
+}
+
+/* 문의사항 흰색 카드 */
+.qna-page2 .qna-wrapper2 {
+    width: 100%;
+    min-height: 550px; 
+    background-color: #fff;
+    border-radius: 35px;
+    padding: 30px 48px 26px;
+    box-sizing: border-box;
+}
