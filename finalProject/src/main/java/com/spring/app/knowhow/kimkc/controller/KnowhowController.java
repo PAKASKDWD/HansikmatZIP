@@ -35,7 +35,7 @@ public class KnowhowController {
 		// referer
 		
 		// 노하우 작성하는 관리자 닉네임이 "장금이의 비법" 이다.
-		int sizePerPage = 4;     // 한 페이자당 보여질 행의 개수.
+		int sizePerPage = 20;     // 한 페이자당 보여질 행의 개수.
        	// (DB 가 Oracle 12C 이상인 경우
        	//  sizePerPage 가 FETCH NEXT 행개수 의 역할을 함.
      	//    SELECT * 

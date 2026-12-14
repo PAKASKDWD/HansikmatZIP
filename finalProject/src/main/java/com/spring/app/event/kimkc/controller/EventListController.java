@@ -297,7 +297,7 @@ public class EventListController {
 		
 		
 		int currentShowPageNo = Integer.parseInt(pageno);
-		int sizePerPage = 4;
+		int sizePerPage = 12;
 		int totalPage = 0;
 		int eventseq = Integer.parseInt(seq);
 		

@@ -31,7 +31,7 @@ public class ClassifyController {
 							HttpServletRequest request) {
 		
 
-		int sizePerPage = 4;		// 한 페이지당 20개
+		int sizePerPage = 20;		// 한 페이지당 20개
 		int totalPage = 0;			// 검색한 레시피 총 페이지수
 		long totalDataCount = 0;	// 웹에 뿌려줄 검색 레시피 총 개수
 		

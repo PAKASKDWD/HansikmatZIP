@@ -32,7 +32,7 @@ public class SearchController {
 												@RequestParam(name="pageno", defaultValue = "1") String currentShowPageNo,
 												HttpServletRequest request) {
 		
-		int sizePerPage = 4; 		// 페이지당 개수
+		int sizePerPage = 20; 		// 페이지당 개수
 		int currentShowPageNo_int = Integer.parseInt(currentShowPageNo);
 		int totalPage = 0;        // 전체 페이지 개수
 		long totalDataCount = 0;  // 전체 데이터의 개수
