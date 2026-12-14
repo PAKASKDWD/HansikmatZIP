@@ -9,6 +9,7 @@
 		select count(*) 
 		from tbl_recipe
 		where fk_userseq = #{userseq}
+		and view_check = '공개'
 	
 	</select>
 	

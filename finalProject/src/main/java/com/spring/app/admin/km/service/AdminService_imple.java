@@ -179,4 +179,11 @@ public class AdminService_imple implements AdminService {
 		
 		return 1;
 	}
+
+	// 쉐프가 될 사람 레시피 가져오기
+	@Override
+	public List<Map<String, String>> chefRecipe(Long userseq) {
+		
+		return adminDao.chefRecipe(userseq);
+	}
 }

@@ -513,7 +513,7 @@ function guessEmoji(name) {
            // how: 일치율 배지·프로그레스 바를 제거하고, 기존 success(초록) 클래스를 primary 계열로 변경
            // what we want: 페이지 전체 색감과 이질감 없는 깔끔한 추천 레시피 카드
            const card = `<div class="col-12"><article class="card recipe-card mb-3"><div class="row g-0">
-               ${image ? `<div class="col-4"><img src="${escapeHtml(image)}"
+               ${image ? `<div class="col-4"><img src="/hansikmatzip/recipeimage/${escapeHtml(image)}"
                    class="img-fluid rounded-start h-100 recipe-image"
                    style="object-fit:cover;min-height:160px;width:100%;"
                    alt="${escapeHtml(name)}" loading="lazy"></div>` : ''}
