@@ -20,11 +20,11 @@ public class NoticeDTO {
     
     // 1. 어떤 FK가 들어있는지에 따라 클릭 시 이동할 경로 반환 (${notice.targetUrl})
     public String getTargetUrl() {
-        if (fk_recipeseq != null) {
-            return "/kimkc/recipe/detail/" + fk_recipeseq;
-        } else if (fk_eventseq != null) {
+    	if (fk_eventseq != null) {
             return "/event/detail/" + fk_eventseq;
-        } else if (fk_followerseq != null) {
+        }else if (fk_recipeseq != null) {
+            return "/kimkc/recipe/detail/" + fk_recipeseq;
+        }else if (fk_followerseq != null) {
             return "/myActivity?userseq=" + fk_followerseq;
         }
         return "#";

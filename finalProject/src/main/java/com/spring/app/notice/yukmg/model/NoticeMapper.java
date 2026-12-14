@@ -13,4 +13,5 @@ public interface NoticeMapper {
     int updateNoticeRead(int noticeseq);
     int selectUnreadNoticeCount(int loginUserseq);
     int deleteNotice(NoticeDTO noticeDTO);
+    int insertNewRecipeFollowerNotice(NoticeDTO noticeDTO);
 }
