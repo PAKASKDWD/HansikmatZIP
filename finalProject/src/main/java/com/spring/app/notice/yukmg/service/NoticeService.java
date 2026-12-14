@@ -10,4 +10,5 @@ public interface NoticeService {
 	public int markNoticeAsRead(int noticeseq);
 	public int getUnreadNoticeCount(int loginUserseq);
 	public int removeNotice(int noticeseq, int loginUserseq);
+	public int createNewRecipeFollowerNotice(int writerUserseq, int recipeseq);
 }

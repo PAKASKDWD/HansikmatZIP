@@ -62,5 +62,24 @@
 	     WHERE noticeseq = #{noticeseq}
 	       AND fk_userseq = #{fk_userseq}
 	</delete>
+		
+	<!-- 팔로잉 중인 회원의 새 레시피 등록(또는 승인) 시 팔로워 전원에게 알림 생성 -->
+	<insert id="insertNewRecipeFollowerNotice" parameterType="com.spring.app.notice.yukmg.domain.NoticeDTO">
+	    INSERT INTO tbl_notice (
+	        noticeseq,
+	        fk_userseq,
+	        notice_contents,
+	        fk_recipeseq,
+	        view_status
+	    )
+	    SELECT
+	        seq_noticeseq.nextval,
+	        F.follower_userseq,
+	        (SELECT nickname FROM tbl_user WHERE userseq = #{fk_userseq}) || ' 님께서 신규 레시피를 등록했습니다.',
+	        #{fk_recipeseq},
+	        0
+	    FROM tbl_follow F
+	    WHERE F.following_userseq = #{fk_userseq}
+	</insert>
 </mapper>
 

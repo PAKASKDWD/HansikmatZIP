@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.spring.app.admin.km.service.AdminService;
+import com.spring.app.notice.yukmg.service.NoticeService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 public class AdminMainController {
 
 	private final AdminService service;
+	private final NoticeService noticeService;
 	
 	@PreAuthorize("hasRole('ADMIN')")         // 로그인한 사람만 접근할 수 있음
 	@GetMapping("admin_index")   
@@ -185,6 +187,8 @@ public class AdminMainController {
 		
 		// 승인시
 		int n = service.recipeReveal(map);
+
+		noticeService.createNewRecipeFollowerNotice(Integer.parseInt(fk_userseq), Integer.parseInt(recipeseq));
 		
 		Map<String,Integer> paraMap = new HashMap<>();
 		

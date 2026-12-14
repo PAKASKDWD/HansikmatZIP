@@ -46,4 +46,12 @@ public class NoticeService_imple implements NoticeService {
         dto.setFk_userseq(loginUserseq);
         return noticeMapper.deleteNotice(dto);
     }
+    
+    @Override
+    public int createNewRecipeFollowerNotice(int writerUserseq, int recipeseq) {
+        NoticeDTO dto = new NoticeDTO();
+        dto.setFk_userseq(writerUserseq);     // 쿼리에서 following_userseq 조건으로 사용할 레시피 작성자 번호
+        dto.setFk_recipeseq(recipeseq);       // 클릭 시 이동할 레시피 번호
+        return noticeMapper.insertNewRecipeFollowerNotice(dto);
+    }
 }

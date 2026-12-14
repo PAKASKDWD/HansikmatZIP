@@ -32,6 +32,19 @@ import com.spring.app.mypage.kth.service.MypageService_kth;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.springframework.beans.factory.annotation.Value;
+
+import org.springframework.web.bind.annotation.RequestBody;
+
+import java.util.UUID;
+import jakarta.servlet.http.HttpSession;
+
+import jakarta.servlet.http.HttpSession;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import org.springframework.dao.DuplicateKeyException;
+import com.spring.app.member.kth.service.MemberService_kth;
+
 @Controller
 public class MypageController_kth {
     @Autowired
@@ -39,6 +52,19 @@ public class MypageController_kth {
 
     @Autowired
     private MypageSidebar_kth mypageSidebar;
+    
+    @Autowired
+    private MemberService_kth memberEditMailService;
+
+   
+
+    
+    // 포트원 결제 연동 정보
+    @Value("${portone.store-id}")
+    private String portoneStoreId;
+
+    @Value("${portone.channel-key}")
+    private String portoneChannelKey;
 
     // 내 활동 조회
     @GetMapping("/myActivity")
@@ -395,19 +421,402 @@ public class MypageController_kth {
 
     // 멤버십 조회
     @GetMapping("/membership")
-    public String membership(
-    Authentication authentication,
-    Model model) {
+    public String membership(Authentication authentication,
+            Model model, HttpSession session) {
+
         // 로그인 여부 확인
         if (authentication == null
-        || !authentication.isAuthenticated()
-        || !(authentication.getPrincipal()
-        instanceof CustomUserDetails_kth)) {
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal()
+                        instanceof CustomUserDetails_kth)) {
+
             return "redirect:/login";
         }
+
+        // 로그인 회원 정보
+        CustomUserDetails_kth principal =
+                (CustomUserDetails_kth) authentication.getPrincipal();
+
+        long userseq = principal.getUserseq();
+
+        // 멤버십 정보 조회
+        Map<String, Object> membership =
+                service.getMembership(userseq);
+
+        // 멤버십 상태 기본값
+        String membershipStatus = "FREE";
+        String membershipDate = "";
+
+        if (membership != null) {
+
+            membershipStatus =
+                    String.valueOf(membership.get("membershipStatus"));
+
+            membershipDate =
+                    String.valueOf(membership.get("membershipDate"));
+        }
+
+        // 멤버십 정보 전달
+        model.addAttribute("membershipStatus", membershipStatus);
+        model.addAttribute("membershipDate", membershipDate);
+        
+
         // 공통 사이드바 회원 정보
         mypageSidebar.setSidebarInfo(authentication, model);
+        model.addAttribute("portoneStoreId", portoneStoreId);
+        model.addAttribute("portoneChannelKey", portoneChannelKey);
+        model.addAttribute("portoneCustomerId", "member_" + userseq);
+        
+        // 서버에서 빌링키 발급 요청 ID 생성
+        String issueId = "membership_" + UUID.randomUUID();
+
+        // 세션에 발급 요청 정보 저장
+        session.setAttribute("membershipIssueId", issueId);
+        session.setAttribute("membershipIssueUserseq", userseq);
+
+        // HTML에 발급 요청 ID 전달
+        model.addAttribute("portoneIssueId", issueId);
+        
         return "mypage/kth/membership";
     }
+    
+    
+    // 멤버십 구독 신청
+    @PostMapping("/mypage/membership/subscribe")
+    @ResponseBody
+    public ResponseEntity<?> subscribeMembership(
+            @RequestBody Map<String, String> requestBody,
+            Authentication authentication,
+            HttpSession session) {
 
+        // 로그인 여부 확인
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal()
+                        instanceof CustomUserDetails_kth)) {
+
+            return ResponseEntity.status(401)
+                    .body(Map.of("message", "로그인이 필요합니다."));
+        }
+
+        CustomUserDetails_kth principal =
+                (CustomUserDetails_kth) authentication.getPrincipal();
+
+        long userseq = principal.getUserseq();
+
+        String billingKey = requestBody.get("billingKey");
+
+        if (billingKey == null || billingKey.isBlank()) {
+
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message",
+                            "카드 등록 정보가 없습니다."));
+        }
+
+        // 세션에 저장된 발급 요청 정보
+        String issueId =
+                (String) session.getAttribute("membershipIssueId");
+
+        Long issueUserseq =
+                (Long) session.getAttribute("membershipIssueUserseq");
+
+        if (issueId == null
+                || issueUserseq == null
+                || issueUserseq.longValue() != userseq) {
+
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message",
+                            "유효하지 않은 멤버십 구독 요청입니다."));
+        }
+
+        try {
+
+            // 최초 결제 및 멤버십 DB 저장
+            service.subscribeMembership(
+                    userseq, billingKey, issueId);
+
+            // 사용 완료된 발급 요청 정보 제거
+            session.removeAttribute("membershipIssueId");
+            session.removeAttribute("membershipIssueUserseq");
+
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "PLUS 멤버십 구독이 완료되었습니다."
+            ));
+
+        } catch (IllegalStateException e) {
+
+            return ResponseEntity.status(409)
+                    .body(Map.of("message", e.getMessage()));
+
+        } catch (Exception e) {
+
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("message",
+                            "멤버십 처리 중 오류가 발생했습니다. "
+                            + "재결제하지 말고 관리자에게 문의해주세요."));
+        }
+    }
+    
+    
+    
+    
+    
+    
+    // 멤버십 무료 전환 신청
+    @PostMapping("/mypage/membership/cancel")
+    @ResponseBody
+    public ResponseEntity<?> cancelMembership(
+            Authentication authentication) {
+
+        // 로그인 여부 확인
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal()
+                        instanceof CustomUserDetails_kth)) {
+
+            return ResponseEntity.status(401)
+                    .body(Map.of("message", "로그인이 필요합니다."));
+        }
+
+        CustomUserDetails_kth principal =
+                (CustomUserDetails_kth) authentication.getPrincipal();
+
+        long userseq = principal.getUserseq();
+
+        int n = service.cancelMembership(userseq);
+
+        if (n == 0) {
+
+            return ResponseEntity.status(409)
+                    .body(Map.of(
+                        "message", "전환 가능한 멤버십이 없습니다."
+                    ));
+        }
+
+        return ResponseEntity.ok(Map.of(
+            "success", true,
+            "membershipStatus", "CANCEL_PENDING"
+        ));
+    }
+    
+    
+    // 노트 페이지 조회
+    @GetMapping("/note")
+    public String note(Authentication authentication, Model model) {
+
+        // 로그인 여부 확인
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal()
+                        instanceof CustomUserDetails_kth)) {
+
+            return "redirect:/login";
+        }
+
+        CustomUserDetails_kth principal =
+                (CustomUserDetails_kth) authentication.getPrincipal();
+
+        long userseq = principal.getUserseq();
+
+        // 내가 작성한 노트 목록 조회
+        List<Map<String, Object>> notes =
+                service.getMyNotes(userseq);
+
+        model.addAttribute("notes", notes);
+
+        // 공통 사이드바 회원 정보
+        mypageSidebar.setSidebarInfo(authentication, model);
+
+        return "mypage/kth/note";
+    }
+    
+    
+    // 노트 수정
+    @PostMapping("/mypage/note/update")
+    @ResponseBody
+    public ResponseEntity<?> updateNote(
+            Authentication authentication,
+            @RequestParam("recipeseq") long recipeseq,
+            @RequestParam("content") String content) {
+
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal()
+                        instanceof CustomUserDetails_kth)) {
+
+            return ResponseEntity.status(401)
+                    .body(Map.of("message", "로그인이 필요합니다."));
+        }
+
+        CustomUserDetails_kth principal =
+                (CustomUserDetails_kth) authentication.getPrincipal();
+
+        long userseq = principal.getUserseq();
+
+        try {
+
+            int n = service.updateNote(userseq, recipeseq, content);
+
+            if (n != 1) {
+                return ResponseEntity.status(404)
+                        .body(Map.of("message", "수정할 노트가 없습니다."));
+            }
+
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "노트가 수정되었습니다."
+            ));
+
+        } catch (IllegalArgumentException e) {
+
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", e.getMessage()));
+
+        } catch (Exception e) {
+
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("message", "노트 수정에 실패했습니다."));
+        }
+    }
+    
+    
+    
+    // 노트 삭제
+    @PostMapping("/mypage/note/delete")
+    @ResponseBody
+    public ResponseEntity<?> deleteNote(
+            Authentication authentication,
+            @RequestParam("recipeseq") long recipeseq) {
+
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal()
+                        instanceof CustomUserDetails_kth)) {
+
+            return ResponseEntity.status(401)
+                    .body(Map.of("message", "로그인이 필요합니다."));
+        }
+
+        CustomUserDetails_kth principal =
+                (CustomUserDetails_kth) authentication.getPrincipal();
+
+        long userseq = principal.getUserseq();
+
+        try {
+
+            int n = service.deleteNote(userseq, recipeseq);
+
+            if (n != 1) {
+                return ResponseEntity.status(404)
+                        .body(Map.of("message", "삭제할 노트가 없습니다."));
+            }
+
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "노트가 삭제되었습니다."
+            ));
+
+        } catch (Exception e) {
+
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("message", "노트 삭제에 실패했습니다."));
+        }
+    }
+    
+    
+    private long editUser(Authentication auth) {
+        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof CustomUserDetails_kth principal))
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+        return principal.getUserseq();
+    }
+    
+    // 회원정보 수정 페이지에 표시할 기존 회원정보 조회하기
+    @GetMapping("/memberEdit")
+    public String memberEdit(Authentication auth, Model model) {
+        if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof CustomUserDetails_kth principal))
+            return "redirect:/login";
+        Map<String,Object> member = service.getMemberEditInfo(principal.getUserseq());
+        if (member == null) return "redirect:/index";
+        model.addAttribute("member", member);
+        return "mypage/kth/memberEdit";
+    }
+    
+    //닉네임 중복확인
+    @PostMapping("/mypage/memberEdit/nicknameCheck")
+    @ResponseBody
+    public Map<String,Boolean> editNicknameCheck(Authentication auth, @RequestParam("nickname") String nickname) {
+        return Map.of("isExists", service.editNicknameExists(editUser(auth), nickname));
+    }
+
+    //이메일 중복확인
+    @PostMapping("/mypage/memberEdit/emailCheck")
+    @ResponseBody
+    public Map<String,Boolean> editEmailCheck(Authentication auth, @RequestParam("email") String email) {
+        long id = editUser(auth);
+        if (Boolean.TRUE.equals(service.getMemberEditInfo(id).get("socialMember"))) return Map.of("isExists", true);
+        return Map.of("isExists", service.editEmailExists(id, email));
+    }
+
+    
+    private record EditEmailAuth(long userseq, String email, String code, long expires, int attempts, boolean verified) {}
+
+    //이메일 인증
+    @PostMapping("/mypage/memberEdit/sendEmail")
+    @ResponseBody
+    public Map<String,Boolean> editSendEmail(Authentication auth, @RequestParam String email, HttpSession session) {
+        long id = editUser(auth);
+        email = email.trim();
+        Map<String,Object> member = service.getMemberEditInfo(id);
+        if (member == null || Boolean.TRUE.equals(member.get("socialMember")) || !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$") || email.length() > 127 || service.editEmailExists(id,email)) return Map.of("success",false);
+        synchronized(session) {
+            long now = System.currentTimeMillis();
+            Long last = (Long) session.getAttribute("editEmailLastSent");
+            if (last != null && now-last < 60000L) return Map.of("success",false);
+            session.removeAttribute("editEmailAuth");
+            session.setAttribute("editEmailLastSent",now);
+            try {
+                String code = memberEditMailService.sendEmail(email);
+                session.setAttribute("editEmailAuth",new EditEmailAuth(id,email,code,System.currentTimeMillis()+300000L,0,false));
+                return Map.of("success",true);
+            } catch (Exception e) { return Map.of("success",false); }
+        }
+    }
+
+    @PostMapping("/mypage/memberEdit/verifyEmail")
+    @ResponseBody
+    public Map<String,Boolean> editVerifyEmail(Authentication auth, @RequestParam("email") String email,
+    		@RequestParam("certificationCode") String certificationCode, HttpSession session) {
+        long id = editUser(auth);
+        synchronized(session) {
+            EditEmailAuth a = (EditEmailAuth) session.getAttribute("editEmailAuth");
+            if (a == null || a.userseq()!=id || a.verified() || a.expires()<=System.currentTimeMillis() || a.attempts()>=5) return Map.of("success",false);
+            boolean ok = a.email().equals(email.trim()) && a.code().equals(certificationCode);
+            session.setAttribute("editEmailAuth",new EditEmailAuth(id,a.email(),ok?"":a.code(),ok?System.currentTimeMillis()+300000L:a.expires(),a.attempts()+1,ok));
+            return Map.of("success",ok);
+        }
+    }
+    // 수정한 회원정보를 DB에 저장하기
+    @PostMapping("/mypage/memberEdit/update")
+    @ResponseBody
+    public ResponseEntity<?> editUpdate(Authentication auth, @RequestParam Map<String,String> fields, HttpSession session) {
+        long id = editUser(auth);
+        synchronized(session) {
+            EditEmailAuth a = (EditEmailAuth) session.getAttribute("editEmailAuth");
+            String verified = a != null && a.userseq()==id && a.verified() && a.expires()>System.currentTimeMillis() ? a.email() : null;
+            try {
+                service.updateMemberEdit(id,fields,verified);
+                session.removeAttribute("editEmailAuth");
+                return ResponseEntity.ok(Map.of("success",true));
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("message",e.getMessage()));
+            } catch (DuplicateKeyException e) {
+                return ResponseEntity.status(409).body(Map.of("message","이미 사용 중인 회원정보입니다."));
+            } catch (Exception e) {
+                return ResponseEntity.internalServerError().body(Map.of("message","회원정보 수정에 실패했습니다."));
+            }
+        }
+    }
+
+    
 }

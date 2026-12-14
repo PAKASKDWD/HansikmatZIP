@@ -88,6 +88,63 @@ public interface MypageDAO_kth {
 
 	// 레시피 스크랩 삭제
 	int deleteScrapRecipe(Map<String, Object> paraMap);
+	
+	
+
+	// 멤버십 정보 조회
+	Map<String, Object> getMembership(long userseq);
+
+	// 멤버십 무료 전환 신청
+	int cancelMembership(long userseq);
+	
+	// 멤버십 중복 가입 방지를 위한 회원 잠금
+	Long lockMembershipUser(long userseq);
+
+	// 이미 사용된 빌링키 확인
+	int countBillingKey(String billingKey);
+
+	// 멤버십 최초 가입
+	int insertMembership(Map<String, Object> paraMap);
+	
+	
+    int expireMembership();
+
+    List<Map<String, Object>> getRenewalMemberships();
+
+    Map<String, Object> lockRenewalMembership(long mbrseq);
+
+    int renewMembership(long mbrseq);
+
+    int failMembership(long mbrseq);
+
+    int countActiveMembership(long userseq);
+	
+	
+	// 내가 작성한 노트 목록 조회
+	List<Map<String, Object>> getMyNotes(long userseq);
+
+	// 노트 수정
+	int updateNote(Map<String, Object> paraMap);
+
+	// 노트 삭제
+	int deleteNote(Map<String, Object> paraMap);
+	
+	// 회원정보 수정 페이지에 표시할 기존 회원정보 조회하기
+	Map<String,Object> getMemberEditInfo(long userseq);
+	
+	
+	Map<String,Object> lockMemberEdit(long userseq);
+	
+	
+	int countEditNickname(Map<String,Object> map);
+	
+	int countEditEmail(Map<String,Object> map);
+	
+	// 수정한 회원정보를 DB에 저장하기
+	int updateMemberEdit(Map<String,Object> map);
+	
+	
+	int deleteEditRefreshToken(long userseq);
 
 
 }
