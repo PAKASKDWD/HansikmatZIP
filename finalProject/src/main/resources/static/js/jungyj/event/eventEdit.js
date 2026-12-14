@@ -72,11 +72,11 @@ $(function(){
 	// 수정하기 버튼 클릭했을 때
 	$("button#eventEdit").on("click", function(){
 		
-		
 		// === 스마트 에디터 구현 시작 === //
-		// id가 content인 textarea에 에디터에서 대입
+		// id가 smartEditorContent인 textarea에 에디터 내용 대입
 		obj.getById["smartEditorContent"].exec("UPDATE_CONTENTS_FIELD", []);
 		// === 스마트 에디터 구현 끝 === //
+		
 		$(".error").hide(); // 기존 에러 메시지 초기화
 		let is_infoData_OK = true;
 
@@ -97,35 +97,21 @@ $(function(){
 		}
 		
 		// === 글내용 유효성 검사(스마트 에디터를 사용할 경우) ===
-		let content_val = $("textarea[name='event_contents']").val().trim();
-		  
-	  //  alert(content_val);  // content 에 공백만 여러개를 입력하여 쓰기할 경우 알아보는 것.
-	  //  <p>&nbsp; &nbsp; &nbsp; &nbsp;</p> 이라고 나온다.
-	  
-	    content_val = content_val.replace(/&nbsp;/gi, "");  // 공백(&nbsp;)을 "" 으로 변환
-	      /*    
-		         대상문자열.replace(/찾을 문자열/gi, "변경할 문자열");
-			   ==> 여기서 꼭 알아야 될 점은 나누기(/)표시안에 넣는 찾을 문자열의 따옴표는 없어야 한다는 점입니다. 
-			       그리고 뒤의 gi는 다음을 의미합니다.
-			
-			   g : 전체 모든 문자열을 변경 global
-			   i : 영문 대소문자를 무시, 모두 일치하는 패턴 검색 ignore
-	      */
-	   // alert(content_val);
-	   // <p>                                      </p>
-	   
-	      content_val = content_val.substring(content_val.indexOf("<p>")+3);
-//	      alert(content_val);
-		  //                                       </p>
-		  
-	      content_val = content_val.substring(0, content_val.indexOf("</p>"));
-	   // alert(content_val);
+		let content_val = $("#smartEditorContent").val().trim();
+		
+		// 공백(&nbsp;) 및 빈 HTML 태그(<p>, <br> 등) 제거
+		let clean_content = content_val
+		    .replace(/&nbsp;/gi, "")
+		    .replace(/<p><br><\/p>/gi, "")
+		    .replace(/<p>\s*<\/p>/gi, "")
+		    .replace(/<br\s*\/?>/gi, "")
+		    .trim();
 	     
-	      if(content_val.trim().length == 0) {
-	    	  alert("글내용을 입력하세요!!");
-	    	  return; // 종료
-	      }
-
+		if (clean_content.length === 0) {
+		    alert("글내용을 입력하세요!!");
+		    obj.getById["smartEditorContent"].exec("FOCUS"); // 에디터 본문으로 커서 이동
+		    return; // 종료
+		}
 
 		// (선택) 시작일/종료일 순서 검사
 		if ($("#startDate").val() > $("#endDate").val()) {
@@ -136,7 +122,5 @@ $(function(){
 
 		// 모든 검사 통과 시 폼 전송
 		$("form").submit();
-		
-		
 	});
 });
