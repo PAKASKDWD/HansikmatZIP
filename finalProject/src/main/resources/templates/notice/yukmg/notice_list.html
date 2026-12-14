@@ -77,7 +77,7 @@
 		        }
 	
 		        const $btn = $(this);
-		        const $item = $btn.closest(".accordion-item");
+		        const $item = $btn.closest(".read-notice-item"); // .accordion-item -> .read-notice-item 변경
 		        const noticeseq = $item.data("noticeseq");
 	
 		        if (!noticeseq) {
@@ -162,60 +162,88 @@
 		    
 		});
 		
-		// UI 이동 공통 함수 (신규 -> 읽음 이동 시 '확인' 버튼을 '삭제' 버튼으로 교체)
+	 	// UI 이동 공통 함수 (신규 아코디언 아이템 -> 읽음 일반 리스트 아이템으로 변환 후 이동)
 	 	function moveItemToRead($item, $btn) {
-	 	    const $btnWrap = $btn.closest(".btnWrap");
+	 	    const noticeseq = $item.data("noticeseq");
+	 	    const noticeDate = $item.find(".date").text();
+	 	    const noticeContents = $item.find(".msg").text();
+	 	    const $goDetailBtn = $item.find(".goDetail");
+	 	    const targetUrl = $goDetailBtn.length > 0 ? $goDetailBtn.data("url") : null;
+
+	 	    // 자세히 버튼 HTML 생성 (URL이 있을 경우만)
+	 	    const detailBtnHtml = (targetUrl && targetUrl !== "#")
+	 	        ? `<button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill" data-url="${targetUrl}">자세히</button>`
+	 	        : "";
+
+	 	    // 읽음 탭 일반 리스트 형태의 새 HTML 요소 조립
+	 	    const $readItem = $(`
+	 	        <div class="read-notice-item d-flex justify-content-between align-items-center p-3 mb-2 border rounded-3 bg-white" data-noticeseq="${noticeseq}">
+	 	            <div class="d-flex align-items-center">
+	 	                <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3 flex-shrink-0">
+	 	                    <i class="fa-solid fa-bell"></i>
+	 	                </span>
+	 	                <div class="summary">
+	 	                    <span class="date d-block text-muted small">${noticeDate}</span>
+	 	                    <p class="p-0 m-0 mt-1 msg fw-medium"></p>
+	 	                </div>
+	 	            </div>
+	 	            <div class="btnWrap d-flex gap-1 align-items-center flex-shrink-0 ms-3">
+	 	                ${detailBtnHtml}
+	 	                <button type="button" class="btnDelete btn btn-sm btn-outline-danger rounded-pill">삭제</button>
+	 	            </div>
+	 	        </div>
+	 	    `);
 	 	    
-	 	    $item.find(".accordion-button").addClass("collapsed").attr("aria-expanded", "false");
-	 	    $item.find(".accordion-collapse").removeClass("show");
-	 	    
-	 	    $btn.remove();
-	 	    $btnWrap.append('<button type="button" class="btnDelete btn btn-sm btn-outline-danger rounded-pill">삭제</button>');
-	 	    
-	 	    $item.prependTo("#read-pane .accordion");
+	 	    // XSS 방지를 위해 본문은 .text()로 안전하게 삽입
+	 	    $readItem.find(".msg").text(noticeContents);
+
+	 	    // 기존 신규 탭 아코디언 항목 제거 후 읽음 탭 리스트 최상단에 추가
+	 	    $item.remove();
+	 	    $readItem.prependTo("#read-pane .read-notice-list");
+
 	 	    currentReadPage = 1; // 새 읽음 알림이 맨 위로 오므로 1페이지로 초기화
 	 	    updateNoticeCount();
-	
+
 	 	    if (typeof checkUnreadNotice === "function") {
 	 	        checkUnreadNotice();
 	 	    }
 	 	}
 	
-		// 신규 및 읽음 탭의 알림 개수 갱신, 빈 목록 처리 및 페이징 렌더링 함수
-		function updateNoticeCount() {
-		    const $unreadItems = $("#unread-pane .accordion-item");
-		    const $readItems = $("#read-pane .accordion-item");
-	
-		    const unreadLen = $unreadItems.length;
-		    const readLen = $readItems.length;
-		    
-		    $("#unreadCount").text(unreadLen);
-		    $("#readCount").text(readLen);
-	
-		    // 1. 신규 알림 탭 빈 목록 처리
-		    const $unreadPane = $("#unread-pane");
-		    if (unreadLen === 0) {
-		        if ($unreadPane.find(".empty-msg").length === 0) {
-		            $unreadPane.find(".accordion").after('<div class="empty-msg text-center py-5 text-muted">새로운 알림이 없습니다.</div>');
-		        }
-		    } else {
-		        $unreadPane.find(".empty-msg").remove();
-		    }
-	
-		    // 2. 읽음 알림 탭 빈 목록 처리
-		    const $readPane = $("#read-pane");
-		    if (readLen === 0) {
-		        if ($readPane.find(".empty-msg").length === 0) {
-		            $readPane.find(".accordion").after('<div class="empty-msg text-center py-5 text-muted">읽은 알림이 없습니다.</div>');
-		        }
-		    } else {
-		        $readPane.find(".empty-msg").remove();
-		    }
-	
-		    // 3. 페이징 처리 적용
-		    currentUnreadPage = renderPagination($unreadItems, $("#unread-pagination"), currentUnreadPage);
-		    currentReadPage = renderPagination($readItems, $("#read-pagination"), currentReadPage);
-		}
+	 	// 신규 및 읽음 탭의 알림 개수 갱신, 빈 목록 처리 및 페이징 렌더링 함수
+	 	function updateNoticeCount() {
+	 	    const $unreadItems = $("#unread-pane .accordion-item");
+	 	    const $readItems = $("#read-pane .read-notice-item"); // 선택자 변경
+
+	 	    const unreadLen = $unreadItems.length;
+	 	    const readLen = $readItems.length;
+	 	    
+	 	    $("#unreadCount").text(unreadLen);
+	 	    $("#readCount").text(readLen);
+
+	 	    // 1. 신규 알림 탭 빈 목록 처리
+	 	    const $unreadPane = $("#unread-pane");
+	 	    if (unreadLen === 0) {
+	 	        if ($unreadPane.find(".empty-msg").length === 0) {
+	 	            $unreadPane.find(".accordion").after('<div class="empty-msg text-center py-5 text-muted">새로운 알림이 없습니다.</div>');
+	 	        }
+	 	    } else {
+	 	        $unreadPane.find(".empty-msg").remove();
+	 	    }
+
+	 	    // 2. 읽음 알림 탭 빈 목록 처리
+	 	    const $readPane = $("#read-pane");
+	 	    if (readLen === 0) {
+	 	        if ($readPane.find(".empty-msg").length === 0) {
+	 	            $readPane.find(".read-notice-list").after('<div class="empty-msg text-center py-5 text-muted">읽은 알림이 없습니다.</div>');
+	 	        }
+	 	    } else {
+	 	        $readPane.find(".empty-msg").remove();
+	 	    }
+
+	 	    // 3. 페이징 처리 적용
+	 	    currentUnreadPage = renderPagination($unreadItems, $("#unread-pagination"), currentUnreadPage);
+	 	    currentReadPage = renderPagination($readItems, $("#read-pagination"), currentReadPage);
+	 	}
 	
 		// 공통 페이징 렌더링 함수 (10개 초과 시 페이저 생성, 10페이지 단위 블록)
 		function renderPagination($items, $paginationUl, currentPage) {
@@ -230,8 +258,10 @@
 		    // 현재 페이지에 해당하는 10개 아이템만 표시하고 나머지는 숨김
 		    const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
 		    const endIdx = startIdx + ITEMS_PER_PAGE;
-		    $items.hide().slice(startIdx, endIdx).show();
-	
+
+		 	// .hide() / .show() 대신 d-none 클래스로 제어하여 d-flex(!important) 충돌 방지
+		    $items.addClass("d-none").slice(startIdx, endIdx).removeClass("d-none");
+		    
 		    $paginationUl.empty();
 	
 		    // 리스트가 10개 이하(1페이지 이하)면 페이저를 생성하지 않음
@@ -304,18 +334,10 @@
 			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
 			            th:data-bs-target="'#collapse' + ${notice.noticeseq}" aria-expanded="false">
 			      
-			      <!-- 1. 알림 유형별 아이콘 분기 -->
-			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3"
-					      th:switch="${notice.noticeType}">
-					  <i th:case="'FOLLOW'" class="fa-solid fa-user-plus"></i>
-					  <i th:case="'COMMENT'" class="fa-solid fa-comment"></i>
-					  <i th:case="'REPLY'" class="fa-solid fa-comments"></i>
-					  <i th:case="'RECIPE_APPLY'" class="fa-solid fa-clipboard-check"></i>
-					  <i th:case="'EVENT'" class="fa-solid fa-trophy"></i>
-					  <i th:case="'CHEF_APPLY'" class="fa-solid fa-person-arrow-up-from-line"></i>
-					  <i th:case="'NEW_RECIPE'" class="fa-solid fa-user-pen"></i>
-					  <i th:case="*" class="fa-solid fa-bell"></i>
-					</span>
+			      <!-- 1. 단일 알림 아이콘 -->
+			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3">
+					  <i class="fa-solid fa-bell"></i>
+				  </span>
 			
 			      <span class="summary">
 					  <span class="date" th:text="${notice.notice_date}"></span>
@@ -327,14 +349,13 @@
 			
 			  <div th:id="'collapse' + ${notice.noticeseq}" class="accordion-collapse collapse">
 			    <div class="accordion-body">
-			      <!-- 3. 알림 본문 (줄바꿈 <br>이나 <em> 태그가 포함된 경우 th:utext 사용 가능) -->
-			      <p class="p-0 m-0 msg" th:utext="${notice.notice_contents}"></p>
+			      <!-- 3. 알림 본문 (NoticeDTO.getNoticeContents() 호출) -->
+			      <p class="p-0 m-0 msg" th:text="${notice.notice_contents}"></p>
 			      
 			      <div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			        <!-- 4. 이동할 URL이 있을 때만 '자세히' 버튼 표시 (쉐프 신청 결과 등은 자동 숨김) -->
 			        <button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill"
-				        th:if="${notice.targetUrl != null and notice.targetUrl != '#'}"
-				        th:data-url="@{${notice.targetUrl}}">자세히</button>
+					        th:if="${notice.targetUrl != null and notice.targetUrl != '#'}"
+					        th:data-url="@{${notice.targetUrl}}">자세히</button>
 			        <button type="button" class="btnConfirm btn btn-sm btn-primary rounded-pill">확인</button>
 			      </div>
 			    </div>
@@ -351,60 +372,44 @@
 	  </div>
 	  <!-- /* 신규 알림 패널 끝 */ -->
 	  
-	  <!-- /* 읽은 알림 패널 */ -->
-	  <div class="tab-pane fade" id="read-pane" role="tabpanel" aria-labelledby="read-tab" tabindex="0">
-	    <div class="accordion">
-	    	
-	    	<div class="accordion-item" th:each="notice : ${readList}" th:data-noticeseq="${notice.noticeseq}">
-			  <h4 class="accordion-header">
-			    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-			            th:data-bs-target="'#collapse' + ${notice.noticeseq}" aria-expanded="false">
-			      
-			      <!-- 1. 알림 유형별 아이콘 분기 -->
-			      <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3"
-					      th:switch="${notice.noticeType}">
-					  <i th:case="'FOLLOW'" class="fa-solid fa-user-plus"></i>
-					  <i th:case="'COMMENT'" class="fa-solid fa-comment"></i>
-					  <i th:case="'REPLY'" class="fa-solid fa-comments"></i>
-					  <i th:case="'RECIPE_APPLY'" class="fa-solid fa-clipboard-check"></i>
-					  <i th:case="'EVENT'" class="fa-solid fa-trophy"></i>
-					  <i th:case="'CHEF_APPLY'" class="fa-solid fa-person-arrow-up-from-line"></i>
-					  <i th:case="'NEW_RECIPE'" class="fa-solid fa-user-pen"></i>
-					  <i th:case="*" class="fa-solid fa-bell"></i>
-					</span>
-			
-			      <span class="summary">
-					  <span class="date" th:text="${notice.notice_date}"></span>
-					  <!-- 2. 알림 제목 (notice.notice_title -> notice.noticeTitle) -->
-					  <span class="eventTit d-block mt-1" th:text="${notice.noticeTitle}"></span>
-					</span>
-			    </button>
-			  </h4>
-			
-			  <div th:id="'collapse' + ${notice.noticeseq}" class="accordion-collapse collapse">
-			    <div class="accordion-body">
-			      <!-- 3. 알림 본문 (줄바꿈 <br>이나 <em> 태그가 포함된 경우 th:utext 사용 가능) -->
-			      <p class="p-0 m-0 msg" th:utext="${notice.notice_contents}"></p>
-			      
-			      <div class="btnWrap d-flex justify-content-end gap-1 align-items-end flex-row">
-			        <!-- 4. 이동할 URL이 '#'이 아닐 때만 '자세히' 버튼 표시 (notice.target_url -> notice.targetUrl) -->
-					<button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill"
-					        th:if="${notice.targetUrl != null and notice.targetUrl != '#'}"
-					        th:data-url="@{${notice.targetUrl}}">자세히</button>
-			        <button type="button" class="btnDelete btn btn-sm btn-outline-danger rounded-pill">삭제</button>
-			      </div>
-			    </div>
-			  </div>
-			</div>
-			
-	    </div>
-	    
-	    <!-- 읽음 알림 페이저 영역 추가 -->
-	    <nav aria-label="읽음 알림 페이지네이션" class="pager-default mt-4">
-	        <ul class="pagination justify-content-center mb-0" id="read-pagination"></ul>
-	    </nav>
-	  </div>
-	  <!-- /* 읽은 알림 패널 끝 */ -->
+	  	<!-- /* 읽은 알림 패널 */ -->
+		<div class="tab-pane fade" id="read-pane" role="tabpanel" aria-labelledby="read-tab" tabindex="0">
+		  <div class="read-notice-list">
+		  	
+		  	<div class="read-notice-item d-flex justify-content-between align-items-center p-3 mb-2 border rounded-3 bg-white" 
+		  	     th:each="notice : ${readList}" 
+		  	     th:data-noticeseq="${notice.noticeseq}">
+		  	     
+		  	  <!-- 좌측: 알림 아이콘 + 날짜 및 알림 본문 -->
+		  	  <div class="d-flex align-items-center">
+		  	    <span class="iconWrap d-flex justify-content-center align-items-center rounded-circle overflow-hidden me-3 flex-shrink-0">
+		  	      <i class="fa-solid fa-bell"></i>
+		  	    </span>
+		  	    
+		  	    <div class="summary">
+		  	      <span class="date d-block text-muted small" th:text="${notice.notice_date}"></span>
+		  	      <p class="p-0 m-0 mt-1 msg fw-medium" th:text="${notice.notice_contents}"></p>
+		  	    </div>
+		  	  </div>
+		  	  
+		  	  <!-- 우측 끝: 자세히, 삭제 버튼 -->
+		  	  <div class="btnWrap d-flex gap-1 align-items-center flex-shrink-0 ms-3">
+		  	    <button type="button" class="goDetail btn btn-sm btn-secondary rounded-pill"
+		  	            th:if="${notice.targetUrl != null and notice.targetUrl != '#'}"
+		  	            th:data-url="@{${notice.targetUrl}}">자세히</button>
+		  	    <button type="button" class="btnDelete btn btn-sm btn-outline-danger rounded-pill">삭제</button>
+		  	  </div>
+		  	  
+		  	</div>
+		  	
+		  </div>
+		  
+		  <!-- 읽음 알림 페이저 영역 -->
+		  <nav aria-label="읽음 알림 페이지네이션" class="pager-default mt-4">
+		      <ul class="pagination justify-content-center mb-0" id="read-pagination"></ul>
+		  </nav>
+		</div>
+		<!-- /* 읽은 알림 패널 끝 */ -->
 	  
 	</div>
   </div>   
