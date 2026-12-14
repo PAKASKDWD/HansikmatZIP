@@ -50,8 +50,6 @@ public interface AdminService {
 	// 쉐프가 될 사람 레시피 가져오기
 	List<Map<String, String>> chefRecipe(Long userseq);
 
-	
-	
 
 
 }
