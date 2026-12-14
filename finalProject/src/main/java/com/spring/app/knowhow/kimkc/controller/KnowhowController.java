@@ -149,36 +149,34 @@ public class KnowhowController {
               30                    21 = ((30 - 1)/10) * 10 + 1
      */
         
-        pageBar = "<ul style='list-style:none;'>";
         String ctxPath = request.getContextPath();
         String url = ctxPath + "/knowhow/list";
         
-        // === [맨처음][이전] 만들기 === //	
-        if(pageno != 1) {
-           pageBar += "<li style='display:inline-block; width:70px; font-size:12pt;'><a href='"+url+"?pageno=1'>[맨처음]</a></li>";
-           pageBar += "<li style='display:inline-block; width:50px; font-size:12pt;'><a href='"+url+"?pageno="+(pageno-1)+"'>[이전]</a></li>"; 
-        }
-        
-        while( !(loop > blockSize || pageno > totalPage) ) {
-           
-           if(pageno == currentShowPageNo_int) {
-              pageBar += "<li style='display:inline-block; width:30px; font-size:12pt; border:solid 1px gray; color:red; padding:2px 4px;'>"+pageno+"</li>";
-           }
-           else {
-              pageBar += "<li style='display:inline-block; width:30px; font-size:12pt;'><a href='"+url+"?pageno="+pageno+"'>"+pageno+"</a></li>"; 
-           }
-           
-           loop++;
-           pageno++;
-        }// end of while------------------------
-        
-        // === [다음][마지막] 만들기 === //
-        if(pageno <= totalPage) {
-           pageBar += "<li style='display:inline-block; width:50px; font-size:12pt;'><a href='"+url+"?pageno="+pageno+"'>[다음]</a></li>";
-           pageBar += "<li style='display:inline-block; width:70px; font-size:12pt;'><a href='"+url+"?pageno="+totalPage+"'>[마지막]</a></li>"; 
-        }
-        
-        pageBar += "</ul>";
+        pageBar = "<ul class='pagination pagination-sm mb-0'>";
+		
+		// === [맨처음][이전] 만들기 === //	
+		if (pageno != 1) {
+			pageBar += "<li class='page-item'><a class='page-link text-dark' href='" + url + "?pageno=1'>[맨처음]</a></li>";
+			pageBar += "<li class='page-item'><a class='page-link text-dark' href='" + url + "?pageno=" + (pageno - 1) + "'>[이전]</a></li>"; 
+		}
+		
+		while (!(loop > blockSize || pageno > totalPage)) {
+			if (pageno == currentShowPageNo_int) {
+				pageBar += "<li class='page-item active'><a class='page-link bg-dark border-dark'>" + pageno + "</a></li>";
+			} else {
+				pageBar += "<li class='page-item'><a class='page-link text-dark' href='" + url + "?pageno=" + pageno + "'>" + pageno + "</a></li>"; 
+			}
+			loop++;
+			pageno++;
+		}
+		
+		// === [다음][마지막] 만들기 === //
+		if (pageno <= totalPage) {
+			pageBar += "<li class='page-item'><a class='page-link text-dark' href='" + url + "?pageno=" + pageno + "'>[다음]</a></li>";
+			pageBar += "<li class='page-item'><a class='page-link text-dark' href='" + url + "?pageno=" + totalPage + "'>[마지막]</a></li>"; 
+		}
+		
+		pageBar += "</ul>";
         
         mav.addObject("pageBar", pageBar);
         

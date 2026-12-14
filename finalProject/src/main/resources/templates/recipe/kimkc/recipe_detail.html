@@ -1659,7 +1659,7 @@
 			    
 		
 			
-			    <div th:if="${recipe.tip_caution != null}" class="bg-light rounded p-3 border-start border-4 border-success">
+			    <div th:if="${!#strings.isEmpty(recipe.tip_caution)}" class="bg-light rounded p-3 border-start border-4 border-success">
 			        <h6 class="fw-bold mb-1">참고하면 좋아요</h6>
 			        <p class="text-secondary small mb-0" th:text="${recipe.tip_caution}">
 			            팁 내용
