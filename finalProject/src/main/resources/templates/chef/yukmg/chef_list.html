@@ -24,7 +24,17 @@
 	*/-->
 	<script th:inline="javascript">
 	 /*<![CDATA[*/ 
+		/* 팔로잉 쉐프 탭 클릭 시 비로그인 체크 */
+		$(document).on("click", "#following-chef-link", function(e) {
+		    const loginUserseq = /*[[${loginUserseq}]]*/ 0;
 		
+		    if (!loginUserseq || loginUserseq === 0) {
+		        e.preventDefault(); // 기본 링크 이동(/chef/following_list) 차단
+		        if (confirm("로그인이 필요한 서비스입니다. 로그인 페이지로 이동하시겠습니까?")) {
+		            location.href = /*[[@{/login}]]*/ '/login';
+		        }
+		    }
+		});
 	 	
 		 $(document).on("click", ".sub-tab-btn", function() {
 		    const tab = $(this).data("tab"); // 'ranking' 또는 'new'
@@ -43,7 +53,7 @@
 		    }
 		    location.href = url;
 		});
-		 		 
+		 
 		 /* 팔로우 버튼 클릭 이벤트 */
 		 $(document).on("click", ".followBtn", function() {
 			const $btn = $(this);
@@ -187,13 +197,13 @@
 							<span class="ranking-num fs-3 fw-semibold" 
 								th:text="${(currentShowPageNo - 1) * sizePerPage + status.count}">1</span>
 							<div class="profile-zone">
-								<a href="#">
+								<a th:href="@{/myActivity(userseq=${dto.userseq})}">
 									<img alt="프사" th:src="@{/profileimage/{filename}(filename=${dto.profile_sysfilename})}" class="profile-photo">
 								</a>								
 							</div>
 							<div class="desc-zone">
 								<div class="name-zone d-flex justify-content-start flex-row align-items-center gap-4">
-									<a href="#" class="chef-name">
+									<a th:href="@{/myActivity(userseq=${dto.userseq})}" class="chef-name">
 										<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
 									</a>
 									<button type="button" 
@@ -290,13 +300,13 @@
 							<!-- <span class="ranking-num fs-3 fw-semibold" 
 								th:text="${(currentShowPageNo - 1) * sizePerPage + status.count}">1</span> -->
 							<div class="profile-zone">
-								<a href="#">
+								<a th:href="@{/myActivity(userseq=${dto.userseq})}">
 									<img alt="프사" th:src="@{/profileimage/{filename}(filename=${dto.profile_sysfilename})}" class="profile-photo">
 								</a>								
 							</div>
 							<div class="desc-zone">
 								<div class="name-zone d-flex justify-content-start flex-row align-items-center gap-4">
-									<a href="#" class="chef-name">
+									<a th:href="@{/myActivity(userseq=${dto.userseq})}" class="chef-name">
 										<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
 									</a>
 									<button type="button" 
@@ -392,13 +402,13 @@
 					<!-- /* 쉐프 카드 */ -->
 					<li th:each="dto, status: ${chefDTOList}" class="rounded-3 border p-3 d-flex justify-content-start align-items-center gap-4 mb-3">
 						<div class="profile-zone">
-							<a href="#">
+							<a th:href="@{/myActivity(userseq=${dto.userseq})}">
 								<img alt="프사" th:src="@{/profileimage/{filename}(filename=${dto.profile_sysfilename})}" class="profile-photo">
 							</a>								
 						</div>
 						<div class="desc-zone">
 							<div class="name-zone d-flex justify-content-start flex-row align-items-center gap-4">
-								<a href="#" class="chef-name">
+								<a th:href="@{/myActivity(userseq=${dto.userseq})}" class="chef-name">
 									<p th:text="${dto.nickname}" class="p-0 m-0 fs-4 fw-bold"></p>
 								</a>
 								<button type="button" 
