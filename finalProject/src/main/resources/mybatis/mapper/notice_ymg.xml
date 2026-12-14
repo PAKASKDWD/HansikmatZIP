@@ -75,7 +75,7 @@
 	    SELECT
 	        seq_noticeseq.nextval,
 	        F.follower_userseq,
-	        (SELECT nickname FROM tbl_user WHERE userseq = #{fk_userseq}) || ' 님이 새 레시피 [' || #{notice_contents} || '] 을(를) 등록했습니다.',
+	        (SELECT nickname FROM tbl_user WHERE userseq = #{fk_userseq}) || ' 님께서 신규 레시피를 등록했습니다.',
 	        #{fk_recipeseq},
 	        0
 	    FROM tbl_follow F
