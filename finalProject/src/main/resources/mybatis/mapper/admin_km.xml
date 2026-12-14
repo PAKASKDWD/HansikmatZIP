@@ -92,7 +92,9 @@
 	
 	<insert id="insertnotice" parameterType="HashMap">
 		insert into tbl_notice (noticeseq, fk_userseq, notice_contents, fk_recipeseq)
-		values(seq_noticeseq.nextval, #{fk_userseq}, '신청하신 레시피가 승인되었습니다.', #{recipeseq})
+		values(seq_noticeseq.nextval, (select fk_userseq
+								       from tbl_recipe
+								       where recipeseq = #{recipeseq}), '신청하신 레시피가 승인되었습니다.', #{recipeseq})
 	</insert>
 	
 	<update id="recipeRejectReveal" parameterType="HashMap">
@@ -107,7 +109,9 @@
 	
 	<insert id="insertRejectnotice">
 		insert into tbl_notice (noticeseq, fk_userseq, notice_contents, fk_recipeseq)
-		values(seq_noticeseq.nextval, #{fk_userseq}, '신청하신 레시피가 반려되었습니다.' || CHR(10) || '사유 : ' || #{rejectReason}, #{recipeseq})
+		values(seq_noticeseq.nextval, (select fk_userseq
+								       from tbl_recipe
+								       where recipeseq = #{recipeseq}), '신청하신 레시피가 반려되었습니다.' || CHR(10) || '사유 : ' || #{rejectReason}, #{recipeseq})
 	</insert>
 	
 	<resultMap type="HashMap" id="categorymap">

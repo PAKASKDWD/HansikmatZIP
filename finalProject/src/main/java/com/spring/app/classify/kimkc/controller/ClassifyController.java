@@ -31,40 +31,49 @@ public class ClassifyController {
 							HttpServletRequest request) {
 		
 
-		int sizePerPage = 4;		// 한 페이지당 20개
-		int totalPage = 0;			// 검색한 레시피 총 페이지수
-		long totalDataCount = 0;	// 웹에 뿌려줄 검색 레시피 총 개수
-		
-		
-		map.put("currentShowPageNo", currentShowPageNo);
-		map.put("sizePerPage", String.valueOf(sizePerPage));
+		int sizePerPage = 20;       // 한 페이지당 20개
+	    int totalPage = 0;          // 검색한 레시피 총 페이지수
+	    long totalDataCount = 0;    // 웹에 뿌려줄 검색 레시피 총 개수
 
-		int currentShowPageNo_int = Integer.parseInt(currentShowPageNo);
-		String pageBar = "";
-		
-		
-		
-		// 검색 조건에 맞는 총 레시피 수 알아오기
-		totalDataCount = service.getTotalDataCount(map);
-		System.out.println("토탈:"+totalDataCount);
-		mav.addObject("totalDataCount",totalDataCount);
-		
-		// 총 페이지 수 구하기
-		totalPage = (int) Math.ceil( (double)totalDataCount / sizePerPage );
-		
-		
-		// 해당 페이지의 레시피 목록 갖고오기
-		List<RecipeDTO> recipeList = service.getRecipeList(map);
+	    // 1. 문자, 0, 음수 방어 (일단 숫자로 안전하게 변환)
+	    int currentShowPageNo_int = 1;
+	    try {
+	        currentShowPageNo_int = Integer.parseInt(currentShowPageNo);
+	        if (currentShowPageNo_int < 1) {
+	            currentShowPageNo_int = 1;
+	        }
+	    } catch (NumberFormatException e) {
+	        currentShowPageNo_int = 1;
+	    }
 
-		
-		mav.addObject("recipeList", recipeList);
-		mav.addObject("resultMap", map);
+	    // 2. 검색 조건에 맞는 총 레시피 수 먼저 알아오기 (이때는 페이지 번호가 필요 없음)
+	    totalDataCount = service.getTotalDataCount(map);
+	    mav.addObject("totalDataCount", totalDataCount);
+
+	    // 3. 총 페이지 수 구하기
+	    totalPage = (int) Math.ceil((double) totalDataCount / sizePerPage);
+
+	    // 4. 전체 페이지 수를 초과한 입력 방어 (예: 총 5페이지인데 ?currentShowPageNo=99 입력 시)
+	    if (totalPage > 0 && currentShowPageNo_int > totalPage) {
+	        currentShowPageNo_int = totalPage;
+	    }
+
+	    // 5. ★ 모든 검증/보정이 끝난 최종 페이지 번호를 map에 넣기!
+	    map.put("currentShowPageNo", String.valueOf(currentShowPageNo_int));
+	    map.put("sizePerPage", String.valueOf(sizePerPage));
+
+	    // 6. 보정된 페이지 번호로 레시피 목록 갖고오기
+	    List<RecipeDTO> recipeList = service.getRecipeList(map);
+
+	    mav.addObject("recipeList", recipeList);
+	    mav.addObject("resultMap", map);
 		
 		
 		
 		
 		
 		// ============= 페이지바 만들기 ================//
+	    String pageBar = "";
 		int blockSize = 10;
         // blockSize 는 1개 블럭(토막)당 보여지는 페이지번호의 개수이다.
         /*
@@ -118,7 +127,7 @@ public class ClassifyController {
               30                    21 = ((30 - 1)/10) * 10 + 1
      */
         
-        //pageBar = "<ul style='list-style:none;'>";
+
         pageBar = "<ul class='pagination pagination-sm mb-0'>";
         String ctxPath = request.getContextPath();
         String url = ctxPath + "/classify/list";

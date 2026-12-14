@@ -16,6 +16,7 @@ import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import com.spring.app.ai.kimkc.service.AiReviewService;
 import com.spring.app.kimkc.entity.Recipe;
+import com.spring.app.notice.kimkc.model.NoticesDAO;
 import com.spring.app.recipe.kimkc.domain.AiReviewSummaryDTO;
 import com.spring.app.recipe.kimkc.domain.CookOrderDTO;
 import com.spring.app.recipe.kimkc.domain.FinishedImageDTO;
@@ -35,6 +36,7 @@ public class RecipesService_imple implements RecipesService{
 	
 	private final JPAQueryFactory jPAQueryFactory;
 	private final RecipesDAO recipesDao;
+	private final NoticesDAO noticesDao;
 	
 	private final AiReviewService aiReviewService;
 	
@@ -93,15 +95,25 @@ public class RecipesService_imple implements RecipesService{
 	// ========================================================================================================================
 	
 	// 팔로우 하기
+	@Transactional
 	@Override
-	public void followUser(long followerUserseq, int followingUserseq) {
-		recipesDao.followUser(followerUserseq, followingUserseq);
+	public void followUser(long followerUserseq, int followingUserseq, String followerNick) {
+		// 팔로우 알림을 같이 보내야 함
+		int n = recipesDao.followUser(followerUserseq, followingUserseq);
+		if (n > 0) {
+			noticesDao.insertFollowNotice(followerUserseq, followingUserseq, followerNick);
+		}
 	}
 
 	// 언팔로우 하기
+	@Transactional
 	@Override
 	public void unfollowUser(long followerUserseq, int followingUserseq) {
-		recipesDao.unfollowUser(followerUserseq, followingUserseq);
+		// 언팔로우 알림은 따로 없고, 만약 상대방이 아직 팔로우 알림을 열어보지 않은 경우에만 삭제하기.
+		int n = recipesDao.unfollowUser(followerUserseq, followingUserseq);
+		if(n > 0) {
+			noticesDao.deleteFollowNotice(followerUserseq, followingUserseq);
+		}
 	}
 
 	
@@ -303,8 +315,43 @@ public class RecipesService_imple implements RecipesService{
 	
 	@Transactional
 	@Override
-	public boolean addRecipeComment(RecipeCommentDTO dto) {
-		return recipesDao.insertRecipeComment(dto) == 1;
+	public boolean addRecipeComment(RecipeCommentDTO dto, String writerNick) {
+		int n = recipesDao.insertRecipeComment(dto);
+		if(n <= 0) {
+			return false;
+		}
+		
+		long writerUserseq = dto.getFk_userseq(); // 현재 댓글/답글 작성자 번호
+		
+		
+		Long targetUserseq = null;
+	    String noticeContents = null;
+
+	    if (dto.getParent_commentseq() == null) {
+	        // 일반 댓글 -> 레시피 작성자 조회
+	        targetUserseq = recipesDao.getUserseqByRecipeseq(dto.getFk_recipeseq());
+	        noticeContents = "내 레시피에 새로운 댓글이 달렸습니다.\n\n"
+	                       + writerNick + " : " + dto.getComment_content();
+	    } else {
+	        // 대댓글 -> 부모 댓글 작성자 조회
+	        targetUserseq = recipesDao.getUserseqByCommentseq(dto.getParent_commentseq());
+	        noticeContents = "내 댓글에 새로운 댓글이 달렸습니다.\n\n"
+	                       + writerNick + " : " + dto.getComment_content();
+	    }
+
+	    // 2. 알림 대상이 존재하고, 본인(작성자)이 아닐 때만 알림 INSERT
+	    if (targetUserseq != null && targetUserseq != writerUserseq) {
+	        Map<String, String> paraMap = new HashMap<>();
+	        paraMap.put("userseq", String.valueOf(targetUserseq));
+	        paraMap.put("recipeseq", String.valueOf(dto.getFk_recipeseq()));
+	        paraMap.put("noticeContents", noticeContents);
+
+	        noticesDao.insertCommentToRcpNotice(paraMap);
+	    }
+
+	    return true;
+
+		
 	}
 
 	@Transactional
@@ -317,9 +364,40 @@ public class RecipesService_imple implements RecipesService{
 	@Override
 	public boolean removeRecipeComment(Long commentseq, long userseq) {
 		Map<String, Object> paraMap = new HashMap<>();
+		// 1. 댓글이 삭제되기 전에 알림 매칭용 정보(레시피 번호, 닉네임, 본문, 부모댓글여부) 먼저 조회
+	    Map<String, Object> commentInfo = recipesDao.getCommentInfoForNotice(commentseq, userseq);
+
+		
 	    paraMap.put("commentseq", commentseq);
 	    paraMap.put("fk_userseq", userseq);
-	    return recipesDao.deleteRecipeComment(paraMap) >= 1;
+	    
+	    int n = recipesDao.deleteRecipeComment(paraMap);
+	    if(n > 0) {
+	    	if (commentInfo != null) {
+	            long recipeseq = ((Number) commentInfo.get("fk_recipeseq")).longValue();
+	            String writerNick = String.valueOf(commentInfo.get("nickname"));
+	            String rawContent = String.valueOf(commentInfo.get("comment_content"));
+	            boolean isReply = commentInfo.get("parent_commentseq") != null;
+
+
+
+	            String prefix = isReply
+	                    ? "내 댓글에 새로운 댓글이 달렸습니다.\n\n"
+	                    : "내 레시피에 새로운 댓글이 달렸습니다.\n\n";
+	            String noticeContents = prefix + writerNick + " : " + rawContent;
+
+	            Map<String, Object> noticeMap = new HashMap<>();
+	            noticeMap.put("recipeseq", recipeseq);
+	            noticeMap.put("noticeContents", noticeContents);
+
+	            // 3. 미열람(view_status = 0) 알림 삭제
+	            noticesDao.deleteCommentToRcpNotice(noticeMap);
+	        }
+	        return true;
+	    }
+	    
+    	return false;
+	    		
 	}
 
 
@@ -336,12 +414,32 @@ public class RecipesService_imple implements RecipesService{
 	// 리뷰 등록하기
 	@Override
 	@Transactional
-	public boolean addReview(RecipeReviewDTO dto) {
+	public boolean addReview(RecipeReviewDTO dto, String nickname) {
 		
 		int n = recipesDao.addReview(dto);
 		if(n != 1) {
 			return false;
 		}
+		
+		//  레시피 작성자에게 새 리뷰 알림 전송 (본인 제외)
+	    Long recipeWriterSeq = recipesDao.getUserseqByRecipeseq(dto.getFk_recipeseq());
+	    if (recipeWriterSeq != null && !recipeWriterSeq.equals(dto.getFk_userseq())) {
+	        String rawContent = dto.getReview_content() != null ? dto.getReview_content() : "";
+	       
+
+	        String noticeContents = "내 레시피에 새로운 리뷰가 달렸습니다.\n\n"
+	                              + nickname + " : " + rawContent;
+
+	        Map<String, String> paraMap = new HashMap<>();
+	        paraMap.put("userseq", String.valueOf(recipeWriterSeq));
+	        paraMap.put("recipeseq", String.valueOf(dto.getFk_recipeseq()));
+	        paraMap.put("noticeContents", noticeContents);
+
+	        noticesDao.insertCommentToRcpNotice(paraMap);
+	    }
+		
+		
+		
 		// 총 리뷰 개수 및 긍정 비율 구하기
 		Map<String, Object> stats = getReviewStats(dto.getFk_recipeseq());
 		System.out.println("stats:" + stats);
@@ -366,7 +464,33 @@ public class RecipesService_imple implements RecipesService{
 	@Override
 	public boolean addReviewReply(Map<String, String> paraMap) {
 		int n = recipesDao.addReviewReply(paraMap);
-		return n == 1 ? true : false;
+	    if (n != 1) {
+	        return false;
+	    }
+
+	    // 리뷰 정보 갖고오기
+	    Map<String, Object> reviewInfo = recipesDao.getReviewInfoForNotice(paraMap.get("reviewseq"));
+	    if (reviewInfo != null) {
+	        Object userObj = reviewInfo.get("FK_USERSEQ");
+	        Object recipeObj = reviewInfo.get("FK_RECIPESEQ");
+
+	        if (userObj != null && recipeObj != null) {
+	            String rawContent = paraMap.get("review_reply_content");
+
+
+	            String noticeContents = "내 리뷰에 작성자 답글이 달렸습니다.\n\n"
+	                                  + paraMap.get("writerNick") + " : " + rawContent;
+
+	            Map<String, String> noticeMap = new HashMap<>();
+	            noticeMap.put("userseq", String.valueOf(((Number) userObj).longValue()));
+	            noticeMap.put("recipeseq", String.valueOf(((Number) recipeObj).longValue()));
+	            noticeMap.put("noticeContents", noticeContents);
+
+	            noticesDao.insertCommentToRcpNotice(noticeMap);
+	        }
+	    }
+
+	    return true;
 	}
 
 
@@ -387,6 +511,7 @@ public class RecipesService_imple implements RecipesService{
 
 	// 리뷰 삭제하기
 	@Override
+	@Transactional
 	public boolean deleteReview(String reviewseq) {
 		// 삭제 전 해당 리뷰가 속한 레시피 번호 확보
 	    RecipeReviewDTO originReview = recipesDao.getReviewBySeq(Long.parseLong(reviewseq));
@@ -400,6 +525,37 @@ public class RecipesService_imple implements RecipesService{
 		if (n != 1) {
 	        return false;
 	    }
+		
+		// 3. 미열람(view_status = 0) 리뷰 알림 삭제
+	    String reviewerNick = originReview.getNickname();
+	    if (reviewerNick == null) {
+	        reviewerNick = recipesDao.getUserNickname(originReview.getFk_userseq());
+	    }
+
+	    String rawContent = originReview.getReview_content() != null ? originReview.getReview_content() : "";
+
+	    Map<String, Object> noticeMap = new HashMap<>();
+	    noticeMap.put("recipeseq", String.valueOf(fk_recipeseq));
+	    noticeMap.put("noticeContents", "내 레시피에 새로운 리뷰가 달렸습니다.\n\n" + reviewerNick + " : " + rawContent);
+
+	    noticesDao.deleteCommentToRcpNotice(noticeMap);
+
+	    // 3-1. 작성자 답글도 달려 있었다면 해당 미열람 답글 알림도 함께 삭제
+	    String replyContent = originReview.getReview_reply_content();
+	    if (replyContent != null && !replyContent.trim().isEmpty()) {
+	        Long recipeWriterSeq = recipesDao.getUserseqByRecipeseq(fk_recipeseq);
+	        if (recipeWriterSeq != null) {
+	            String recipeWriterNick = recipesDao.getUserNickname(recipeWriterSeq);
+	           
+
+	            Map<String, Object> replyNoticeMap = new HashMap<>();
+	            replyNoticeMap.put("recipeseq", String.valueOf(fk_recipeseq));
+	            replyNoticeMap.put("noticeContents", "내 리뷰에 작성자 답글이 달렸습니다.\n\n" + recipeWriterNick + " : " + replyContent);
+
+	            noticesDao.deleteCommentToRcpNotice(replyNoticeMap);
+	        }
+	    }
+		
 		
 		// 삭제 후 남은 리뷰 개수 확인 -> 5개 미만이면 기존 AI 요약 데이터 제거
 	    int remainingCount = recipesDao.getReviewTotalCount(String.valueOf(fk_recipeseq));

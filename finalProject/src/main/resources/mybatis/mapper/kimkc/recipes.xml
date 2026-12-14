@@ -470,5 +470,51 @@
 	
 	
 	
+	<!-- 레시피 작성자 번호 갖고오기 -->
+	<select id="getUserseqByRecipeseq" parameterType="Long" resultType="Long">
+		SELECT fk_userseq
+		FROM tbl_recipe
+		WHERE recipeseq = #{fk_recipeseq}
+	</select>
+	
+	
+	<!-- 부모 댓글의 작성자 번호 갖고오기 -->
+	<select id="getUserseqByCommentseq" parameterType="Long" resultType="Long">
+		SELECT fk_userseq
+		FROM tbl_recipe_comment
+		WHERE commentseq = #{parent_commentseq}
+	</select>
+	
+	
+	<!-- 삭제전 댓글 내용 조회하기 -->
+	<select id="getCommentInfoForNotice" resultType="HashMap">
+	    SELECT C.fk_recipeseq      AS "fk_recipeseq",
+	           C.parent_commentseq AS "parent_commentseq",
+	           C.comment_content   AS "comment_content",
+	           U.nickname          AS "nickname"
+	    FROM tbl_recipe_comment C
+	    JOIN tbl_user U
+	      ON C.fk_userseq = U.userseq
+	    WHERE C.commentseq = #{commentseq}
+	      AND C.fk_userseq = #{userseq}
+	</select>
+	
+	
+	
+	<!-- 리뷰 답글 알림용 리뷰 작성자 및 레시피 번호 조회 -->
+	<select id="getReviewInfoForNotice" parameterType="String" resultType="HashMap">
+	    SELECT fk_userseq   AS "FK_USERSEQ",
+	           fk_recipeseq AS "FK_RECIPESEQ"
+	    FROM tbl_recipe_review
+	    WHERE reviewseq = TO_NUMBER(#{reviewseq})
+	</select>
+	
+	
+	<!-- 닉네임 단순 조회 -->
+	<select id="getUserNickname" parameterType="long" resultType="String">
+	    SELECT nickname
+	    FROM tbl_user
+	    WHERE userseq = #{userseq}
+	</select>
 </mapper>
 

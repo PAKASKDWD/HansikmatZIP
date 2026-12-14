@@ -53,6 +53,9 @@ public class EventListController {
 		String status = "ongoing";
 		int currentShowPageNo = 1;
 		int sizePerPage = 5;
+		
+		
+		
 		int totalPage = 0;
 		Page<KKCEvent> pageEvent = service.getPageEvent(currentShowPageNo, sizePerPage, status);
 
@@ -111,7 +114,22 @@ public class EventListController {
 							HttpServletRequest request) {
 		
 		int sizePerPage = 5;
-		int pageno = Integer.parseInt(currentShowPageNo);
+		int pageno = 1;
+		
+		try {
+	        pageno = Integer.parseInt(currentShowPageNo);
+	        if (pageno < 1) {
+	            pageno = 1;
+	        }
+	    } catch (NumberFormatException e) {
+	        pageno = 1; // 숫자가 아닌 값이 들어오면 1페이지로 보정
+	    }
+		
+		
+	    if (!"ongoing".equals(status) && !"ended".equals(status)) { // 사용 중인 탭 상태값에 맞게 수정하세요
+	        status = "ongoing";
+	    }
+		
 		int totalPage = 0;
 		Page<KKCEvent> pageEvent = service.getPageEvent(pageno, sizePerPage, status);
 		
@@ -138,11 +156,7 @@ public class EventListController {
 						.dDay(ChronoUnit.DAYS.between(LocalDate.now(), entity.getEventEnddate()))
 						.build() )
 				.toList();
-		//System.out.println("-------------------------------");
-		//System.out.println("누른 페이지 번호 : " + currentShowPageNo);
-		//System.out.println("선택중인 탭 : " + status);
-		//System.out.println("몇개 갖고옴? : " + eventDtoList.size());
-		eventDtoList.forEach(dto -> System.out.println(dto.toString()));
+		
 		
 		
 		model.addAttribute("eventList", eventDtoList);
@@ -301,7 +315,7 @@ public class EventListController {
 		
 		
 		int currentShowPageNo = Integer.parseInt(pageno);
-		int sizePerPage = 4;
+		int sizePerPage = 12;
 		int totalPage = 0;
 		int eventseq = Integer.parseInt(seq);
 		

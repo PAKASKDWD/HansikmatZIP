@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- ==== 루트 엘리먼트 & 네임스페이스 설정(프로젝트 전체내에서 유일해야 한다.) ==== -->
+<mapper namespace="com.spring.app.notice.kimkc.model.NoticesDAO">
+
+	<!-- 팔로잉 알림 -->
+	<insert id="insertFollowNotice">
+		INSERT INTO tbl_notice
+			(noticeseq, fk_userseq, notice_contents, fk_followerseq, view_status)
+		VALUES
+			(seq_noticeseq.nextval, #{followingUserseq}, 
+			#{followerNick} || '님이 나를 팔로우합니다.', #{followerUserseq}, 0)
+	</insert>
+
+	<!-- 언팔로우 -->
+	<delete id="deleteFollowNotice">
+		DELETE FROM tbl_notice
+		WHERE fk_userseq = #{followingUserseq}
+		AND fk_followerseq = #{followerUserseq}
+		AND view_status = 0
+	</delete>
+	
+	
+	<!-- 댓글, 대댓글 알림 보내기 -->
+	<insert id="insertCommentToRcpNotice" parameterType="HashMap">
+		INSERT INTO tbl_notice
+			(noticeseq, fk_userseq, notice_contents, fk_recipeseq, view_status)
+		VALUES
+			(seq_noticeseq.nextval, #{userseq}, 
+			#{noticeContents}, #{recipeseq}, 0)
+	</insert>
+
+	
+	<!-- 미열람 댓글 알림 삭제하기 -->
+	<delete id="deleteCommentToRcpNotice" parameterType="HashMap">
+	    DELETE FROM tbl_notice
+	    WHERE fk_recipeseq = #{recipeseq}
+	      AND notice_contents = #{noticeContents}
+	      AND view_status = 0
+	</delete>
+	
+	
+	
+</mapper>
+
