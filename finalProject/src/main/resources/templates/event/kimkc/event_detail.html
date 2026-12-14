@@ -10,6 +10,7 @@
 
 <!--/* 커스텀 CSS */-->
 <link rel="stylesheet" type="text/css" th:href="@{/css/kimkc/event/event_detail.css}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
 <style type="text/css"></style>
 
@@ -468,13 +469,23 @@ function filterMyRecipes() {
 			                     onerror="this.style.display='none';">
 			            </div>
 	                    <h6 class="fw-bold text-truncate mb-1" th:text="${entry.r_subject}">요리 제목</h6>
-	                    <div class="d-flex align-items-center gap-2">
-	                        <img th:src="${entry.profile_sysfilename != null ? '/profileimage/' + entry.profile_sysfilename : '/profileimage/' + 'default_profile.png'}"
-	                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');"
-	                             class="rounded-circle object-fit-cover" style="width: 24px; height: 24px;" alt="프로필">
-	                        <span class="rounded-circle bg-secondary bg-opacity-25 d-inline-block d-none" style="width: 24px; height: 24px;"></span>
-	                        <span class="small text-secondary text-truncate" th:text="${entry.nickname}">작성자 닉네임</span>
-	                    </div>
+	                    <div class="d-flex align-items-center gap-2"
+						     th:with="rawFile=${entry.profile_sysfilename != null ? #strings.trim(entry.profile_sysfilename) : ''},
+						              hasProfile=${rawFile != '' and rawFile != 'null' and rawFile != 'NULL'}">
+						    <img th:if="${hasProfile}"
+						         th:src="@{'/profileimage/' + ${rawFile}}"
+						         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+						         class="rounded-circle object-fit-cover"
+						         style="width: 24px; height: 24px;"
+						         alt="프로필">
+						
+						    <div class="writer-avatar-fallback"
+						         th:classappend="${hasProfile} ? 'd-none' : ''">
+						        <i class="bi bi-person-fill"></i>
+						    </div>
+						
+						    <span class="small text-secondary text-truncate" th:text="${entry.nickname}">작성자 닉네임</span>
+						</div>
 	                </a>
 	            </div>
 	
@@ -582,7 +593,7 @@ function filterMyRecipes() {
                         </button>
                     </form>
 
-                    <a th:href="@{/recipe/register(eventId=${event != null ? event.eventseq : ''})}"
+                    <a th:href="@{/km/recipe/recipeRegister}"
                        class="btn btn-dark py-2 px-5 rounded-3 fs-6"
                        style="min-width: 180px;">
                         레시피 신규 등록

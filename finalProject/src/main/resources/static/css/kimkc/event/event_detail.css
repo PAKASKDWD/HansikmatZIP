@@ -37,3 +37,18 @@
     height: auto;                /* 배너 비율 유지 (고정 높이를 원하면 height: 320px; object-fit: cover; 사용) */
     display: block;
 }
+
+
+.writer-avatar-fallback {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px;
+    border-radius: 50%;
+    background-color: #e9ecef;
+    color: #adb5bd;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}

@@ -117,7 +117,7 @@
 .step-number-badge {
     width: 32px;
     height: 32px;
-    background-color: #74b243;
+    /* background-color: #74b243; */
     color: #fff;
     border-radius: 50%;
     display: inline-flex;

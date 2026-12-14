@@ -46,6 +46,13 @@
                           .replace(/>/g, '&gt;')
                           .replace(/"/g, '&quot;');
     } 
+	
+	// 날짜 변환기
+	function formatDateTime(dt) {
+	    if (!dt) return '';
+	    
+	    return String(dt).split('.')[0].replace('T', ' ').replace(/-/g, '.');
+	}
 
 	// =======================================================================================================================================
 	// 공용 pageBar 출력용 메소드 
@@ -219,7 +226,7 @@
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <span class="badge bg-dark">작성자</span>
-                                <span class="text-muted" style="font-size: 0.75rem;">${rev.review_reply_created_at}</span>
+                                <span class="text-muted" style="font-size: 0.75rem;">${formatDateTime(rev.review_reply_created_at)}</span>
                             </div>
                             <p class="mb-0 small text-secondary">${escapeHtml(rev.review_reply_content)}</p>
                         </div>
@@ -231,11 +238,11 @@
                 <div class="border-bottom pb-3">
                     <div class="d-flex justify-content-between gap-3">
                         <div class="d-flex gap-3">
-                            <a href="javascript:void(0);" class="text-decoration-none">${profileHtml}</a>
+                            <a href="${ctxPath}myActivity" class="text-decoration-none">${profileHtml}</a>
                             <div>
                                 <div class="d-flex align-items-center gap-2 mb-1">
-                                    <span class="fw-bold text-dark small">${escapeHtml(rev.nickname)}</span>
-                                    <span class="text-muted" style="font-size: 0.75rem;">${rev.review_created_at}</span>
+                                    <a href="${ctxPath}myActivity" class="fw-bold text-dark text-decoration-none small">${escapeHtml(rev.nickname)}</a>
+                                    <span class="text-muted" style="font-size: 0.75rem;">${formatDateTime(rev.review_created_at)}</span>
                                     <span class="ms-1 small">${actionBtnsHtml}</span>
                                 </div>
                                 <p class="mb-1 small">${escapeHtml(rev.review_content)}</p>
@@ -330,13 +337,13 @@
             html += `
                 <div class="d-flex gap-3 border-bottom pb-3" style="margin-left: ${indentPx}px;">
                     ${cmt.depth > 1 ? '<i class="bi bi-arrow-return-right text-muted fs-5 mt-1"></i>' : ''}
-                    <a href="javascript:void(0);" class="text-decoration-none">
+                    <a href="${ctxPath}myActivity" class="text-decoration-none">
                         ${profileHtml}
                     </a>
                     <div class="flex-grow-1">
                         <div class="d-flex align-items-center gap-2 mb-1">
-                            <span class="fw-bold small">${escapeHtml(cmt.nickname)}</span>
-                            <span class="text-muted" style="font-size: 0.75rem;">${cmt.comment_created_at}</span>
+                            <a href="${ctxPath}myActivity" class="fw-bold text-dark text-decoration-none small">${escapeHtml(cmt.nickname)}</a>
+                            <span class="text-muted" style="font-size: 0.75rem;">${formatDateTime(cmt.comment_created_at)}</span>
                             <div class="ms-1">${actionBtnsHtml}</div>
                         </div>
                         <p class="mb-0 small text-dark comment-content-text" style="white-space: pre-line;">${escapeHtml(cmt.comment_content)}</p>
@@ -1365,23 +1372,39 @@
                   상단 메인 이미지, 프로필 오버랩, 제목, 요약정보
                  ========================================================= -->
             <section class="recipe-section text-center">
-                <div class="position-relative mx-auto rounded overflow-hidden bg-secondary-subtle" style="max-width: 900px; height: 420px;">
-                    <div th:if="${recipe.paid_check == '유료'}" class="paid-badge-triangle" title="유료 프리미엄 레시피">
-                        <i class="bi bi-star-fill"></i>
-                    </div>
-                    <img th:src="@{${'/recipeimage/' + (recipe.r_imgname != null ? recipe.r_imgname : '/images/no-image.png')}}"
-                         alt="레시피 메인 이미지" class="w-100 h-100 object-fit-cover">
-                         
-                    <!-- 우하단 조회수 배지 -->
+                <div class="position-relative mx-auto rounded overflow-hidden bg-secondary-subtle border"
+				     style="max-width: 900px; height: 420px;"
+				     th:with="hasMainImg=${recipe.r_imgname != null and !#strings.isEmpty(recipe.r_imgname) and recipe.r_imgname != 'null'}">
+				
+				    <!-- 유료 프리미엄 배지 -->
+				    <div th:if="${recipe.paid_check == '유료'}" class="paid-badge-triangle" title="유료 프리미엄 레시피">
+				        <i class="bi bi-star-fill"></i>
+				    </div>
+				
+				    <!-- 1) DB에 메인 이미지 파일명이 있을 때 (로드 실패 시 숨기고 아래 대체 박스 노출) -->
+				    <img th:if="${hasMainImg}"
+				         th:src="@{'/recipeimage/' + ${recipe.r_imgname}}"
+				         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
+				         alt="레시피 메인 이미지"
+				         class="w-100 h-100 object-fit-cover">
+				
+				    <!-- 2) DB에 파일명이 없거나 실제 경로에 이미지가 없을 때 표시되는 대체 영역 -->
+				    <div class="w-100 h-100 d-flex flex-column justify-content-center align-items-center text-secondary"
+				         th:classappend="${hasMainImg} ? 'd-none' : ''">
+				        <i class="bi bi-image fs-1 mb-2"></i>
+				        <span>이미지 없음</span>
+				    </div>
+				
+				    <!-- 우하단 조회수 배지 -->
 				    <div class="position-absolute bottom-0 end-0 m-3 px-3 py-1 rounded-pill bg-dark bg-opacity-75 text-white small d-flex align-items-center gap-1 shadow-sm"
 				         style="backdrop-filter: blur(2px);">
 				        <i class="bi bi-eye"></i>
 				        <span th:text="${#numbers.formatInteger(recipe.r_views ?: 0, 1, 'COMMA')}">0</span>
 				    </div>
-                </div>
+				</div>
 
                 <div class="author-profile-wrapper">
-                    <a th:href="@{''}" class="text-decoration-none d-block">
+                    <a th:href="@{/myActivity}" class="text-decoration-none d-block">
 				        <!-- 1) 프로필 이미지가 있을 때 (파일 로드 실패 시 자동으로 아래 fallback div로 전환) -->
 				        <img th:if="${not #strings.isEmpty(recipe.profile_sysfilename)}"
 				             th:src="@{'/profileimage/' + ${recipe.profile_sysfilename}}"
@@ -1409,7 +1432,7 @@
                 <h2 class="fw-bold mt-3 mb-1" th:text="${recipe.r_subject}">레시피 제목</h2>
                 <div class="text-muted small mb-3">
                 <!-- /member/activity/{userId}(userId=${recipe.writerId}) -->
-                    <a th:href="@{''}"
+                    <a th:href="@{/myActivity}"
                        class="text-dark fw-semibold text-decoration-none"
                        th:text="'By ' + ${recipe.nickname}">By 닉네임</a>
                     <span class="mx-2">|</span>
@@ -1528,7 +1551,7 @@
 			            <!-- 좌측 설명: 사진이 있으면 남는 공간 차지(col-md), 없으면 전체(col-12) -->
 			            <div th:class="${hasStepImg} ? 'col-12 col-md' : 'col-12'">
 			                <div class="d-flex gap-3">
-			                    <span class="step-number-badge" th:text="${step.cook_order_step}">1</span>
+			                    <span class="step-number-badge bg-primary" th:text="${step.cook_order_step}">1</span>
 			                    <div class="flex-grow-1">
 			                        <p class="mb-2 fs-6" style="line-height: 1.65;" th:text="${step.cook_description}">
 			                            조리 단계 설명
@@ -1600,7 +1623,7 @@
 					         class="carousel-item" th:classappend="${iter.first} ? 'active' : ''">
 					        
 					        <!-- 원본 이미지: 로드 실패 시 d-none으로 숨기고, 바로 아래 대체 박스의 d-none을 제거 -->
-					        <img th:src="@{'/recipeimage/' + ${img.rcp_stored_file_name}}"
+					        <img th:src="@{'/rcpfinishedimage/' + ${img.rcp_stored_file_name}}"
 					             onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
 					             class="d-block w-100 object-fit-cover zoomable-img"
 					             style="height: 400px;"
@@ -1651,7 +1674,7 @@
 			    <h5 class="fw-bold mb-3">작성자 프로필</h5>
 			    <div class="d-flex align-items-center gap-3 p-2 rounded">
 			        <!-- 좌측: 프로필 이미지 링크 -->
-			        <a th:href="@{''}" class="text-decoration-none flex-shrink-0">
+			        <a th:href="@{/myActivity}" class="text-decoration-none flex-shrink-0">
 			            <img th:if="${not #strings.isEmpty(recipe.profile_sysfilename)}"
 			                 th:src="@{'/profileimage/' + ${recipe.profile_sysfilename}}"
 			                 onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
@@ -1667,7 +1690,7 @@
 			        <!-- 우측: 상단(닉네임 + 팔로우 버튼) / 하단(프로필 설명) -->
 			        <div>
 			            <div class="d-flex align-items-center gap-2 mb-1">
-			                <a th:href="@{''}" class="text-decoration-none text-dark">
+			                <a th:href="@{/myActivity}" class="text-decoration-none text-dark">
 			                    <h6 class="fw-bold mb-0" th:text="${recipe.nickname}">닉네임</h6>
 			                </a>
 			                <button type="button" id="btnProfileFollow"
@@ -1744,7 +1767,7 @@
                                 <div class="d-flex justify-content-between gap-3">
                                     <div class="d-flex gap-3">
                                     <!-- /member/activity/{id}(id=${rev.userId}) -->
-                                        <a th:href="@{''}" class="text-decoration-none">
+                                        <a th:href="@{/myActivity}" class="text-decoration-none">
                                             <img th:if="${not #strings.isEmpty(rev.profile_sysfilename)}"
                                                  th:src="@{'/profileimage/' + ${rev.profile_sysfilename}}"
                                                  onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');"
@@ -1758,16 +1781,12 @@
                                         </a>
                                         <div>
                                             <div class="d-flex align-items-center gap-2 mb-1">
-                                                <!-- <a th:href="@{''}"
-                                                   class="fw-bold text-dark text-decoration-none small"
-                                                   th:text="${rev.nickname}">닉네임</a>
-                                                <span class="text-muted" style="font-size: 0.75rem;"
-                                                      th:text="${rev.review_created_at}">0000.00.00 00:00:00</span> -->
-                                                <a th:href="@{''}"
+
+                                                <a th:href="@{/myActivity}"
 											       class="fw-bold text-dark text-decoration-none small"
 											       th:text="${rev.nickname}">닉네임</a>
 											    <span class="text-muted" style="font-size: 0.75rem;"
-											          th:text="${rev.review_created_at}">0000.00.00 00:00:00</span>
+      												th:text="${rev.review_created_at != null ? #temporals.format(rev.review_created_at, 'yyyy.MM.dd HH:mm:ss') : ''}">0000.00.00 00:00:00</span>
 											
 											    <!-- 권한에 따라 js에서 d-none을 제거할 버튼 그룹 (비로그인 시 모두 숨기기) -->
 											    <span class="review-action-btns ms-1 small"
@@ -1823,7 +1842,7 @@
                                         <div class="d-flex align-items-center gap-2 mb-1">
                                             <span class="badge bg-dark">작성자</span>
                                             <span class="text-muted" style="font-size: 0.75rem;"
-                                                  th:text="${rev.review_reply_created_at}">0000.00.00 00:00:00</span>
+      											th:text="${rev.review_reply_created_at != null ? #temporals.format(rev.review_reply_created_at, 'yyyy.MM.dd HH:mm:ss') : ''}">0000.00.00 00:00:00</span>
                                         </div>
                                         <p class="mb-0 small text-secondary" th:text="${rev.review_reply_content}">답글내용</p>
                                     </div>
@@ -1877,9 +1896,9 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <form id="reviewWriteForm" enctype="multipart/form-data">
-               	        <!-- ★ 추가 1: 수정 시 사용할 리뷰 번호 (신규 작성 시 빈 값) -->
+               	        <!-- 수정 시 사용할 리뷰 번호 (신규 작성 시 빈 값) -->
 					    <input type="hidden" name="reviewseq" id="reviewSeqInput" value="">
-					    <!-- ★ 추가 2: 기존 이미지 삭제 여부 플래그 -->
+					    <!-- 기존 이미지 삭제 여부 플래그 -->
 					    <input type="hidden" name="deleteImage" id="deleteImageFlag" value="false">
                         <div class="modal-body">
                             <div class="text-center my-3 star-rating-input" id="modalStarGroup">
@@ -1897,7 +1916,7 @@
                             </div>
 
 
-							<!-- ★ 수정: 미리보기 박스 우측 상단에 이미지 삭제(X) 버튼 추가 -->
+							<!-- 미리보기 박스 우측 상단에 이미지 삭제(X) 버튼 추가 -->
 					        <div class="position-relative d-inline-block">
 					            <label for="reviewImageFile"
 					                   class="border rounded bg-light d-inline-flex align-items-center justify-content-center cursor-pointer overflow-hidden"

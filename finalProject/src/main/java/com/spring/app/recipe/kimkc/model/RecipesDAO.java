@@ -20,10 +20,10 @@ public interface RecipesDAO {
 	
 
 	// 팔로우 하기
-	void followUser(@Param("followerUserseq") long followerUserseq, @Param("followingUserseq") int followingUserseq);
+	int followUser(@Param("followerUserseq") long followerUserseq, @Param("followingUserseq") int followingUserseq);
 
 	// 언팔로우 하기
-	void unfollowUser(@Param("followerUserseq") long followerUserseq, @Param("followingUserseq") int followingUserseq);
+	int unfollowUser(@Param("followerUserseq") long followerUserseq, @Param("followingUserseq") int followingUserseq);
 
 	
 	
@@ -152,6 +152,25 @@ public interface RecipesDAO {
 
 	// AI 리뷰요약 삭제하기
 	void deleteReviewSummary(long fk_recipeseq);
+
+	
+	
+	
+	// 레시피 작성자 번호 갖고오기
+	Long getUserseqByRecipeseq(Long fk_recipeseq);
+
+	// 부모 댓글의 작성자 번호 갖고오기
+	Long getUserseqByCommentseq(Long parent_commentseq);
+
+	// 삭제전 댓글 내용 조회하기
+	Map<String, Object> getCommentInfoForNotice(@Param("commentseq") Long commentseq,
+												@Param("userseq") long userseq);
+
+	// 리뷰 정보 조회하기
+	Map<String, Object> getReviewInfoForNotice(String reviewseq);
+
+	// 닉네임 단순 조회
+	String getUserNickname(Long userseq);
 
 
 

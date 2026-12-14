@@ -19,7 +19,7 @@ public interface RecipesService {
 	RecipeDTO getRecipeDetail(String recipeseq);
 	
 	// 팔로우 하기
-	void followUser(long followerUserseq, int followingUserseq);
+	void followUser(long followerUserseq, int followingUserseq, String followerNick);
 
 	// 언팔로우 하기
 	void unfollowUser(long followerUserseq, int followingUserseq);
@@ -86,7 +86,7 @@ public interface RecipesService {
 	
 	
 	// 댓글/답글 작성, 수정, 삭제
-	boolean addRecipeComment(RecipeCommentDTO dto);
+	boolean addRecipeComment(RecipeCommentDTO dto, String writerNick);
 
 	boolean modifyRecipeComment(RecipeCommentDTO dto);
 
@@ -99,7 +99,7 @@ public interface RecipesService {
 	boolean hasWrittenReview(String recipeseq, long userseq);
 	
 	// 리뷰 등록하기
-	boolean addReview(RecipeReviewDTO dto);
+	boolean addReview(RecipeReviewDTO dto, String nickname);
 
 	// 리뷰 답글 작성하기
 	boolean addReviewReply(Map<String, String> paraMap);
@@ -116,8 +116,6 @@ public interface RecipesService {
 
 	
 	
-	// 총 리뷰 개수 및 긍정 비율 구하기
-	//Map<String, Object> getReviewStats(Long fk_recipeseq);
 
 	// 리뷰 요약 갖고오기
 	AiReviewSummaryDTO getReviewSummary(String recipeseq);
