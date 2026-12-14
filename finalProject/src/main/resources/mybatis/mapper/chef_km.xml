@@ -23,6 +23,8 @@
 		select approval_status
 		from tbl_chef_apply_list
 		where fk_userseq = #{userseq}
+		order by applicant_date desc
+    	fetch first 1 row only
 	</select>
 
 
