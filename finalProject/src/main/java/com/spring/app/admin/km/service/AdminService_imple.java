@@ -81,6 +81,7 @@ public class AdminService_imple implements AdminService {
 		
 		// 3. 알림 테이블에 추가해주기
 		int n3 = adminDao.insertnotice(map);
+		
 		// 4. 실패시 롤백
 		if (n1 == 0 || n2 == 0 || n3 == 0) {
 			
