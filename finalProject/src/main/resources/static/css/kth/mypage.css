@@ -27,7 +27,7 @@
 .mypage-stats i { color: var(--mp-blue); font-size: 16px; }
 .mypage-stats strong { color: #222; font-size: 16px; }
 
-/* 마이페이지 이벤트 배너 */
+/* ============= 마이페이지 이벤트 배너 ============= */
 .mypage-promo {
     position: relative;
     display: flex;
@@ -138,7 +138,7 @@
 @media(max-width:850px){.mypage-wrap{grid-template-columns:1fr}.mypage-sidebar{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.mypage-activity{padding:20px 16px;border-radius:20px}.mypage-sidebar{grid-template-columns:1fr}.mp-tabs{gap:5px}.mp-tabs button{font-size:13px}.mp-toolbar button{padding:5px 6px}.mp-empty h1{font-size:19px}}
 
-/* 프로필 사진 */
+/* ============= 프로필 사진 ============= */
 #profilePreview {
     position: absolute;
     inset: 0;
@@ -250,26 +250,353 @@ button.mypage-summary:hover {
 
 
 
-/* 멤버십 */
-.mypage-membership { background: #fff; border-radius: 35px; min-height: 510px; padding: 60px 35px; }
-.mypage-heading { text-align: center; margin-bottom: 32px; }
-.mypage-heading .mypage-brand { color: var(--mp-blue); font-size: 14px; font-weight: 700; margin-bottom: 10px; }
-.mypage-heading h1 { font-size: clamp(20px, 2.2vw, 27px); font-weight: 700; margin: 0 0 10px; }
-.mypage-heading p { font-size: 13px; color: #777; margin: 0; }
-.mypage-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 550px; margin: 0 auto; }
-.mypage-plan { border: 1px solid #ddd; border-radius: 12px; padding: 22px 18px; min-height: 255px; background: #fff; }
-.mypage-plus { border-color: var(--mp-blue); background: #fafbff; }
-.mypage-plan h2 { font-size: 18px; font-weight: 700; margin: 0 0 8px; }
-.mypage-tag { font-size: 11px; color: var(--mp-blue); background: var(--mp-soft); padding: 3px 7px; border-radius: 12px; }
-.mypage-price { font-size: 27px; font-weight: 700; margin: 0 0 16px; }
-.mypage-price small { font-size: 12px; font-weight: 400; color: #777; }
-.mypage-current, .mypage-subscribe { display: block; width: 100%; border-radius: 24px; padding: 9px 5px; font-size: 13px; font-weight: 600; text-align: center; }
-.mypage-current { border: 1px solid #e5e7eb; color: #777; }
-.mypage-subscribe { border: 0; background: var(--mp-blue); color: #fff; cursor: not-allowed; }
-.mypage-plan ul { list-style: none; padding: 16px 0 0; margin: 16px 0 0; border-top: 1px solid #e5e7eb; }
-.mypage-plan li { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; margin-bottom: 13px; line-height: 1.5; }
-.mypage-plan li i { color: var(--mp-accent); margin-top: 3px; }
-.mypage-plan li small { display: block; font-size: 11px; color: #777; }
+/* ================================== 멤버십 구독 ================================== */
+
+.mypage-membership {
+    background: #fff;
+    border-radius: 35px;
+    min-height: 510px;
+    padding: 60px 35px;
+}
+
+/* 멤버십 상단 제목 */
+
+.mypage-heading {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.mypage-heading .mypage-brand {
+    color: var(--mp-blue);
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.mypage-heading h1 {
+    font-size: clamp(20px, 2.2vw, 27px);
+    font-weight: 700;
+    margin: 0 0 10px;
+}
+
+.mypage-heading p {
+    font-size: 13px;
+    color: #777;
+    margin: 0;
+}
+
+/* 멤버십 카드 배치 */
+
+.mypage-plans {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    max-width: 550px;
+    margin: 0 auto;
+}
+
+/* 멤버십 카드 공통 */
+
+.mypage-plan {
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    padding: 22px 18px;
+    min-height: 255px;
+    background: #fff;
+    transition: background 0.25s ease,
+                border-color 0.25s ease,
+                box-shadow 0.25s ease;
+}
+
+/* PLUS 카드 기본 상태 */
+
+.mypage-plus {
+    border-color: #ddd;
+    background: #fff;
+}
+
+/* PLUS 카드 마우스 Hover 및 구독 중 */
+
+.mypage-plus:hover,
+.mypage-plus:focus-within,
+.mypage-plus.is-active {
+    border-color: var(--mp-blue);
+    background: #fafbff;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+/* 멤버십 카드 제목 */
+
+.mypage-plan h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 8px;
+}
+
+/* PLUS 멤버십 태그 */
+
+.mypage-tag {
+    font-size: 11px;
+    color: var(--mp-blue);
+    background: var(--mp-soft);
+    padding: 3px 7px;
+    border-radius: 12px;
+}
+
+/* PLUS 별 아이콘 */
+
+.mypage-plus-star {
+    color: #E8B339;
+    font-size: 20px;
+    margin-right: 5px;
+    vertical-align: middle;
+}
+
+/* 멤버십 가격 */
+
+.mypage-price {
+    font-size: 27px;
+    font-weight: 700;
+    margin: 0 0 16px;
+}
+
+.mypage-price small {
+    font-size: 12px;
+    font-weight: 400;
+    color: #777;
+}
+
+/* 멤버십 버튼 공통 */
+
+.mypage-current,
+.mypage-subscribe,
+.mypage-downgrade {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    border-radius: 24px;
+    padding: 9px 5px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.5;
+    transition: background 0.2s ease,
+                border-color 0.2s ease,
+                color 0.2s ease;
+}
+
+/* 현재 이용 중 / 무료 전환 예정 */
+
+.mypage-current {
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    color: #777;
+}
+
+.mypage-current:disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+/* 멤버십 구독하기 */
+
+.mypage-subscribe {
+    border: 1px solid var(--mp-blue);
+    background: var(--mp-blue);
+    color: #fff;
+    cursor: pointer;
+}
+
+.mypage-subscribe:hover:not(:disabled) {
+    filter: brightness(0.92);
+}
+
+/* PLUS 멤버십 이용 중 */
+
+.mypage-subscribe:disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+/* 무료로 전환하기 */
+
+.mypage-downgrade {
+    border: 1px solid var(--mp-blue);
+    background: #fff;
+    color: var(--mp-blue);
+    cursor: pointer;
+}
+
+.mypage-downgrade:hover {
+    background: var(--mp-soft);
+}
+
+/* 멤버십 혜택 목록 */
+
+.mypage-plan ul {
+    list-style: none;
+    padding: 16px 0 0;
+    margin: 16px 0 0;
+    border-top: 1px solid #e5e7eb;
+}
+
+.mypage-plan li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13px;
+    margin-bottom: 13px;
+    line-height: 1.5;
+}
+
+.mypage-plan li i {
+    color: var(--mp-accent);
+    margin-top: 3px;
+}
+
+.mypage-plan li small {
+    display: block;
+    font-size: 11px;
+    color: #777;
+}
+
+/* ==================== 멤버십 이용 정보 ==================== */
+
+.mypage-membership-info {
+    border-top: 1px solid #e5e7eb;
+    padding-top: 13px;
+    margin-top: 15px;
+}
+
+/* 다음 결제 예정일 / 이용 종료 예정일 */
+
+.mypage-membership-info p {
+    font-size: 12px;
+    color: #777;
+    margin: 0 0 5px;
+}
+
+.mypage-membership-info strong {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--mp-blue);
+}
+
+/* 자동결제 중단 안내 */
+
+.mypage-membership-info small {
+    display: block;
+    margin-top: 7px;
+    font-size: 11px;
+    color: #777;
+}
+
+/* 이용 정보 숨김 처리 */
+
+.mypage-membership-info[hidden],
+.mypage-membership-info small[hidden] {
+    display: none;
+}
+
+/* ==================== 무료 전환 확인 모달 ==================== */
+
+.mypage-modal {
+    box-sizing: border-box;
+    border: none;
+    border-radius: 20px;
+    width: 420px;
+    max-width: calc(100% - 32px);
+    padding: 30px;
+    margin: auto;
+    background: #fff;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+}
+
+/* 모달 배경 */
+
+.mypage-modal::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+}
+
+/* 모달 내부 */
+
+.mypage-modal-content {
+    text-align: center;
+}
+
+/* 모달 경고 아이콘 */
+
+.mypage-modal-icon {
+    font-size: 42px;
+    color: #E8B339;
+    margin-bottom: 18px;
+}
+
+/* 모달 제목 */
+
+.mypage-modal-content h3 {
+    font-size: 19px;
+    font-weight: 700;
+    margin: 0 0 18px;
+}
+
+/* 모달 안내 문구 */
+
+.mypage-modal-content p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #555;
+    margin: 0 0 15px;
+}
+
+/* 환불 및 이용 기간 안내 */
+
+.mypage-modal-content .mypage-modal-notice {
+    font-size: 12px;
+    color: #888;
+}
+
+/* 모달 버튼 영역 */
+
+.mypage-modal-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+.mypage-modal-buttons button {
+    flex: 1;
+    padding: 12px 5px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+/* 계속 이용하기 버튼 */
+
+.mypage-modal-cancel {
+    border: 1px solid #ddd;
+    background: #fff;
+    color: #555;
+}
+
+.mypage-modal-cancel:hover {
+    background: #f5f5f5;
+}
+
+/* 전환 신청하기 버튼 */
+
+.mypage-modal-confirm {
+    border: 1px solid var(--mp-blue);
+    background: var(--mp-blue);
+    color: #fff;
+}
+
+.mypage-modal-confirm:hover {
+    filter: brightness(0.92);
+}
 
 
 
@@ -450,9 +777,7 @@ button.mypage-summary:hover {
 }
 
 
-/* =========================================
-   마이페이지 - 공통 페이징바
-========================================= */
+/* ======================================= 마이페이지 공통 페이징바 ======================================= */
 
 .mp-pagination {
     display: flex;
@@ -589,6 +914,21 @@ button.mypage-summary:hover {
     cursor: pointer;
     opacity: 1;
     transition: opacity 0.2s;
+}
+
+/* 이벤트가 없을 경우 안내 문구 가운데 정렬 */
+.mypage-promo .main-empty {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: #999999;
+}
+
+.mypage-promo .main-empty p {
+    margin: 8px 0 0;
 }
 
 /* 이동할 수 없는 방향 */

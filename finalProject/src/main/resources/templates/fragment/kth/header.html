@@ -23,14 +23,16 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
             </a>
         </div>
 
+       
         <!-- 검색창 -->
-        <div class="search-box">
-            <input type="text" placeholder="오늘은 무슨 메뉴를 만들어 볼까요?">
-            <button type="button" aria-label="검색">
-                <i class="fa-solid fa-magnifying-glass"></i>
-            </button>
-        </div>
-
+		<form class="search-box" th:action="@{/search/list}" method="get">
+		    <input type="text" name="keyword"
+		           placeholder="오늘은 무슨 메뉴를 만들어 볼까요?"
+		           required>
+		    <button type="submit" aria-label="검색">
+		        <i class="fa-solid fa-magnifying-glass"></i>
+		    </button>
+		</form>
        
         <!-- 우측 아이콘 -->
         <div class="header-icons">
@@ -79,7 +81,7 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 		
 		            <a class="dropdown-item" th:href="@{/myActivity}">내 활동</a>
 		
-		            <a class="dropdown-item" th:href="@{/}">노트</a>
+		            <a class="dropdown-item" th:href="@{/note}">노트</a>
 		
 		            <a class="dropdown-item" th:href="@{/qna/list}">문의하기</a>
 		
@@ -87,7 +89,7 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 		
 		            <a class="dropdown-item" th:href="@{/membership}">멤버십</a>
 		
-		            <a class="dropdown-item" th:href="@{/}">회원정보수정</a>
+		            <a class="dropdown-item" th:href="@{/memberEdit}">회원정보수정</a>
 		
 		        </div>
 		

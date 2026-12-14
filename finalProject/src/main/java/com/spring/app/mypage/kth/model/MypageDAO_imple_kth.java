@@ -215,4 +215,154 @@ public class MypageDAO_imple_kth implements MypageDAO_kth {
         return sqlsession.delete("mypage_kth.deleteScrapRecipe", paraMap);
     }
 
+    
+ // 멤버십 정보 조회
+    @Override
+    public Map<String, Object> getMembership(long userseq) {
+
+        return sqlsession.selectOne(
+            "mypage_kth.getMembership", userseq
+        );
+    }
+
+
+    // 멤버십 무료 전환 신청
+    @Override
+    public int cancelMembership(long userseq) {
+
+        return sqlsession.update(
+            "mypage_kth.cancelMembership", userseq
+        );
+    }
+    
+    
+    
+    
+ // 멤버십 중복 가입 방지를 위한 회원 잠금
+    @Override
+    public Long lockMembershipUser(long userseq) {
+        return sqlsession.selectOne(
+                "mypage_kth.lockMembershipUser", userseq);
+    }
+
+    // 이미 사용된 빌링키 확인
+    @Override
+    public int countBillingKey(String billingKey) {
+        return sqlsession.selectOne(
+                "mypage_kth.countBillingKey", billingKey);
+    }
+
+    // 멤버십 최초 가입
+    @Override
+    public int insertMembership(Map<String, Object> paraMap) {
+        return sqlsession.insert(
+                "mypage_kth.insertMembership", paraMap);
+    }
+    
+    
+    
+    @Override
+    public int expireMembership() {
+        return sqlsession.update("mypage_kth.expireMembership");
+    }
+
+    @Override
+    public List<Map<String, Object>> getRenewalMemberships() {
+        return sqlsession.selectList("mypage_kth.getRenewalMemberships");
+    }
+
+    @Override
+    public Map<String, Object> lockRenewalMembership(long mbrseq) {
+        return sqlsession.selectOne("mypage_kth.lockRenewalMembership", mbrseq);
+    }
+
+    @Override
+    public int renewMembership(long mbrseq) {
+        return sqlsession.update("mypage_kth.renewMembership", mbrseq);
+    }
+
+    @Override
+    public int failMembership(long mbrseq) {
+        return sqlsession.update("mypage_kth.failMembership", mbrseq);
+    }
+
+    @Override
+    public int countActiveMembership(long userseq) {
+        return sqlsession.selectOne("mypage_kth.countActiveMembership", userseq);
+    }
+    
+    
+    
+    
+    
+    
+    
+    
+ // 내가 작성한 노트 목록 조회
+    @Override
+    public List<Map<String, Object>> getMyNotes(long userseq) {
+
+        return sqlsession.selectList(
+                "mypage_kth.getMyNotes", userseq);
+    }
+
+
+    // 노트 수정
+    @Override
+    public int updateNote(Map<String, Object> paraMap) {
+
+        return sqlsession.update(
+                "mypage_kth.updateNote", paraMap);
+    }
+
+
+    // 노트 삭제
+    @Override
+    public int deleteNote(Map<String, Object> paraMap) {
+
+        return sqlsession.delete(
+                "mypage_kth.deleteNote", paraMap);
+    }
+    
+    // 회원정보 수정 페이지에 표시할 기존 회원정보 조회하기
+    @Override public Map<String,Object> getMemberEditInfo(long userseq) { 
+    	
+    	return sqlsession.selectOne("mypage_kth.getMemberEditInfo",userseq); 
+    
+    }
+    
+    @Override public Map<String,Object> lockMemberEdit(long userseq) { 
+    	
+    	return sqlsession.selectOne("mypage_kth.lockMemberEdit",userseq); 
+    	
+    }
+    
+    
+    @Override public int countEditNickname(Map<String,Object> map) { 
+    	
+    	return sqlsession.selectOne("mypage_kth.countEditNickname",map); 
+    	
+    }
+    
+    
+    @Override public int countEditEmail(Map<String,Object> map) { 
+    	
+    	return sqlsession.selectOne("mypage_kth.countEditEmail",map); 
+    	
+    }
+    
+    
+    @Override public int updateMemberEdit(Map<String,Object> map) { 
+    	
+    	return sqlsession.update("mypage_kth.updateMemberEdit",map); 
+    	
+    }
+    
+    // 수정한 회원정보를 DB에 저장하기
+    @Override public int deleteEditRefreshToken(long userseq) { 
+    	
+    	return sqlsession.delete("mypage_kth.deleteEditRefreshToken",userseq); 
+    	
+    }
+
 }

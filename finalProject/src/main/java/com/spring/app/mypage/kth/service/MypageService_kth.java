@@ -86,6 +86,47 @@ public interface MypageService_kth {
 
 	// 레시피 스크랩 삭제
 	int deleteScrapRecipe(Map<String, Object> paraMap);
+	
+	// 멤버십 정보 조회
+	Map<String, Object> getMembership(long userseq);
+
+	// 멤버십 무료 전환 신청
+	int cancelMembership(long userseq);
+	
+	// 포트원 빌링키 조회 및 검증
+	Map<String, Object> getBillingKeyInfo(String billingKey, long userseq);
+	
+	// 멤버십 최초 결제 및 가입
+	void subscribeMembership(
+	        long userseq, String billingKey, String issueId);
+	
+    int expireMembership();
+    
+    List<Map<String, Object>> getRenewalMemberships();
+    
+    void processRenewal(long userseq, long mbrseq);
+	
+	
+	// 내가 작성한 노트 목록 조회
+	List<Map<String, Object>> getMyNotes(long userseq);
+
+	// 노트 수정
+	int updateNote(long userseq, long recipeseq, String content);
+
+	// 노트 삭제
+	int deleteNote(long userseq, long recipeseq);
+	
+	// 회원정보 수정 페이지에 표시할 기존 회원정보 조회하기
+	Map<String,Object> getMemberEditInfo(long userseq);
+	
+	//닉네임 변경
+	boolean editNicknameExists(long userseq, String nickname);
+	
+	//이메일 변경
+	boolean editEmailExists(long userseq, String email);
+	
+	// 수정한 회원정보를 DB에 저장하기
+	void updateMemberEdit(long userseq, Map<String,String> fields, String verifiedEmail);
 
 	
 }

@@ -27,16 +27,39 @@ import org.springframework.web.multipart.MultipartFile;
 import com.spring.app.member.kth.domain.MemberDTO_kth;
 import com.spring.app.mypage.kth.model.MypageDAO_kth;
 
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.core.ParameterizedTypeReference;
+import com.spring.app.common.AES256;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
 @Service
 public class MypageService_imple_kth implements MypageService_kth {
 
     @Autowired
     private MypageDAO_kth dao;
+    
+    @Autowired private AES256 aes256;
+    @Autowired private PasswordEncoder passwordEncoder;
 
     // 프로필 이미지 저장 폴더
     @Value("${file.profileimage-dir}")
     private String profileimageDir;
 
+    // 포트원 V2 API Secret
+    @Value("${portone.api-secret}")
+    private String portoneApiSecret;
+    
+    @Value("${portone.channel-key}")
+    private String portoneChannelKey;
+    
+    // 멤버십 결제 금액 (테스트용 100원)
+    private static final int MEMBERSHIP_AMOUNT = 100;
+
+    // 포트원 REST API 클라이언트
+    private final RestClient portoneClient = RestClient.builder()
+            .baseUrl("https://api.portone.io")
+            .build();
 
     // 프로필 사진 등록 및 변경
     @Override
@@ -485,6 +508,457 @@ public class MypageService_imple_kth implements MypageService_kth {
     @Override
     public int deleteScrapRecipe(Map<String, Object> paraMap) {
         return dao.deleteScrapRecipe(paraMap);
+    }
+    
+    
+    // 멤버십 정보 조회
+    @Override
+    public Map<String, Object> getMembership(long userseq) {
+
+        return dao.getMembership(userseq);
+    }
+
+
+    // 멤버십 무료 전환 신청
+    @Override
+    @Transactional(
+        value = "transactionManager_myspringboot_user",
+        rollbackFor = Exception.class
+    )
+    public int cancelMembership(long userseq) {
+
+        return dao.cancelMembership(userseq);
+    }
+    
+    
+    
+
+    // 포트원 빌링키 조회 및 검증
+    @Override
+    public Map<String, Object> getBillingKeyInfo(
+            String billingKey, long userseq) {
+
+        try {
+
+            Map<String, Object> result = portoneClient.get()
+                    .uri("/billing-keys/{billingKey}", billingKey)
+                    .header("Authorization", "PortOne " + portoneApiSecret)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+
+            // 빌링키 발급 상태 확인
+            if (result == null || !"ISSUED".equals(result.get("status"))) {
+                throw new IllegalStateException(
+                        "유효하지 않은 카드 등록 정보입니다.");
+            }
+
+            // 고객 식별값 확인
+            if (!(result.get("customer") instanceof Map<?, ?> customer)
+                    || !("member_" + userseq).equals(customer.get("id"))) {
+
+                throw new IllegalStateException(
+                        "회원 정보가 일치하지 않습니다.");
+            }
+
+            // 결제 채널 및 테스트 환경 확인
+            if (!(result.get("channels") instanceof List<?> channels)
+                    || channels.stream().noneMatch(channel ->
+                        channel instanceof Map<?, ?> info
+                        && portoneChannelKey.equals(info.get("key"))
+                        && "TEST".equals(info.get("type")))) {
+
+                throw new IllegalStateException(
+                        "올바른 테스트 결제 채널이 아닙니다.");
+            }
+
+            return result;
+
+        } catch (RestClientException e) {
+
+            throw new IllegalStateException(
+                    "카드 등록 정보를 확인할 수 없습니다.");
+        }
+    }
+    
+    
+    
+    
+    // 멤버십 최초 결제 및 가입
+    @Override
+    @Transactional(
+        value = "transactionManager_myspringboot_user",
+        rollbackFor = Exception.class
+    )
+    public void subscribeMembership(
+            long userseq, String billingKey, String issueId) {
+
+        // 회원 잠금 및 동시 가입 방지
+        if (dao.lockMembershipUser(userseq) == null) {
+            throw new IllegalStateException(
+                    "회원 정보가 존재하지 않습니다.");
+        }
+
+        // 기존 멤버십 확인
+        if (dao.getMembership(userseq) != null) {
+            throw new IllegalStateException(
+                    "이미 이용 중인 멤버십이 있습니다.");
+        }
+
+        // 이미 사용된 빌링키 확인
+        if (dao.countBillingKey(billingKey) > 0) {
+            throw new IllegalStateException(
+                    "이미 사용된 카드 등록 정보입니다.");
+        }
+
+        // 빌링키 검증
+        Map<String, Object> billingKeyInfo =
+                getBillingKeyInfo(billingKey, userseq);
+
+        // 발급 요청 ID 검증
+        if (!issueId.equals(billingKeyInfo.get("issueId"))) {
+            throw new IllegalStateException(
+                    "카드 등록 요청 정보가 일치하지 않습니다.");
+        }
+
+        // 동일한 발급 요청에는 동일한 결제 ID 사용
+        String paymentId = issueId.replace("membership_", "plus_");
+
+        // 결제 요청 정보
+        Map<String, Object> paymentBody = new HashMap<>();
+
+        paymentBody.put("billingKey", billingKey);
+        paymentBody.put("channelKey", portoneChannelKey);
+        paymentBody.put("orderName", "한식맛ZIP PLUS 멤버십");
+        paymentBody.put("amount", Map.of("total", 100));
+        paymentBody.put("currency", "KRW");
+        paymentBody.put("customer", Map.of(
+                "id", "member_" + userseq,
+                "name", Map.of("full", "테스트회원"),
+                "email", "test@example.com",
+                "phoneNumber", "01000001234"
+        ));
+
+        // 포트원 최초 결제 요청
+        try {
+
+            portoneClient.post()
+                    .uri("/payments/{paymentId}/billing-key", paymentId)
+                    .header("Authorization",
+                            "PortOne " + portoneApiSecret)
+                    .contentType(
+                            org.springframework.http.MediaType.APPLICATION_JSON)
+                    .body(paymentBody)
+                    .retrieve()
+                    .toBodilessEntity();
+
+        }  catch (RestClientException e) {
+
+            System.err.println("포트원 결제 요청 오류: "
+                    + e.getClass().getSimpleName());
+
+            if (e instanceof
+                    org.springframework.web.client.RestClientResponseException ex) {
+
+                System.err.println("HTTP 상태: "
+                        + ex.getStatusCode());
+
+                System.err.println("오류 응답: "
+                        + ex.getResponseBodyAsString());
+            }
+        }
+
+        // 포트원 결제 결과 조회
+        Map<String, Object> payment;
+
+        try {
+
+            payment = portoneClient.get()
+                    .uri("/payments/{paymentId}", paymentId)
+                    .header("Authorization",
+                            "PortOne " + portoneApiSecret)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<
+                            Map<String, Object>>() {});
+
+        } catch (RestClientException e) {
+
+            throw new IllegalStateException(
+                    "결제 결과를 확인할 수 없습니다. "
+                    + "재결제하지 말고 관리자에게 문의해주세요.");
+        }
+
+        // 결제 상태 및 통화 검증
+        if (payment == null
+                || !"PAID".equals(payment.get("status"))
+                || !"KRW".equals(payment.get("currency"))) {
+
+            throw new IllegalStateException(
+                    "멤버십 결제가 완료되지 않았습니다.");
+        }
+
+        // 실제 결제 금액 검증
+        if (!(payment.get("amount") instanceof Map<?, ?> amount)
+                || !(amount.get("total") instanceof Number total)
+                || total.longValue() != 100) {
+            throw new IllegalStateException("결제 금액이 일치하지 않습니다.");
+        }
+
+        // 결제 고객 검증
+        if (!(payment.get("customer") instanceof Map<?, ?> customer)
+                || !("member_" + userseq).equals(customer.get("id"))) {
+
+            throw new IllegalStateException(
+                    "결제 회원 정보가 일치하지 않습니다.");
+        }
+
+        // 멤버십 DB 저장
+        Map<String, Object> paraMap = new HashMap<>();
+
+        paraMap.put("userseq", userseq);
+        paraMap.put("billingKey", billingKey);
+
+        if (dao.insertMembership(paraMap) != 1) {
+
+            throw new IllegalStateException(
+                    "멤버십 저장에 실패했습니다. "
+                    + "재결제하지 말고 관리자에게 문의해주세요.");
+        }
+    }
+    
+    
+    
+    @Override
+    @Transactional(value = "transactionManager_myspringboot_user", rollbackFor = Exception.class)
+    public int expireMembership() {
+        return dao.expireMembership();
+    }
+
+    @Override
+    public List<Map<String, Object>> getRenewalMemberships() {
+        return dao.getRenewalMemberships();
+    }
+
+   
+    @Override
+    @Transactional(value = "transactionManager_myspringboot_user", rollbackFor = Exception.class)
+    public void processRenewal(long userseq, long mbrseq) {
+        if (dao.lockMembershipUser(userseq) == null) return;
+        Map<String, Object> row = dao.lockRenewalMembership(mbrseq);
+        if (row == null || ((Number) row.get("userseq")).longValue() != userseq) return;
+        String billingKey = (String) row.get("billingKey");
+        // DB에 저장된 결제 예정일을 사용하므로 재시작 후에도 같은 회차 ID가 유지된다.
+        String paymentId = "renew_" + mbrseq + "_" + row.get("cycle");
+        Map<String, Object> payment = findPayment(paymentId);
+        if (payment == null) {
+            getBillingKeyInfo(billingKey, userseq);
+            Map<String, Object> body = new HashMap<>();
+            body.put("billingKey", billingKey);
+            body.put("channelKey", portoneChannelKey);
+            body.put("orderName", "한식맛ZIP PLUS 멤버십 정기결제");
+            body.put("amount", Map.of("total", MEMBERSHIP_AMOUNT));
+            body.put("currency", "KRW");
+            body.put("customer", Map.of("id", "member_" + userseq,
+                    "name", Map.of("full", "테스트회원"), "email", "test@example.com",
+                    "phoneNumber", "01000001234"));
+            payment = findOrCharge(paymentId, body);
+        }
+        String status = String.valueOf(payment.get("status"));
+        if ("FAILED".equals(status) || "CANCELLED".equals(status)) {
+            if (dao.failMembership(mbrseq) != 1) throw new IllegalStateException("실패 상태 저장 오류");
+            return;
+        }
+        if (!"PAID".equals(status)) throw new IllegalStateException("결제 상태 미확정: " + paymentId);
+        if (!"KRW".equals(payment.get("currency"))
+                || !(payment.get("amount") instanceof Map<?, ?> amount)
+                || !(amount.get("total") instanceof Number total)
+                || total.longValue() != MEMBERSHIP_AMOUNT
+                || !(payment.get("customer") instanceof Map<?, ?> customer)
+                || !("member_" + userseq).equals(customer.get("id"))) {
+            throw new IllegalStateException("정기결제 검증 실패: " + paymentId);
+        }
+        if (dao.renewMembership(mbrseq) != 1) throw new IllegalStateException("이용 기간 갱신 실패");
+    }
+
+    
+     // 포트원 결제 내역 조회
+    private Map<String, Object> findPayment(String paymentId) {
+
+        try {
+            return portoneClient.get()
+                    .uri("/payments/{paymentId}", paymentId)
+                    .header("Authorization", "PortOne " + portoneApiSecret)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+
+        } catch (org.springframework.web.client.RestClientResponseException e) {
+
+            // 결제 내역이 존재하지 않는 경우
+            if (e.getStatusCode().value() == 404) {
+                return null;
+            }
+
+            throw e;
+        }
+    }
+    
+     // 기존 결제 내역 확인 및 정기결제 요청
+    private Map<String, Object> findOrCharge(
+            String paymentId, Map<String, Object> body) {
+
+        // 중복 결제 방지를 위한 기존 결제 내역 조회
+        Map<String, Object> payment = findPayment(paymentId);
+
+        if (payment != null) {
+            return payment;
+        }
+
+        // 포트원 빌링키 결제 요청
+        try {
+            portoneClient.post()
+                    .uri("/payments/{paymentId}/billing-key", paymentId)
+                    .header("Authorization", "PortOne " + portoneApiSecret)
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .toBodilessEntity();
+
+        } catch (RestClientException e) {
+
+            System.err.println("정기결제 요청 오류: " + e.getMessage());
+        }
+
+        // 실제 결제 결과 확인
+        payment = findPayment(paymentId);
+
+        if (payment == null) {
+            throw new IllegalStateException(
+                    "정기결제 결과를 확인할 수 없습니다.");
+        }
+
+        return payment;
+    }
+    
+    
+    
+    // 내가 작성한 노트 목록 조회
+    @Override
+    public List<Map<String, Object>> getMyNotes(long userseq) {
+
+        return dao.getMyNotes(userseq);
+    }
+
+
+    // 노트 수정
+    @Override
+    @Transactional(
+        value = "transactionManager_myspringboot_user",
+        rollbackFor = Exception.class
+    )
+    public int updateNote(
+            long userseq, long recipeseq, String content) {
+
+        // 노트 내용 검증
+        if (content == null || content.isBlank()
+                || content.length() > 1000) {
+
+            throw new IllegalArgumentException(
+                    "노트는 1자 이상 1000자 이하로 작성해주세요.");
+        }
+
+        Map<String, Object> paraMap = new HashMap<>();
+
+        paraMap.put("userseq", userseq);
+        paraMap.put("recipeseq", recipeseq);
+        paraMap.put("content", content.strip());
+
+        return dao.updateNote(paraMap);
+    }
+
+
+    // 노트 삭제
+    @Override
+    @Transactional(
+        value = "transactionManager_myspringboot_user",
+        rollbackFor = Exception.class
+    )
+    public int deleteNote(long userseq, long recipeseq) {
+
+        Map<String, Object> paraMap = new HashMap<>();
+
+        paraMap.put("userseq", userseq);
+        paraMap.put("recipeseq", recipeseq);
+
+        return dao.deleteNote(paraMap);
+    }
+    
+    // 회원정보 수정 페이지에 표시할 기존 회원정보 조회하기
+    @Override
+    public Map<String,Object> getMemberEditInfo(long userseq) {
+        Map<String,Object> m = dao.getMemberEditInfo(userseq);
+        if (m == null) return null;
+        try {
+            m.put("email",aes256.decrypt((String)m.get("email")));
+            m.put("mobile",aes256.decrypt((String)m.get("mobile")));
+            m.put("socialMember",m.remove("socialUserid") != null);
+            return m;
+        } catch(Exception e) { throw new IllegalStateException("회원정보 조회 실패",e); }
+    }
+    private String editEncrypt(String value) {
+        try { return aes256.encrypt(value); }
+        catch(Exception e) { throw new IllegalStateException("암호화 실패",e); }
+    }
+    
+    
+    @Override
+    public boolean editNicknameExists(long userseq,String nickname) {
+        return dao.countEditNickname(Map.of("userseq",userseq,"nickname",nickname.trim())) > 0;
+    }
+    
+    
+    @Override
+    public boolean editEmailExists(long userseq,String email) {
+        return dao.countEditEmail(Map.of("userseq",userseq,"email",editEncrypt(email.trim()))) > 0;
+    }
+    
+    // 수정한 회원정보를 DB에 저장하기
+    @Override
+    @Transactional(value="transactionManager_myspringboot_user",rollbackFor=Exception.class)
+    public void updateMemberEdit(long userseq,Map<String,String> fields,String verifiedEmail) {
+        Map<String,Object> old = dao.lockMemberEdit(userseq);
+        if(old == null) throw new IllegalArgumentException("회원정보가 없습니다.");
+        boolean social = old.get("socialUserid") != null;
+        String name = fields.getOrDefault("name","").trim();
+        String nickname = fields.getOrDefault("nickname","").trim();
+        String mobile = fields.getOrDefault("mobile","").trim();
+        if(name.length()<2 || name.length()>10 || name.matches(".*[ㄱ-ㅎㅏ-ㅣ].*")) throw new IllegalArgumentException("이름을 확인해주세요.");
+        if(nickname.length()<2 || nickname.length()>10 || nickname.matches(".*[ㄱ-ㅎㅏ-ㅣ].*")) throw new IllegalArgumentException("닉네임을 확인해주세요.");
+        if(!mobile.matches("010[0-9]{8}")) throw new IllegalArgumentException("연락처를 확인해주세요.");
+        if(editNicknameExists(userseq,nickname)) throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
+        Map<String,Object> m = new HashMap<>();
+        m.put("userseq",userseq); m.put("name",name); m.put("nickname",nickname); m.put("mobile",editEncrypt(mobile));
+        m.put("socialMember",social);
+        if(!social) {
+            String current = fields.getOrDefault("currentPassword","");
+            if(current.isEmpty() || current.length()>200 || !passwordEncoder.matches(current,(String)old.get("passwd"))) throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다.");
+            String passwd = fields.getOrDefault("passwd","");
+            String check = fields.getOrDefault("pwdcheck","");
+            if(!passwd.equals(check)) throw new IllegalArgumentException("새 비밀번호 확인이 일치하지 않습니다.");
+            if(!passwd.isEmpty()) {
+                if(!passwd.matches("^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[!-/:-@\\[-`{-~])[!-~]{8,15}$")) throw new IllegalArgumentException("비밀번호 형식을 확인해주세요.");
+                m.put("passwd",passwordEncoder.encode(passwd));
+            }
+            String email = fields.getOrDefault("email","").trim();
+            if(!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$") || email.length()>127) throw new IllegalArgumentException("이메일 형식을 확인해주세요.");
+            String encrypted = editEncrypt(email);
+            if(!encrypted.equals(old.get("email"))) {
+                if(!email.equals(verifiedEmail)) throw new IllegalArgumentException("변경할 이메일을 인증해주세요.");
+                if(editEmailExists(userseq,email)) throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
+                m.put("email",encrypted);
+            }
+        }
+        if(dao.updateMemberEdit(m)!=1) throw new IllegalStateException("회원정보 수정 실패");
+        // 기존 refresh token 폐기 (수정 성공 시 재로그인)
+        dao.deleteEditRefreshToken(userseq);
     }
 
 }
