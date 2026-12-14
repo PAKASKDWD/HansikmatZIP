@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/layout_admin_main :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::div.container-fluid})}"
+      lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!--/* ::title 은   현재 페이지의 title   태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 첫번째 파라미터로 전달한다. */-->
+<!--/* ::link  는   현재 페이지의 link    태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 두번째 파라미터로 전달한다. */--> 
+<!--/* ::style 은   현재 페이지의 style   태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 세번째 파라미터로 전달한다. */-->
+<!--/* ::script 는  현재 페이지의 script  태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 네번째 파라미터로 전달한다. */-->
+<!--/* ::section 은 현재 페이지의 section 태그를 읽어다가 templates/layout/layout_main.html 파일의 th:fragment="layout(title, link, css, script, content)" 에 있는 다섯번째 파라미터로 전달한다. */-->
+<!--/* 타임리프는 백엔드 서버에서 HTML을 동적으로 렌더링하는 용도로 사용된다. */-->
+
+<head>
+<meta charset="UTF-8">
+<title>검수페이지</title>
+
+<link rel="stylesheet" href="">
+
+<style type="text/css">
+
+</style>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+	
+	
+/*]]>*/
+</script>
+
+</head>
+<body>
+
+<div class="container-fluid py-4 px-5">
+
+    <h3 class="fw-bold mb-4">쉐프 신청자 레시피 목록</h3>
+
+    <div class="row g-4">
+
+        <div th:each="recipe : ${recipeList}"
+             class="col-12 col-sm-6 col-xl-3">
+
+            <div class="card h-100 shadow-sm">
+
+                <img th:src="@{/recipeimage/{filename}(filename=${recipe.r_imgname})}"
+                     class="card-img-top"
+                     style="height: 220px; object-fit: cover;">
+
+                <div class="card-body">
+
+                    <h5 class="card-title"
+                        th:text="${recipe.r_subject}"></h5>
+
+                    <p th:text="|작성일 : ${recipe.r_writedate}|"></p>
+
+                    <p th:text="|조회수 : ${recipe.r_views}|"></p>
+
+                    <p th:text="|상태 : ${recipe.view_check}|"></p>
+
+                    <a th:href="@{/kimkc/recipe/detail/{recipeseq}(recipeseq=${recipe.recipeseq})}"
+                       class="btn btn-primary w-100"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        상세페이지로 가기
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

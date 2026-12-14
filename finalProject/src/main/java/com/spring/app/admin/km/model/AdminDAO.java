@@ -70,6 +70,9 @@ public interface AdminDAO {
 
 	// 쉐프 반려 알림 테이블 넣어주기
 	int chefRejectNotice(Map<String, String> map);
+
+	// 쉐프 신청 상세페이지 보기
+	List<Map<String, String>> chefRecipe(Long userseq);
 	
 	
 }

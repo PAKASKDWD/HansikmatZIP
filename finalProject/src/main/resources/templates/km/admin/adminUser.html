@@ -146,7 +146,6 @@
 	                <th>회원아이디</th>
 	                <th>이름</th>
 	                <th>닉네임</th>
-	                <th>내활동가기</th>
 	                <th>상세페이지</th>
 	            </tr>
 	        </thead>
@@ -162,15 +161,6 @@
 	                    th:text="${user.name}"></td>
 	
 	                <td th:text="${user.nickname}"></td>
-					
-					<td>
-					    <a th:href="@{/user/home(userseq=${user.userseq})}"
-					       class="user-home-btn"
-					       target="_blank"
-					       rel="noopener noreferrer">
-					       내활동 가기
-					    </a>
-					</td>
 					
 					<td>
 	                    <div class="user-actions">
@@ -194,7 +184,7 @@
 	            </tr>
 	
 	            <tr th:if="${userList == null or userList.isEmpty()}">
-	                <td colspan="6" class="user-empty">
+	                <td colspan="5" class="user-empty">
 	                    회원이 없습니다.
 	                </td>
 	            </tr>

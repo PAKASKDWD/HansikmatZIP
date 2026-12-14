@@ -92,7 +92,7 @@
 	
 	<insert id="insertnotice" parameterType="HashMap">
 		insert into tbl_notice (noticeseq, fk_userseq, notice_contents, fk_recipeseq)
-		values(seq_noticeseq.nextval, #{fk_userseq}, '레시피가 승인되었습니다.', #{recipeseq})
+		values(seq_noticeseq.nextval, #{fk_userseq}, '신청하신 레시피가 승인되었습니다.', #{recipeseq})
 	</insert>
 	
 	<update id="recipeRejectReveal" parameterType="HashMap">
@@ -107,7 +107,7 @@
 	
 	<insert id="insertRejectnotice">
 		insert into tbl_notice (noticeseq, fk_userseq, notice_contents, fk_recipeseq)
-		values(seq_noticeseq.nextval, #{fk_userseq}, '레시피가 반려되었습니다. 반려 사유 : ' || #{rejectReason}, #{recipeseq})
+		values(seq_noticeseq.nextval, #{fk_userseq}, '신청하신 레시피가 반려되었습니다.' || CHR(10) || '사유 : ' || #{rejectReason}, #{recipeseq})
 	</insert>
 	
 	<resultMap type="HashMap" id="categorymap">
@@ -188,11 +188,11 @@
 	
 	<insert id="chefNotice" parameterType="String">
 		insert into tbl_notice (noticeseq, fk_userseq, notice_contents)
-		values(seq_noticeseq.nextval, to_number(#{fk_userseq}), '쉐프가 되셨습니다.')
+		values(seq_noticeseq.nextval, to_number(#{fk_userseq}), '쉐프로 선정되었습니다. 축하드립니다!')
 	</insert>
 	
 	<update id="updateRejectReveal" parameterType="HashMap">
-		update tbl_chef_apply_list set approval_status = '반려', rejection_reason = #{rejectReason}, processed_date = sysdate
+		update tbl_chef_apply_list set approval_status = '반려', rejection_reason = '아쉽게도, 쉐프로 선정되지 않으셨습니다.' || CHR(10) || '사유: ' ||#{rejectReason}, processed_date = sysdate
 		where fk_userseq = to_number(#{fk_userseq})
 	</update>
 	
@@ -201,7 +201,27 @@
 		values(seq_noticeseq.nextval, to_number(#{fk_userseq}), #{rejectReason})
 	</insert>
 	
+	<resultMap type="HashMap" id="chefRecipeMap">
+	    <result property="recipeseq" column="recipeseq"/>
+	    <result property="r_subject" column="r_subject"/>
+	    <result property="r_imgname" column="r_imgname"/>
+	    <result property="r_writedate" column="r_writedate"/>
+	    <result property="r_views" column="r_views"/>
+	    <result property="view_check" column="view_check"/>
+	</resultMap>
 	
+	<select id="chefRecipe" parameterType="long" resultMap="chefRecipeMap">
+	    select recipeseq,
+	           r_subject,
+	           r_imgname,
+	           to_char(r_writedate, 'yyyy-mm-dd') as r_writedate,
+	           r_views,
+	           view_check
+	    from tbl_recipe
+	    where fk_userseq = #{userseq}
+	      and view_check = '공개'
+	    order by r_writedate desc
+	</select>
 
 </mapper>
 

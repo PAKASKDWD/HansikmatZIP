@@ -346,5 +346,17 @@ public class AdminMainController {
 		}
 		return paraMap;
 	}
+    
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("chefRecipe")
+    public String chefRecipe(@RequestParam(name="userseq") Long userseq, Model model) {
+
+        List<Map<String, String>> recipeList = 
+                service.chefRecipe(userseq);
+
+        model.addAttribute("recipeList", recipeList);
+
+        return "km/admin/chefRecipe";
+    }
     	
 }
