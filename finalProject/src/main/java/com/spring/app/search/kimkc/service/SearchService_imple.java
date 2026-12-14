@@ -44,7 +44,8 @@ public class SearchService_imple implements SearchService {
 		if (keyword != null && !keyword.isBlank()) {
 		    condition = condition.and(
 		        recipe.rSubject.contains(keyword)
-		              .or(recipeTag.tag_name.eq(keyword)) // 태그 부분 일치를 원하면 .contains(keyword)
+		              .or(recipeTag.tag_name.eq(keyword)).and(recipe.viewCheck.eq("공개"))
+		           // 태그 부분 일치를 원하면 .contains(keyword)
 		    );
 		}
 		
