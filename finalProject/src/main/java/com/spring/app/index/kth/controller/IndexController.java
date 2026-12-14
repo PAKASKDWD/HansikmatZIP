@@ -2,6 +2,7 @@
 package com.spring.app.index.kth.controller;
 
 import java.util.ArrayList;
+import jakarta.servlet.http.HttpSession;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,15 +22,15 @@ public class IndexController {
 	
 	
     //=== 메인 페이지 요청 === 
-@GetMapping("/") 
-public String main() {
-	return "redirect:/index";
-	
-}
+	@GetMapping("/") 
+	public String main() {
+		return "redirect:/index";
+		
+	}
 
 	
     @GetMapping("/index")
-    public String main(Model model) {
+    public String main(Model model, HttpSession session)  {
     	
     	
     	// 최신 레시피
@@ -48,7 +49,13 @@ public String main() {
         model.addAttribute("activeEvents", service.getActiveEvents());
 
         // 최근 본 레시피
-        List<String> list = new ArrayList<>();
+        @SuppressWarnings("unchecked")
+        List<String> list = (List<String>) session.getAttribute("recentRecipeList");
+
+        if (list == null) {
+            list = new ArrayList<>();
+        }
+
         model.addAttribute("recentRecipes", service.getRecentRecipes(list));
     	
     	return "fragment/kth/index";

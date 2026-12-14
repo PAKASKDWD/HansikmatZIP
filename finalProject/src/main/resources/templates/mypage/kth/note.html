@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+ th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::.mypage-wrap})}">
+<head>
+<meta charset="UTF-8">
+<title>노트 | 한식맛ZIP</title>
+<link rel="stylesheet" th:href="@{/css/kth/mypage.css}">
+<link rel="stylesheet" th:href="@{/css/kth/note.css}">
+<style></style>
+<script th:inline="javascript">
+document.addEventListener('DOMContentLoaded', () => {
+ const root = document.querySelector('.note-page');
+ if (!root) return;
+ const modal = document.getElementById('noteDialog');
+ const field = document.getElementById('noteContent');
+ const count = document.getElementById('noteCount');
+ const save = document.getElementById('noteSave');
+ const error = document.getElementById('noteError');
+ const csrfToken = /*[[${_csrf != null ? _csrf.token : ''}]]*/ '';
+ const csrfHeader = /*[[${_csrf != null ? _csrf.headerName : ''}]]*/ '';
+ const updateUrl = /*[[@{/mypage/note/update}]]*/ '';
+ const deleteUrl = /*[[@{/mypage/note/delete}]]*/ '';
+ let selected = null, busy = false;
+ function refreshCount() { count.textContent = field.value.length + ' / 1000'; }
+ async function request(url, data) {
+   const headers = {'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'};
+   if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+   const response = await fetch(url, {method:'POST', headers, body:new URLSearchParams(data)});
+   const result = await response.json().catch(() => ({}));
+   if (!response.ok || result.success !== true) throw new Error(result.message || '요청을 처리하지 못했습니다. 다시 로그인하거나 잠시 후 시도해주세요.');
+ }
+ root.querySelectorAll('.note-edit').forEach(button => button.addEventListener('click', () => {
+   selected = button.closest('.note-card');
+   field.value = selected.querySelector('.note-body').textContent;
+   error.textContent = ''; refreshCount(); modal.showModal(); field.focus();
+ }));
+ field.addEventListener('input', refreshCount);
+ document.getElementById('noteClose').addEventListener('click', () => { if (!busy) modal.close(); });
+ modal.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+ document.getElementById('noteForm').addEventListener('submit', async event => {
+   event.preventDefault(); if (busy || !selected) return;
+   const content = field.value.trim();
+   if (!content || content.length > 1000) { error.textContent = '노트는 1자 이상 1000자 이하로 작성해주세요.'; return; }
+   busy = true; save.disabled = true; error.textContent = '';
+   try { await request(updateUrl, {recipeseq:selected.dataset.recipe, content}); location.reload(); }
+   catch (e) { error.textContent = e.message; }
+   finally { busy = false; save.disabled = false; }
+ });
+ root.querySelectorAll('.note-delete').forEach(button => button.addEventListener('click', async () => {
+   if (busy || !confirm('이 노트를 삭제하시겠습니까?')) return;
+   busy = true; button.disabled = true;
+   try { await request(deleteUrl, {recipeseq:button.closest('.note-card').dataset.recipe}); location.reload(); }
+   catch (e) { alert(e.message); }
+   finally { busy = false; button.disabled = false; }
+ }));
+});
+</script>
+
+
+</head>
+<body>
+<section class="mypage-wrap">
+ <main class="note-page">
+  <header class="note-heading">
+   <p class="note-kicker">한식맛ZIP NOTES</p>
+   <h1>노트</h1>
+   <p>레시피에 남겨둔 나만의 요리 메모를 확인해 보세요.</p>
+  </header>
+  <div class="note-list-heading"><h2>내 노트 <span th:text="${#lists.size(notes)}">0</span></h2><span>최신 작성순</span></div>
+  <div class="note-empty" th:if="${#lists.isEmpty(notes)}">
+   <i class="fa-regular fa-note-sticky" aria-hidden="true"></i><h3>아직 작성한 노트가 없어요.</h3><p>레시피 상세 페이지에서 나만의 요리 팁을 기록해 보세요.</p>
+  </div>
+  <article class="note-card" th:each="note : ${notes}" th:attr="data-recipe=${note.recipeseq}">
+   <div class="note-card-top"><div class="note-recipe"><span class="note-icon"><i class="fa-regular fa-note-sticky" aria-hidden="true"></i></span><div><h3 th:text="${note.recipeTitle}">레시피 제목</h3><time th:text="${note.writeDate}">작성 날짜</time></div></div><a class="note-link" th:href="@{/kimkc/recipe/detail/{id}(id=${note.recipeseq})}">원본 레시피 <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></div>
+   <p class="note-body" th:text="${note.content}">노트 내용</p>
+   <div class="note-actions"><button type="button" class="note-edit"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i> 수정</button><button type="button" class="note-delete"><i class="fa-regular fa-trash-can" aria-hidden="true"></i> 삭제</button></div>
+  </article>
+  <dialog id="noteDialog" class="note-dialog" aria-labelledby="noteDialogTitle">
+   <form id="noteForm"><h2 id="noteDialogTitle">노트 수정</h2><p>나만의 요리 메모를 수정해 보세요.</p><label for="noteContent">노트 내용</label><textarea id="noteContent" maxlength="1000" required rows="8"></textarea><div id="noteCount" class="note-count">0 / 1000</div><p id="noteError" role="alert"></p><div class="note-dialog-actions"><button type="button" id="noteClose">취소</button><button type="submit" id="noteSave">저장하기</button></div></form>
+  </dialog>
+ </main>
+  <aside th:replace="~{layout/kth/layout_mypage_kth :: sidebar}"></aside>
+</section>
+</body>
+</html>

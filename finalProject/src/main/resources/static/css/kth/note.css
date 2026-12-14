@@ -1,0 +1,42 @@
+/* 노트 페이지 전용: 기존 마이페이지 공통 CSS 유지 */
+.note-page{flex:1;min-width:0;background:#fff;border-radius:18px;padding:36px;box-sizing:border-box;color:#202b3c;align-self:flex-start;min-height:520px}
+.note-page *{box-sizing:border-box}
+.note-heading{padding-bottom:28px;border-bottom:1px solid #e8ebef}
+.note-heading .note-kicker{font-size:12px;font-weight:800;letter-spacing:1.6px;color:#1e3a8a;margin:0 0 10px}
+.note-heading h1{font-size:30px;font-weight:800;margin:0 0 10px;letter-spacing:-1px}
+.note-heading p{font-size:14px;color:#747d89;margin:0;line-height:1.7}
+.note-list-heading{display:flex;align-items:center;justify-content:space-between;margin:26px 0 16px;gap:12px}
+.note-list-heading h2{font-size:17px;margin:0;font-weight:750}
+.note-list-heading h2 span{color:#344b70;margin-left:5px}
+.note-list-heading>span{font-size:12px;color:#737d8c}
+.note-card{border:1px solid #e2e6ec;border-radius:13px;padding:22px;margin-bottom:16px;background:#fff}
+.note-card-top,.note-recipe{display:flex;align-items:center;gap:12px;min-width:0}
+.note-card-top{justify-content:space-between;flex-wrap:wrap}
+.note-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#eef2f8;color:#344b70;flex-shrink:0;font-size:19px}
+.note-recipe h3{font-size:16px;margin:0 0 5px;overflow-wrap:anywhere}
+.note-recipe time{font-size:12px;color:#78818d}
+.note-link{font-size:12px;font-weight:650;color:#344b70;text-decoration:none;white-space:nowrap}
+.note-link:hover{text-decoration:underline}
+.note-body{background:#f7f8fa;border-radius:9px;padding:17px;margin:18px 0 14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:14px;color:#354052}
+.note-actions,.note-dialog-actions{display:flex;justify-content:flex-end;gap:8px}
+.note-page button{font:inherit;font-size:13px;font-weight:650;cursor:pointer;border:1px solid #dce1e8;background:#fff;color:#34445c;border-radius:7px;padding:9px 14px}
+.note-page button:hover{background:#f1f4f8}
+.note-page button:disabled{opacity:.55;cursor:wait}
+.note-page button:focus-visible,.note-page a:focus-visible{outline:2px solid #506b95;outline-offset:3px}
+.note-page .note-delete{color:#a04444}
+.note-empty{text-align:center;padding:75px 12px;color:#78818d;border:1px dashed #dce1e8;border-radius:13px}
+.note-empty i{font-size:34px;color:#a1adbd}
+.note-empty h3{font-size:17px;color:#34445c;margin:18px 0 8px}
+.note-empty p{font-size:13px;margin:0;line-height:1.7}
+.note-dialog{border:0;border-radius:16px;padding:28px;width:min(480px,calc(100% - 32px));max-height:90vh;overflow:auto;color:#202b3c;box-shadow:0 16px 60px #0003}
+.note-dialog::backdrop{background:rgba(18,28,44,.48)}
+.note-dialog h2{margin:0 0 8px;font-size:22px}
+.note-dialog p{font-size:13px;color:#747d89;margin:0 0 20px}
+.note-dialog label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
+.note-dialog textarea{display:block;width:100%;resize:vertical;min-height:150px;border:1px solid #dce1e8;border-radius:8px;padding:12px;font:inherit;font-size:14px;line-height:1.7}
+.note-dialog textarea:focus{outline:2px solid #506b95;outline-offset:1px}
+.note-count{text-align:right;font-size:12px;color:#747d89;margin-top:8px}
+.note-dialog #noteError{color:#a04444;min-height:18px;margin:8px 0}
+.note-dialog #noteSave{background:#253b5d;color:white;border-color:#253b5d}
+.note-dialog #noteSave:hover{background:#344b70}
+@media(max-width:700px){.note-page{padding:22px 16px;width:100%}.note-card{padding:16px}.note-heading h1{font-size:26px}}

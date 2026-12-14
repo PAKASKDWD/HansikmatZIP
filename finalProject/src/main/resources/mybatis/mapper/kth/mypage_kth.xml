@@ -525,4 +525,198 @@ WHERE fk_userseq = #{userseq}
 </delete>
 
 
+<!-- 멤버십 정보 조회 -->
+<select id="getMembership"
+        parameterType="long"
+        resultType="map">
+
+    SELECT
+        CASE
+            WHEN mbr_status = 1 THEN 'PLUS'
+            WHEN mbr_status = 0 THEN 'CANCEL_PENDING'
+            ELSE 'FREE'
+        END AS "membershipStatus",
+
+        TO_CHAR(next_paydate, 'YYYY.MM.DD')
+            AS "membershipDate"
+
+    FROM tbl_membership
+
+    WHERE fk_userseq = #{userseq}
+    AND next_paydate > SYSDATE
+    AND mbr_status IN (0, 1)
+
+    ORDER BY mbr_status DESC,
+             next_paydate DESC,
+             mbrseq DESC
+
+    FETCH FIRST 1 ROW ONLY
+
+</select>
+
+
+<!-- 멤버십 무료 전환 신청 -->
+<update id="cancelMembership" parameterType="long">
+
+    UPDATE tbl_membership
+
+    SET mbr_status = 0
+
+    WHERE fk_userseq = #{userseq}
+    AND mbr_status = 1
+    AND next_paydate > SYSDATE
+
+</update>
+
+<!-- 멤버십 중복 가입 방지를 위한 회원 잠금 -->
+<select id="lockMembershipUser"
+        parameterType="long"
+        resultType="long">
+
+    SELECT userseq
+    FROM tbl_user
+    WHERE userseq = #{userseq}
+    FOR UPDATE
+
+</select>
+
+
+<!-- 이미 사용된 빌링키 확인 -->
+<select id="countBillingKey"
+        parameterType="string"
+        resultType="int">
+
+    SELECT COUNT(*)
+    FROM tbl_membership
+    WHERE billingkey = #{billingKey}
+
+</select>
+
+
+<!-- 멤버십 최초 가입 -->
+<insert id="insertMembership" parameterType="map">
+
+    INSERT INTO tbl_membership
+    (
+        mbrseq,
+        fk_userseq,
+        billingkey,
+        mbr_status,
+        start_membershp_date,
+        next_paydate
+    )
+    VALUES
+    (
+        seq_mbrseq.NEXTVAL,
+        #{userseq},
+        #{billingKey},
+        1,
+        SYSDATE,
+        ADD_MONTHS(SYSDATE, 1)
+    )
+
+</insert>
+
+<!-- 구독 해지를 신청한 회원의 이용기간이 만료되면 멤버십 종료하기 -->
+<update id="expireMembership">
+ UPDATE tbl_membership SET mbr_status = 0 WHERE mbr_status = 1 AND cancel_check = 1 AND next_paydate &lt;= SYSDATE
+</update>
+
+<!-- 자동결제 예정일이 도래한 멤버십 목록 조회하기 -->
+<select id="getRenewalMemberships" resultType="map">
+ SELECT mbrseq AS "mbrseq", fk_userseq AS "userseq" FROM tbl_membership
+ WHERE mbr_status = 1 AND cancel_check = 0 AND next_paydate &lt;= SYSDATE ORDER BY mbrseq
+</select>
+
+<!-- 자동결제 중복 처리를 방지하기 위해 멤버십 정보 조회 및 행 잠금 처리하기 -->
+<select id="lockRenewalMembership" parameterType="long" resultType="map">
+ SELECT fk_userseq AS "userseq", billingkey AS "billingKey", TO_CHAR(next_paydate,'YYYYMMDDHH24MISS') AS "cycle"
+ FROM tbl_membership WHERE mbrseq = #{mbrseq} AND mbr_status = 1 AND cancel_check = 0 AND next_paydate &lt;= SYSDATE FOR UPDATE
+</select>
+
+<!-- 자동결제 성공 시 멤버십 이용기간을 1개월 연장하기 -->
+<update id="renewMembership" parameterType="long">
+ UPDATE tbl_membership SET next_paydate = ADD_MONTHS(GREATEST(next_paydate, SYSDATE), 1)
+ WHERE mbrseq = #{mbrseq} AND mbr_status = 1 AND cancel_check = 0 AND next_paydate &lt;= SYSDATE
+</update>
+
+<!-- 자동결제 실패 확정 시 멤버십 종료하기 -->
+<update id="failMembership" parameterType="long">
+ UPDATE tbl_membership SET mbr_status = 0 WHERE mbrseq = #{mbrseq} AND mbr_status = 1 AND cancel_check = 0 AND next_paydate &lt;= SYSDATE
+</update>
+
+<!-- 멤버십 중복 구독을 방지하기 위해 활성 상태인 멤버십 건수 조회하기 -->
+<select id="countActiveMembership" parameterType="long" resultType="int">
+ SELECT COUNT(*) FROM tbl_membership WHERE fk_userseq = #{userseq} AND mbr_status = 1
+</select>
+
+
+
+
+<!-- 내가 작성한 노트 목록 조회 -->
+<select id="getMyNotes"
+        parameterType="long"
+        resultType="map">
+
+    SELECT
+        N.fk_recipeseq AS "recipeseq",
+        R.r_subject AS "recipeTitle",
+        N.n_comment AS "content",
+        TO_CHAR(N.n_writedate, 'YYYY.MM.DD') AS "writeDate"
+    FROM tbl_note N
+    JOIN tbl_recipe R
+        ON N.fk_recipeseq = R.recipeseq
+    WHERE N.fk_userseq = #{userseq}
+    ORDER BY N.n_writedate DESC, N.fk_recipeseq DESC
+
+</select>
+
+
+<!-- 노트 수정 -->
+<update id="updateNote" parameterType="map">
+
+    UPDATE tbl_note
+    SET n_comment = #{content, jdbcType=NVARCHAR}
+    WHERE fk_userseq = #{userseq}
+    AND fk_recipeseq = #{recipeseq}
+
+</update>
+
+
+<!-- 노트 삭제 -->
+<delete id="deleteNote" parameterType="map">
+
+    DELETE FROM tbl_note
+    WHERE fk_userseq = #{userseq}
+    AND fk_recipeseq = #{recipeseq}
+
+</delete>
+
+<!-- 회원정보 수정 페이지에 표시할 기존 회원정보 조회하기  -->
+<select id="getMemberEditInfo" parameterType="long" resultType="map">
+ SELECT userid AS "userid", name AS "name", nickname AS "nickname", email AS "email", mobile AS "mobile", social_userid AS "socialUserid" FROM tbl_user WHERE userseq=#{userseq}
+</select>
+<select id="lockMemberEdit" parameterType="long" resultType="map">
+ SELECT passwd AS "passwd", email AS "email", social_userid AS "socialUserid" FROM tbl_user WHERE userseq=#{userseq} FOR UPDATE
+</select>
+<select id="countEditNickname" parameterType="map" resultType="int">
+ SELECT COUNT(*) FROM tbl_user WHERE nickname=#{nickname} AND userseq != #{userseq}
+</select>
+<select id="countEditEmail" parameterType="map" resultType="int">
+ SELECT COUNT(*) FROM tbl_user WHERE email=#{email} AND userseq != #{userseq}
+</select>
+<update id="updateMemberEdit" parameterType="map">
+ UPDATE tbl_user
+ <set>
+ name=#{name,jdbcType=NVARCHAR}, nickname=#{nickname,jdbcType=NVARCHAR}, mobile=#{mobile},
+ <if test="!socialMember and passwd != null">passwd=#{passwd},</if>
+ <if test="!socialMember and email != null">email=#{email}, email_checked=1,</if>
+ </set>
+ WHERE userseq=#{userseq}
+</update>
+<delete id="deleteEditRefreshToken" parameterType="long">
+ DELETE FROM tbl_refreshtoken WHERE fk_userseq=#{userseq}
+</delete>
+
+
 </mapper>

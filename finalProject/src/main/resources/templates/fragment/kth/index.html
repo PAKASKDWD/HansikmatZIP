@@ -119,14 +119,19 @@ document.addEventListener('DOMContentLoaded', function () {
                     </span>
 
                     <span>
-                        <i class="fa-regular fa-eye"></i>
-                        <span th:text="|오늘 ${todayRecipe.TODAY_VIEWS}회|"></span>
-                    </span>
+					    <i class="fa-solid fa-star"></i>
+					    <span th:text="|${todayRecipe.AVG_RATING}점 (리뷰 ${todayRecipe.REVIEW_COUNT}개)|"></span>
+					</span>
+					
+					<span style="margin-left: 10px;">
+					    <i class="fa-regular fa-user"></i>
+					    <span th:text="${todayRecipe.NICKNAME}"></span>
+					</span>
 
                 </div>
 
                 <a class="today-recipe-btn"
-                   th:href="@{/recipe/detail(recipeseq=${todayRecipe.RECIPESEQ})}">
+                  th:href="@{/kimkc/recipe/detail/{recipeseq}(recipeseq=${todayRecipe.RECIPESEQ})}">
                     레시피 보러가기
                     <i class="fa-solid fa-arrow-right"></i>
                 </a>
@@ -166,20 +171,24 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="main-track" tabindex="0"
                  aria-label="레시피 목록" th:unless="${#lists.isEmpty(latestRecipes)}">
 
-                <article class="main-recipe-item"
-                         th:each="recipe : ${latestRecipes}"
-                         th:onclick="|location.href='@{/recipe/detail(recipeseq=${recipe.RECIPESEQ})}'|">
+             <article class="main-recipe-item"
+		         th:each="recipe : ${latestRecipes}">
+		
+		    <div class="main-recipe-photo">
+		        <a th:href="@{/kimkc/recipe/detail/{recipeseq}(recipeseq=${recipe.RECIPESEQ})}">
+		            <img th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
+		                 th:alt="${recipe.R_SUBJECT}">
+		        </a>
+		    </div>
 
-                    <div class="main-recipe-photo">
-
-                         <img th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
-                             th:alt="${recipe.R_SUBJECT}">
-
-                    </div>
-
-                    <h3 th:text="${recipe.R_SUBJECT}"></h3>
-
-                </article>
+		    <h3 th:text="${recipe.R_SUBJECT}"></h3>
+		    
+		  <p>
+		    <i class="fa-regular fa-user"></i>
+		    <span th:text="${recipe.NICKNAME}"></span>
+		</p>
+		
+		  </article>
              
             
 
@@ -233,12 +242,10 @@ document.addEventListener('DOMContentLoaded', function () {
 	            <div class="main-event-banner"
 	                 th:each="event : ${activeEvents}">
 
-	                <a th:href="@{/event/detail(eventseq=${event.EVENTSEQ})}">
-
-	                    <img th:src="@{/eventimageimage/{filename}(filename=${event.EVENT_IMAGE_FILENAME})}"
-     th:alt="${event.EVENT_SUBJECT}">
-
-	                </a>
+	                <a th:href="@{/event/detail/{seq}(seq=${event.EVENTSEQ})}">
+					    <img th:src="@{/eventimageimage/{filename}(filename=${event.EVENT_IMAGE_FILENAME})}"
+					         th:alt="${event.EVENT_SUBJECT}">
+					</a>
 
 	            </div>
 
@@ -335,23 +342,31 @@ document.addEventListener('DOMContentLoaded', function () {
                  aria-label="레시피 목록"  th:unless="${#lists.isEmpty(bestRecipes)}">
 
                 <article class="main-recipe-item"
-                         th:each="recipe : ${bestRecipes}"
-                         th:onclick="|location.href='@{/recipe/detail(recipeseq=${recipe.RECIPESEQ})}'|">
+                         th:each="recipe : ${bestRecipes}">
+                         
 
                     <div class="main-recipe-photo">
 
-                        <img th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
-                             th:alt="${recipe.R_SUBJECT}">
+                       <a th:href="@{/kimkc/recipe/detail/{recipeseq}(recipeseq=${recipe.RECIPESEQ})}">
+							    <img th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
+							         th:alt="${recipe.R_SUBJECT}">
+							</a>
 
                     </div>
 
                     <h3 th:text="${recipe.R_SUBJECT}"></h3>
 
                     <p>
-                        <i class="fa-regular fa-eye"></i>
-
-                        <span th:text="|${#numbers.formatInteger(recipe.R_VIEWS, 1, 'COMMA')}회|">
-                        </span>
+                        <span>
+					    <i class="fa-regular fa-eye"></i>
+					    <span th:text="|${#numbers.formatInteger(recipe.R_VIEWS, 1, 'COMMA')}회|">
+					    </span>
+					    </span>
+					
+					<span style="margin-left: 10px;">
+					    <i class="fa-regular fa-user"></i>
+					    <span th:text="${recipe.NICKNAME}"></span>
+					</span>
                     </p>
 
                 </article>
@@ -399,13 +414,15 @@ document.addEventListener('DOMContentLoaded', function () {
                  aria-label="레시피 목록" th:unless="${#lists.isEmpty(recentRecipes)}">
 
                 <article class="main-recipe-item"
-                         th:each="recipe : ${recentRecipes}"
-                         th:onclick="|location.href='@{/recipe/detail(recipeseq=${recipe.RECIPESEQ})}'|">
+                         th:each="recipe : ${recentRecipes}">
+                         
 
                     <div class="main-recipe-photo">
 
-                        <img th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
-                             th:alt="${recipe.R_SUBJECT}">
+                        <a th:href="@{/kimkc/recipe/detail/{recipeseq}(recipeseq=${recipe.RECIPESEQ})}">
+						    <img th:src="@{/recipeimage/{img}(img=${recipe.R_IMGNAME})}"
+						         th:alt="${recipe.R_SUBJECT}">
+						</a>
 
                     </div>
 

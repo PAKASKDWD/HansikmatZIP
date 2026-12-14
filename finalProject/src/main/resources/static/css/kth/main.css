@@ -85,6 +85,9 @@
 .main-arrow { flex: 0 0 34px; width: 34px; height: 34px; border: 1px solid #dce3ef; border-radius: 50%; background: #fff; color: #1E3A8A; cursor: pointer; }
 .main-arrow:disabled { opacity: .3; cursor: default; }
 
+
+
+
 /* 이벤트 */
 .main-event {
     position: relative;

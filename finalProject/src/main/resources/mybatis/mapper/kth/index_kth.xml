@@ -4,39 +4,47 @@
 
 <mapper namespace="index_kth">
 
-    <!-- 오늘 조회수가 가장 높은 레시피 조회 -->
-    <select id="getTodayRecipe" resultType="map">
+    
+    <!-- 평균 별점이 가장 높은 오늘의 레시피 조회 -->
+   <select id="getTodayRecipe" resultType="map">
     SELECT r.recipeseq,
            r.r_subject,
            r.r_imgname,
            r.r_time,
            r.people,
-           SUM(k.c_views) AS today_views
+           u.nickname,
+           ROUND(AVG(v.review_rating), 1) AS avg_rating,
+           COUNT(v.reviewseq) AS review_count
     FROM tbl_recipe r
-    JOIN tbl_recipe_rank k
-        ON r.recipeseq = k.fk_recipeseq
-    WHERE k.c_date >= TRUNC(SYSDATE)
-      AND k.c_date &lt; TRUNC(SYSDATE) + 1
-      AND r.view_check = '공개'
-	GROUP BY r.recipeseq,
-	         r.r_subject,
-	         r.r_imgname,
-	         r.r_time,
-	         r.people
-	HAVING SUM(k.c_views) > 0
-    ORDER BY today_views DESC, r.recipeseq DESC
+    JOIN tbl_recipe_review v
+        ON r.recipeseq = v.fk_recipeseq
+    JOIN tbl_user u
+	    ON r.fk_userseq = u.userseq
+    WHERE r.view_check = '공개'
+    GROUP BY r.recipeseq,
+             r.r_subject,
+             r.r_imgname,
+             r.r_time,
+             r.people,
+             u.nickname
+    ORDER BY AVG(v.review_rating) DESC,
+             review_count DESC,
+             r.recipeseq DESC
     FETCH FIRST 1 ROW ONLY
-    </select>
+   </select>
     
     
     
     <!-- 최신 레시피 8개 조회 -->
    <select id="getLatestRecipes" resultType="map">
-    SELECT recipeseq,
-           r_subject,
-           r_imgname,
-           r_writedate
-    FROM tbl_recipe 
+    SELECT r.recipeseq,
+           r.r_subject,
+           r.r_imgname,
+           r.r_writedate,
+           u.nickname   
+    FROM tbl_recipe r
+    JOIN tbl_user u
+	ON r.fk_userseq = u.userseq
     WHERE view_check = '공개'
     ORDER BY r_writedate DESC, recipeseq DESC
     FETCH FIRST 8 ROWS ONLY
@@ -44,17 +52,20 @@
     
     
     <!-- 베스트 레시피 8개 조회 -->
-    <select id="getBestRecipes" resultType="map">
-    SELECT recipeseq,
-           r_subject,
-           r_imgname,
-           r_views
-    FROM tbl_recipe 
-    WHERE view_check = '공개'
-     AND r_views > 0
-    ORDER BY r_views DESC, recipeseq DESC
-    FETCH FIRST 8 ROWS ONLY
-    </select>
+	<select id="getBestRecipes" resultType="map">
+	    SELECT r.recipeseq,
+	           r.r_subject,
+	           r.r_imgname,
+	           r.r_views,
+	           u.nickname
+	    FROM tbl_recipe r
+	    JOIN tbl_user u
+	        ON r.fk_userseq = u.userseq
+	    WHERE r.view_check = '공개'
+	      AND r.r_views > 0
+	    ORDER BY r.r_views DESC, r.recipeseq DESC
+	    FETCH FIRST 8 ROWS ONLY
+	</select>
     
     
     <!-- 메인 페이지 이벤트 배너 조회 -->
