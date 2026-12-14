@@ -64,7 +64,7 @@
 	   							</div>
 	   							
 	   							<div class="recipe-caption-writer mb-2">
-	   								<a href="#" class="d-flex align-items-center gap-2 text-decoration-none text-secondary small">
+	   								<a th:href="@{/myActivity}" class="d-flex align-items-center gap-2 text-decoration-none text-secondary small">
 	   									<img class="writer-avatar" th:src="@{'/profileimage/' + ${knowhow.profile_sysfilename}}" alt="" onerror="this.style.visibility='hidden'"/>
 	   									<span th:text=${knowhow.nickname}>작성자 닉네임</span>
 	   								</a>

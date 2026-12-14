@@ -53,6 +53,9 @@ public class EventListController {
 		String status = "ongoing";
 		int currentShowPageNo = 1;
 		int sizePerPage = 5;
+		
+		
+		
 		int totalPage = 0;
 		Page<KKCEvent> pageEvent = service.getPageEvent(currentShowPageNo, sizePerPage, status);
 
@@ -111,7 +114,22 @@ public class EventListController {
 							HttpServletRequest request) {
 		
 		int sizePerPage = 5;
-		int pageno = Integer.parseInt(currentShowPageNo);
+		int pageno = 1;
+		
+		try {
+	        pageno = Integer.parseInt(currentShowPageNo);
+	        if (pageno < 1) {
+	            pageno = 1;
+	        }
+	    } catch (NumberFormatException e) {
+	        pageno = 1; // 숫자가 아닌 값이 들어오면 1페이지로 보정
+	    }
+		
+		
+	    if (!"ongoing".equals(status) && !"ended".equals(status)) { // 사용 중인 탭 상태값에 맞게 수정하세요
+	        status = "ongoing";
+	    }
+		
 		int totalPage = 0;
 		Page<KKCEvent> pageEvent = service.getPageEvent(pageno, sizePerPage, status);
 		

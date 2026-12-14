@@ -33,16 +33,37 @@ public class SearchController {
 												HttpServletRequest request) {
 		
 		int sizePerPage = 20; 		// 페이지당 개수
-		int currentShowPageNo_int = Integer.parseInt(currentShowPageNo);
+		int currentShowPageNo_int = 1;
 		int totalPage = 0;        // 전체 페이지 개수
 		long totalDataCount = 0;  // 전체 데이터의 개수
 		String pageBar = "";      // 페이지바
 		
+		// 1. 잘못된 페이지 번호 방어 (문자열, 0, 음수 입력 시 1페이지로 보정)
+	    try {
+	        currentShowPageNo_int = Integer.parseInt(currentShowPageNo);
+	        if (currentShowPageNo_int < 1) {
+	            currentShowPageNo_int = 1;
+	        }
+	    } catch (NumberFormatException e) {
+	        currentShowPageNo_int = 1;
+	    }
+	    
+	    // 2. (권장) 정렬 기준(cf_sort) 방어 - 허용되지 않은 정렬 값이 들어오면 기본값으로 고정
+	    if (!List.of("최신순", "조회순").contains(cf_sort)) { // 실제 사용하는 정렬 옵션명으로 맞추세요
+	        cf_sort = "조회순";
+	    }
 		
 		// 검색한 레시피 리스트 갖고오기
 		Page<RecipeDTO> pageRecipes = service.getPageRecipes(currentShowPageNo_int, sizePerPage, keyword, cf_sort);
 
 		totalPage = pageRecipes.getTotalPages();
+		
+		// 4. 전체 페이지 수를 초과한 페이지 번호 입력 시 마지막 페이지로 재조회
+	    if (totalPage > 0 && currentShowPageNo_int > totalPage) {
+	        currentShowPageNo_int = totalPage;
+	        pageRecipes = service.getPageRecipes(currentShowPageNo_int, sizePerPage, keyword, cf_sort);
+	    }
+	    
 		totalDataCount = pageRecipes.getTotalElements();
 		mav.addObject("totalDataCount", totalDataCount);
 		

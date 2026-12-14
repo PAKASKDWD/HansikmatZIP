@@ -332,7 +332,7 @@
 	    							
 	    							<div class="recipe-caption-writer mb-2"
 									     th:with="hasProfile=${recipe.profile_sysfilename != null and !#strings.isEmpty(recipe.profile_sysfilename) and recipe.profile_sysfilename != 'null'}">
-									    <a href="#" class="d-flex align-items-center gap-2 text-decoration-none text-secondary small">
+									    <a th:href="@{/myActivity}" class="d-flex align-items-center gap-2 text-decoration-none text-secondary small">
 									        <img th:if="${hasProfile}"
 									             class="writer-avatar"
 									             th:src="@{/profileimage/{file}(file=${recipe.profile_sysfilename})}"
