@@ -530,8 +530,8 @@ function guessEmoji(name) {
                    <div class="small">${have ? escapeHtml(have) : '보유 재료 정보가 없습니다.'}</div></div>
                <div class="mb-3"><div class="small fw-bold text-warning mb-1">＋ 부족한 재료</div>
                    <div class="small">${missing ? escapeHtml(missing) : '부족한 재료가 없습니다.'}</div></div>
-               ${id ? `<a href="${escapeHtml(API.detail(id))}"
-                   class="btn btn-outline-primary btn-sm">해당 레시피로 이동하기</a>` : ''}
+			   ${id ? `<a href="/hansikmatzip/kimkc/recipe/detail/${encodeURIComponent(id)}"
+				   class="btn btn-outline-primary btn-sm">해당 레시피로 이동하기</a>` : ''}
                </div></div></div></article></div>`;
            $results.append(card);
        });

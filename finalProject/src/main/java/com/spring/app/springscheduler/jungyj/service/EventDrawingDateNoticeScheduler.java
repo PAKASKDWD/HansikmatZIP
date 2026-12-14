@@ -30,7 +30,7 @@ public class EventDrawingDateNoticeScheduler {
 	// 매일 자정 5분 실행 (초 분 시 일 월 요일)
 	// 발표일에 맞춰 당첨/미당첨자에게 알림 보내기
     //@Scheduled(cron = "0 * * * * *")
-	@Scheduled(cron = "0 5 0 * * *")
+	@Scheduled(cron = "0 0 5 * * *")
     public void sendNotice() {
     	// 오늘 일자
     	LocalDate toDay = LocalDate.now(); 
