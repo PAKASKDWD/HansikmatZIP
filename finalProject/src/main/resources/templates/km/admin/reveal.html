@@ -73,6 +73,7 @@
 	function approveRecipe(obj) {
 
 	    const recipeseq = $(obj).data("recipeseq");
+	    const fk_userseq = $(obj).data("userseq");
 
 	    if(confirm("해당 레시피를 승인하시겠습니까?")) {
 
@@ -85,7 +86,7 @@
 	                "Authorization": `Bearer ${jwttoken}`
 	              },
 		        data: {"recipeseq" : recipeseq,
-		        	   "fk_userseq" : userseq},
+		        	   "fk_userseq" : fk_userseq},
 		        dataType: 'json',
 	
 		        beforeSend: function(xhr) {
@@ -117,8 +118,10 @@
 	    function rejectRecipe(obj) {
 
 		    const recipeseq = $(obj).data("recipeseq");
+		    const fk_userseq = $(obj).data("userseq");
 		
 		    $("#rejectRecipeseq").val(recipeseq);
+		    $("#rejectUserseq").val(fk_userseq);
 		    $("#rejectReason").val("");
 		
 		    const modal = bootstrap.Modal.getOrCreateInstance(
@@ -132,6 +135,7 @@
 	    function submitRejectRecipe() {
 
 	        const recipeseq = $("#rejectRecipeseq").val();
+	        const fk_userseq = $("#rejectUserseq").val();
 	        const rejectReason = $("#rejectReason").val().trim();
 
 	        if(rejectReason == "") {
@@ -150,7 +154,7 @@
 
 	            data: {
 	                "recipeseq": recipeseq,
-	                "fk_userseq": userseq,
+	                "fk_userseq": fk_userseq,
 	                "rejectReason": rejectReason
 	            },
 
@@ -228,6 +232,7 @@
                             <button type="button"
                                     class="btn btn-success"
                                     th:data-recipeseq="${revealList.recipeseq}"
+                                    th:data-userseq="${revealList.fk_userseq}"
                                     onclick="approveRecipe(this)">
                                 승인
                             </button>
@@ -235,6 +240,7 @@
                             <button type="button"
                                     class="btn btn-danger"
                                     th:data-recipeseq="${revealList.recipeseq}"
+                                    th:data-userseq="${revealList.fk_userseq}"
                                     onclick="rejectRecipe(this)">
                                 반려
                             </button>
@@ -297,6 +303,7 @@
                 <div class="modal-body">
 
                     <input type="hidden" id="rejectRecipeseq">
+                    <input type="hidden" id="rejectUserseq">
 
                     <p>해당 레시피를 반려하시겠습니까?</p>
 
