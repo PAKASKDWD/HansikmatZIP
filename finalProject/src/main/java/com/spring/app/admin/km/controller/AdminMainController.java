@@ -187,8 +187,8 @@ public class AdminMainController {
 		
 		// 승인시
 		int n = service.recipeReveal(map);
-		
-		// noticeService.createNewRecipeFollowerNotice(fk_userseq, recipeseq);
+
+		noticeService.createNewRecipeFollowerNotice(Integer.parseInt(fk_userseq), Integer.parseInt(recipeseq));
 		
 		Map<String,Integer> paraMap = new HashMap<>();
 		
