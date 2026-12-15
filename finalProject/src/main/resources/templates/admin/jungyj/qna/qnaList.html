@@ -17,6 +17,9 @@
 /*<![CDATA[*/
 	
 	$(function(){
+		 const token = $("meta[name='_csrf']").attr("content");
+		 const header = $("meta[name='_csrf_header']").attr("content");
+		 
 		$('button.answerBtn').on('click', function(e){
 //			alert("답변 등록 시작");
 
@@ -32,11 +35,20 @@
 				alert("내용을 입력해주세요.");
 				return; // 종료
 			}
+			
+    		const JWT = JSON.parse(localStorage.getItem("JWT")) || {}; // JWT 토큰이 저장된 곳
+    	    const jwttoken = JWT.accessToken;
+    		
 			// ajax 처리 시작하기
 			// 비동기 처리로 작성하기
 			$.ajax({
 				url: /*[[@{/admin/qna/answerRegister}]]*/ "",
 				type: "post",
+                beforeSend: function(xhr) {
+                    if (token && header) {
+                        xhr.setRequestHeader(header, token);
+                    }
+                },
 				data: {"qnaSeq": qnaSeq,
 					   "answer": answer
 				},
