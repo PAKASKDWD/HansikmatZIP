@@ -63,10 +63,11 @@
 		<result property="recipeseq" column="recipeseq" javaType="Integer" />
 		<result property="r_writedate" column="r_writedate" javaType="String" />
 		<result property="nickname" column="nickname" javaType="String" />
+		<result property="fk_userseq" column="fk_userseq" javaType="Integer" />
 	</resultMap>
 	
 	<select id="revealrecipe" parameterType="String" resultMap="revealmap">
-		select r_imgname, r_subject, recipeseq, to_char(r_writedate, 'yyyy-mm-dd') as r_writedate, nickname
+		select r_imgname, r_subject, recipeseq, R.fk_userseq,to_char(r_writedate, 'yyyy-mm-dd') as r_writedate, nickname
 		from tbl_recipe R join tbl_user U
 		on R.fk_userseq = U.userseq
 		where view_check = '검수대기'

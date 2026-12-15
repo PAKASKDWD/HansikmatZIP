@@ -522,6 +522,7 @@
 	        beforeSend: function(xhr) {
 	            if (header && token) xhr.setRequestHeader(header, token);
 	            $('.right-actions').hide();
+	            showLoading();
 	        },
 	        success: function(json) {
 	            if (json.num == 1 || json.num == '1') {
@@ -549,6 +550,11 @@
 	            console.log("응답 내용 : " + request.responseText);
 	            console.log("상태 : " + status);
 	            console.log("오류 내용 : " + error);
+	        },
+	        complete: function() {
+
+	            hideLoading();
+
 	        }
 	    });
 	}
@@ -589,6 +595,16 @@
 	        $box.find('input[name^="old_"]').toArray()
 	            .some(input => input.value.trim() !== '');
 	    return hasNewFile || hasOldFile;
+	}
+	
+	// 로딩창 표시
+	function showLoading() {
+	    $("#loadingOverlay").css("display", "flex");
+	}
+
+	// 로딩창 숨기기
+	function hideLoading() {
+	    $("#loadingOverlay").hide();
 	}
 /*]]>*/
 </script>
@@ -1018,6 +1034,19 @@
         </div>
       </footer>
     </form>
+    
+    <!-- 로딩창 구현 -->
+    <div id="loadingOverlay">
+	    <div class="loading-box">
+	        <div class="loading-spinner"></div>
+	        <div class="loading-title">
+	            레시피를 등록하고 있습니다.
+	        </div>
+	        <div class="loading-text">
+	            잠시만 기다려 주세요.
+	        </div>
+	    </div>
+	</div>
   </div>
 </body>
 </html>
