@@ -74,5 +74,5 @@ public interface AdminDAO {
 	// 쉐프 신청 상세페이지 보기
 	List<Map<String, String>> chefRecipe(Long userseq);
 	
-	
+
 }

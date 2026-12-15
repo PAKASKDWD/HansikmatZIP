@@ -185,10 +185,16 @@ public class AdminMainController {
 		map.put("recipeseq", recipeseq);
 		map.put("fk_userseq", fk_userseq);
 		
+		System.out.println("레시피 번호 : " + recipeseq);
+		System.out.println("작성자 번호 : " + fk_userseq);
+		
 		// 승인시
 		int n = service.recipeReveal(map);
 
-		noticeService.createNewRecipeFollowerNotice(Integer.parseInt(fk_userseq), Integer.parseInt(recipeseq));
+		int n2 = noticeService.createNewRecipeFollowerNotice(Integer.parseInt(fk_userseq), Integer.parseInt(recipeseq));
+		
+		System.out.println("승인 결과 : " + n);
+		System.out.println("팔로워 알림 결과 : " + n2);
 		
 		Map<String,Integer> paraMap = new HashMap<>();
 		

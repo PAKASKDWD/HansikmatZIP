@@ -54,6 +54,7 @@
 		 SELECT COUNT(*) 
 		 FROM tbl_recipe A
 		 <include refid="recipeFilter"/>
+		 AND fk_userseq not in (21)
 	</select>
 
 	<!-- ============================================================================== -->
@@ -84,20 +85,21 @@
 		            fk_recipeseq
 		    ) C
 		        ON A.recipeseq = C.fk_recipeseq
+		
 		<include refid="recipeFilter"/>
-		<if test="cf_sort == '조회순'">
-			ORDER BY A.r_views DESC
-		</if>
-		<if test="cf_sort == '최신순'">
-			ORDER BY A.r_writedate DESC
-		</if>
+		AND B.userseq not in (21)
+		<choose>
+		    <when test="cf_sort != null and cf_sort.trim() == '최신순'">
+		        ORDER BY A.r_writedate DESC
+		    </when>
+		    <otherwise>
+		        ORDER BY A.r_views DESC
+		    </otherwise>
+		</choose>
 		OFFSET ( TO_NUMBER(#{currentShowPageNo}) - 1)* TO_NUMBER(#{sizePerPage}) ROW
 		FETCH NEXT TO_NUMBER(#{sizePerPage}) ROW ONLY
 	</select>
-	
-	
-	
-	
+
 	
 	
 	

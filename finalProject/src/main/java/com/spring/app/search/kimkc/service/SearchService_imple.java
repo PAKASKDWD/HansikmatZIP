@@ -48,7 +48,7 @@ public class SearchService_imple implements SearchService {
 		           // 태그 부분 일치를 원하면 .contains(keyword)
 		    );
 		}
-		
+		 
 		
 		// 정렬 조건 (최신순 / 조회순)
 		OrderSpecifier<?> orderSpecifier = "최신순".equals(cf_sort)
