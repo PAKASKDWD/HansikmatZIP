@@ -305,6 +305,22 @@ public class RecipesService_imple implements RecipesService{
 		}
 		
 	}
+	
+	
+	// 스크랩 폴더 삭제하기
+	@Override
+	public String deleteFolder(String folderseq) {
+		int n = recipesDao.deleteFolder(folderseq);
+		return n == 1 ? "success" : "fail";
+	}
+
+
+	// 스크랩 폴더 수정하기
+	@Override
+	public String editFolder(String folderseq, String foldername) {
+		int n = recipesDao.editFolder(folderseq, foldername);
+		return n == 1? "success" : "fail";
+	}
 
 	
 	
@@ -588,6 +604,12 @@ public class RecipesService_imple implements RecipesService{
 		AiReviewSummaryDTO dto = recipesDao.getReviewSummary(recipeseq);
 		return dto;
 	}
+
+
+
+
+
+
 
 
 

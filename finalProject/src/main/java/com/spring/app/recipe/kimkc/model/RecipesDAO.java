@@ -103,6 +103,12 @@ public interface RecipesDAO {
 
 	// 스크랩 폴더 생성하기
 	int createFolder(Map<String, String> paraMap);
+	
+	// 스크랩 폴더 삭제하기
+	int deleteFolder(String folderseq);
+	
+	// 스크랩 폴더 수정하기
+	int editFolder(@Param("folderseq") String folderseq, @Param("foldername") String foldername);
 
 	
 	
@@ -171,6 +177,9 @@ public interface RecipesDAO {
 
 	// 닉네임 단순 조회
 	String getUserNickname(Long userseq);
+
+
+	
 
 
 

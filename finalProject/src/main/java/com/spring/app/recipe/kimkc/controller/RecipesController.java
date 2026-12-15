@@ -33,6 +33,7 @@ import com.spring.app.recipe.kimkc.domain.RecipeTagDTO;
 import com.spring.app.recipe.kimkc.domain.ScrapFolderDTO;
 import com.spring.app.recipe.kimkc.service.RecipesService;
 
+import io.jsonwebtoken.lang.Collections;
 import lombok.RequiredArgsConstructor;
 
 @Controller
@@ -473,6 +474,18 @@ public class RecipesController {
 		
 	}
 	
+	
+	// AI 리뷰 요약 단건 조회 (비동기 생성 완료 폴링용)
+	@GetMapping("review/summary")
+	@ResponseBody
+	public ResponseEntity<?> getReviewSummary(@RequestParam("recipeseq") String recipeseq) {
+	    AiReviewSummaryDTO summary = recipesService.getReviewSummary(recipeseq);
+	    if (summary == null) {
+	        return ResponseEntity.ok(Collections.emptyMap()); // {} 반환 (jQuery JSON 파싱 에러 방지)
+	    }
+	    return ResponseEntity.ok(summary);
+	}
+	
 	// =============================================================================================
 	
 	// 리뷰 수정하기
@@ -637,9 +650,20 @@ public class RecipesController {
 	@PostMapping("scrap/folder/delete")
 	@ResponseBody
 	public String deleteFolder(@RequestParam("folderseq") String folderseq) {
-		// TODO
-		return "";
+		String result = recipesService.deleteFolder(folderseq);
+		return result;
 	}
 	
+	// =============================================================================================
+	
+	// 스크랩 폴더명 수정하기
+	@PreAuthorize("isAuthenticated()")
+	@PostMapping("scrap/folder/edit")
+	@ResponseBody
+	public String editFolder(@RequestParam("folderseq") String folderseq,
+							@RequestParam("foldername") String foldername) {
+		String result = recipesService.editFolder(folderseq, foldername);
+		return result;
+	}
 	
 }
