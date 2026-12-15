@@ -303,6 +303,7 @@ public class EventService_imple implements EventService {
 		                                    		                     .fk_userseq(entity.getFkUserseq())
 		                                    		                     .fk_recipeseq(entity.getFkRecipeseq())
 		                                    		                     .chk_win(entity.getChkWin())
+		                                    		                     .r_imgname(entity.getEventRecipe().getRImgname())
 		                                    		                     .build()
 		                                          )
 		                                     .toList();
