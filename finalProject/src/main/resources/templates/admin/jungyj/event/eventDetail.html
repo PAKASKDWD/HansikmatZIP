@@ -189,7 +189,7 @@
 					                   th:value="${entry.entryseq}"
 					                   th:disabled="${entry.chk_win == 1}">
 					            <div class="recipe-card-img">
-					                <img th:src="@{/recipeimage/{filename}(img=${entry.r_imgname})}" alt="레시피 썸네일">
+					                <img th:src="@{/recipeimage/{filename}(filename=${entry.r_imgname})}" alt="레시피 썸네일">
 					            </div>
 					            <div class="card-body p-2">
 					                <div class="fw-semibold small text-truncate" th:text="${entry.r_subject}">레시피 제목</div>
