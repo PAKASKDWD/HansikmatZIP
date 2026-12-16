@@ -125,7 +125,7 @@
 	    							<div class="recipe-caption-writer mb-2"
 									     th:with="rawFile=${recipe.profile_sysfilename != null ? #strings.trim(recipe.profile_sysfilename) : ''},
 									              hasProfile=${rawFile != '' and rawFile != 'null' and rawFile != 'NULL'}">
-									    <a th:href="@{/myActivity}" class="d-flex align-items-center gap-2 text-decoration-none text-secondary small">
+									    <a th:href="@{/myActivity(userseq=${recipe.fk_userseq})}" class="d-flex align-items-center gap-2 text-decoration-none text-secondary small">
 									        <img th:if="${hasProfile}"
 									             class="writer-avatar"
 									             th:src="@{'/profileimage/' + ${rawFile}}"
