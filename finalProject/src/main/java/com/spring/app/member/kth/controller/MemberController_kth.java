@@ -1,9 +1,11 @@
 package com.spring.app.member.kth.controller;
 
+import lombok.RequiredArgsConstructor;
+
 import java.util.HashMap;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -31,10 +33,10 @@ import com.spring.app.member.kth.security.JwtToken_kth;
 import org.springframework.web.bind.annotation.CookieValue;
 
 @Controller
+@RequiredArgsConstructor
 public class MemberController_kth {
 	
-	@Autowired
-	private PasswordEncoder passwdEncoder; // com.spring.app.security.config.SecurityConfig 클래스에서 빈으로 생성해 두었다. 
+	private final PasswordEncoder passwdEncoder; // com.spring.app.security.config.SecurityConfig 클래스에서 빈으로 생성해 두었다. 
 	
 	
 	// 회원가입
@@ -79,8 +81,7 @@ public class MemberController_kth {
 		
 		
 		
-		  @Autowired
-		    private MemberService_kth service;
+		    private final MemberService_kth service;
 
 
 		    // 아이디 중복검사

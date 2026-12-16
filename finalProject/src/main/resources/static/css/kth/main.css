@@ -204,3 +204,35 @@
 }
 
 
+/* 이달의 셰프 프로필 이미지 */
+.main-chef-item .profile-zone {
+    width: 100px;
+    height: 100px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid transparent;
+    transition: border-color .4s ease-out;
+}
+
+.main-chef-item .profile-zone a {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.main-chef-item .profile-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .4s ease-out;
+}
+
+.main-chef-item:hover .profile-zone {
+    border-color: #1E3A8A;
+}
+
+.main-chef-item:hover .profile-photo {
+    transform: scale(1.1);
+}
+
