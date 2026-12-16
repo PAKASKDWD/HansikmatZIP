@@ -1,30 +1,19 @@
 <!DOCTYPE html>
-<html  lang="ko"
-      xmlns:th="http://www.thymeleaf.org">
-
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link.qna-css}, ~{::style}, ~{::script.qna-script}, ~{::.qna-page2})}">
 <head>
     <meta charset="UTF-8">
     <title>1:1 문의 작성 - 한식맛ZIP</title>
-    <link rel="stylesheet" href="">
-
-
-<!--/* Bootstrap CSS */--> 
-<link rel="stylesheet" type="text/css" th:href="@{/bootstrap-5.3.8-dist/css/bootstrap.min.css}">
-
-<!--/* Font Awesome 6 Icons */-->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-
-<!-- /* 초기화 CSS */ -->
-<link rel="stylesheet" th:href="@{/css/reset.css}">
-
-<!--/* Optional JavaScript */-->
-<script type="text/javascript" th:src="@{/js/jquery-4.0.0.js}"></script>
-  
-<script type="text/javascript" th:src="@{/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js}"></script>
-<link rel="stylesheet" type="text/css" th:href="@{/css/jungyj/qna/userQna.css}">
+    
+<!-- 마이페이지 사이드바 css -->
+    <link class="qna-css" rel="stylesheet" th:href="@{/css/kth/mypage.css}">
+    <link class="qna-css" rel="stylesheet" type="text/css" th:href="@{/css/jungyj/qna/userQna.css}">
+    <style type="text/css"></style>
+    
     <style type="text/css"></style>
 
-    <script th:inline="javascript">
+    <script class="qna-script" th:inline="javascript">
         $(function () {
             const $subject = $('input[name="qna_subject"]');
             const $content = $('textarea[name="qna_content"]');
@@ -177,9 +166,11 @@
 </head>
 
 <body>
-    <div class="container">
-        <div class="row g-4">
-            <!-- 좌측: 문의 작성 폼 (#contents_area) -->
+    <!-- th:replace로 전달되는 최상위 컨테이너 -->
+    <div class="qna-page2 mypage-wrap">
+        
+        <!-- 좌측: 문의 작성 본문 영역 (목록 페이지와 동일한 wrapper 클래스 적용) -->
+        <div class="qna-wrapper2 mx-auto">
             <div id="contents_area">
                 <div class="qna-card p-4 p-md-5">
                     <form name="myform" id="myform" method="post"
@@ -214,31 +205,27 @@
                         </div>
 
                         <!-- 이미지 첨부 -->
-						<div class="mb-4">
-						    <div class="d-flex justify-content-between align-items-center mb-2">
-						        <label class="form-label fw-semibold mb-0">
-						            사진 첨부 <span class="text-muted fw-normal small">(선택, 최대 2장 / 장당 5MB)</span>
-						        </label>
-						        <span class="text-muted small"><span id="fileCount">0</span> / 2장</span>
-						    </div>
-						
-						    <input type="file" name="files" id="file_1" class="d-none" accept="image/*" multiple />
-						
-						    <div class="d-flex flex-wrap gap-3 align-items-start">
-						        <!-- 고정 업로드 버튼 박스 -->
-						        <div id="uploadBox" class="upload-box">
-						            <div class="upload-placeholder">
-						                <i class="fa-regular fa-image d-block"></i>
-						                <span>사진 추가</span>
-						            </div>
-						        </div>
-						
-						        <!-- 선택한 이미지 미리보기가 최대 2개까지 옆에 추가되는 영역 -->
-						        <div id="previewContainer" class="d-flex flex-wrap gap-3"></div>
-						    </div>
-						</div>
-						
-						
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label fw-semibold mb-0">
+                                    사진 첨부 <span class="text-muted fw-normal small">(선택, 최대 2장 / 장당 5MB)</span>
+                                </label>
+                                <span class="text-muted small"><span id="fileCount">0</span> / 2장</span>
+                            </div>
+                        
+                            <input type="file" name="files" id="file_1" class="d-none" accept="image/*" multiple />
+                        
+                            <div class="d-flex flex-wrap gap-3 align-items-start">
+                                <div id="uploadBox" class="upload-box">
+                                    <div class="upload-placeholder">
+                                        <i class="fa-regular fa-image d-block"></i>
+                                        <span>사진 추가</span>
+                                    </div>
+                                </div>
+                                <div id="previewContainer" class="d-flex flex-wrap gap-3"></div>
+                            </div>
+                        </div>
+                        
                         <!-- 하단 버튼 -->
                         <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                             <button type="button" id="btnCancel" class="btn btn-outline-secondary btn-lg px-4 fs-6">취소</button>
@@ -247,9 +234,11 @@
                     </form>
                 </div>
             </div>
-
         </div>
 
+        <!-- 우측(또는 좌측): 마이페이지 사이드바 -->
+        <aside th:replace="~{layout/kth/layout_mypage_kth :: sidebar}"></aside>
+        
     </div>
 </body>
 </html>
