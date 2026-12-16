@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/kth/layout_main_kth :: layout(~{::title}, ~{::link}, ~{::style}, ~{::script}, ~{::.rank-wrap})}">
+<head>
+<meta charset="UTF-8">
+<title>랭킹 | 한식맛ZIP</title>
+<link rel="stylesheet" th:href="@{/css/kth/rank.css}">
+<style></style>
+</head>
+<body>
+<main class="rank-wrap" th:data-recipe-base="@{/kimkc/recipe/detail/}" th:data-image-base="@{/recipeimage/}" th:data-search-url="@{/search/list}" th:data-rank-url="@{/rank/data}">
+  <h1>랭킹</h1>
+  <p class="rank-subtitle">지금 인기 있는 레시피와 검색어를 만나보세요.</p>
+  <section class="rank-panel">
+    <div class="rank-toolbar">
+      <div class="rank-tabs" role="group" aria-label="랭킹 종류">
+        <button type="button" data-tab="recipe" class="active" aria-pressed="true">레시피</button>
+        <button type="button" data-tab="keyword" aria-pressed="false">검색어</button>
+      </div>
+      <div class="rank-periods" role="group" aria-label="집계 기간">
+        <button type="button" data-period="daily" class="active" aria-pressed="true">일간</button>
+        <button type="button" data-period="weekly" aria-pressed="false">주간</button>
+        <button type="button" data-period="monthly" aria-pressed="false">월간</button>
+      </div>
+    </div>
+    
+    <div id="rank-results" class="rank-recipes" aria-live="polite"></div>
+    <div class="rank-meta">
+    <span id="rank-description"></span>
+    </div>
+
+	<div id="rank-results" class="rank-recipes"
+	     aria-live="polite"></div>
+  </section>
+</main>
+<script>
+(function () {
+    function init() {
+        const root = document.querySelector('.rank-wrap');
+        if (!root) return;
+
+        const results = root.querySelector('#rank-results');
+        const description = root.querySelector('#rank-description');
+
+        let tab = 'recipe';
+        let period = 'daily';
+        let requestId = 0;
+
+        const labels = {
+            daily: '일간',
+            weekly: '주간',
+            monthly: '월간'
+        };
+
+        function element(tag, cls, text) {
+            const el = document.createElement(tag);
+
+            if (cls) el.className = cls;
+            if (text !== undefined) el.textContent = text;
+
+            return el;
+        }
+
+        // 실제 랭킹 데이터 조회
+        async function render() {
+
+            const currentId = ++requestId;
+
+            results.replaceChildren();
+
+            results.className = tab === 'recipe'
+                ? 'rank-recipes'
+                : 'rank-keywords';
+
+            description.textContent = labels[period] +
+                (tab === 'recipe'
+                    ? ' 인기 레시피 TOP 20'
+                    : ' 인기 검색어 TOP 50');
+
+            try {
+
+                const response = await fetch(
+                    root.dataset.rankUrl
+                    + '?tab=' + encodeURIComponent(tab)
+                    + '&period=' + encodeURIComponent(period)
+                );
+
+                if (!response.ok) {
+                    throw new Error('랭킹 조회 실패');
+                }
+
+                const data = await response.json();
+
+                console.log("랭킹 조회 결과:", data);
+                
+
+                if (currentId !== requestId) return;
+
+                if (data.length === 0) {
+                    results.append(
+                        element('p', 'rank-empty',
+                            '집계된 랭킹 데이터가 없습니다.')
+                    );
+                    return;
+                }
+
+                data.slice(0, tab === 'recipe' ? 20 : 50)
+                    .forEach((item, i) => {
+
+                    const number = element(
+                        'span',
+                        'rank-number' + (i < 3 ? ' top' : ''),
+                        i + 1
+                    );
+
+                    // 검색어 랭킹
+                    if (tab === 'keyword') {
+
+                        const keyword = item.keyword;
+
+                        const link = element('a', 'rank-keyword');
+
+                        link.href = root.dataset.searchUrl
+                            + '?keyword='
+                            + encodeURIComponent(keyword);
+
+                        link.append(
+                            number,
+                            element('span',
+                                'rank-keyword-name', keyword)
+                        );
+
+                        results.append(link);
+
+                    } else {
+
+                        // 레시피 랭킹
+                        const card = element('article', 'rank-recipe');
+                        const photo = element('div', 'rank-photo');
+
+                        const link = element('a');
+
+                        link.href = root.dataset.recipeBase
+                            + encodeURIComponent(item.recipeseq);
+
+                        if (item.image) {
+
+                            const img = element('img');
+
+                            img.src = root.dataset.imageBase
+                                + encodeURIComponent(item.image);
+                          
+
+                            img.alt = item.subject;
+
+                            link.append(img);
+
+                        } else {
+
+                            link.append(
+                                element('span',
+                                    'rank-photo-placeholder',
+                                    '레시피 이미지')
+                            );
+                        }
+
+                        photo.append(link, number);
+
+                        const info = element('div', 'rank-info');
+
+                        info.append(
+                            element('h3', '', item.subject),
+
+                            element('p', 'rank-author',
+                                item.nickname),
+
+                            element('p', 'rank-views',
+                                '조회 ' +
+                                Number(item.views)
+                                    .toLocaleString('ko-KR'))
+                        );
+
+                        card.append(photo, info);
+                        results.append(card);
+                    }
+                });
+
+            } catch (error) {
+
+                if (currentId !== requestId) return;
+
+                console.error(error);
+
+                results.replaceChildren(
+                    element('p', 'rank-empty',
+                        '랭킹 데이터를 불러오지 못했습니다.')
+                );
+            }
+        }
+
+        // 랭킹 종류 및 집계 기간 버튼
+        root.querySelectorAll('[data-tab], [data-period]')
+            .forEach(button => button.addEventListener('click', () => {
+
+                const key = button.hasAttribute('data-tab')
+                    ? 'tab' : 'period';
+
+                if (key === 'tab') {
+                    tab = button.dataset.tab;
+                } else {
+                    period = button.dataset.period;
+                }
+
+                root.querySelectorAll('[data-' + key + ']')
+                    .forEach(b => {
+
+                        const active = b === button;
+
+                        b.classList.toggle('active', active);
+                        b.setAttribute('aria-pressed', String(active));
+                    });
+
+                render();
+            }));
+
+        render();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>
+</body>
+</html>

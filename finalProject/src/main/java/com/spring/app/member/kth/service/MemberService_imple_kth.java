@@ -1,7 +1,9 @@
 package com.spring.app.member.kth.service;
 
+import lombok.RequiredArgsConstructor;
+
 import com.spring.app.common.AES256;
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,27 +41,22 @@ import io.jsonwebtoken.JwtException;
 
 
 @Service
+@RequiredArgsConstructor
 public class MemberService_imple_kth implements MemberService_kth {
 
 	
 	
-	@Autowired
-	private AES256 aes256;
+	private final AES256 aes256;
 	
-    @Autowired
-    private MemberDAO_kth dao;
+    private final MemberDAO_kth dao;
     
-    @Autowired
-    private GoogleMail_kth googleMail;
+    private final GoogleMail_kth googleMail;
     
-    @Autowired
-    private AuthenticationManager authenticationManager;
+    private final AuthenticationManager authenticationManager;
 
-    @Autowired
-    private JwtTokenProvider_kth jwtTokenProvider;
+    private final JwtTokenProvider_kth jwtTokenProvider;
     
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
 
     // 아이디 중복검사
     @Override

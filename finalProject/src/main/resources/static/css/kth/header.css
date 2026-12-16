@@ -241,3 +241,8 @@ header {
     padding: 10px;
 }
 
+/* 레시피 작성 페이지 충돌 방지 */
+body:has(form[name="addFrm"]) {
+    padding: 0 !important;
+}
+

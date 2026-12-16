@@ -1,5 +1,7 @@
 package com.spring.app.member.kth.service;
 
+import lombok.RequiredArgsConstructor;
+
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -9,7 +11,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
-import org.springframework.beans.factory.annotation.Autowired;
+
 import com.spring.app.common.AES256;
 import com.spring.app.member.kth.domain.MemberDTO_kth;
 import com.spring.app.member.kth.model.MemberDAO_kth;
@@ -22,6 +24,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Isolation;
 
 @Service
+@RequiredArgsConstructor
 public class KakaoService_kth {
 
     @Value("${kakao.client-id}")
@@ -33,14 +36,11 @@ public class KakaoService_kth {
     @Value("${kakao.redirect-uri}")
     private String redirectUri;
     
-    @Autowired
-    private MemberDAO_kth dao;
+    private final MemberDAO_kth dao;
 
-    @Autowired
-    private AES256 aes256;
+    private final AES256 aes256;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
     
     private final RestClient restClient = RestClient.create();
 

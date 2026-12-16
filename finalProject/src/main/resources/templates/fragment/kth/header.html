@@ -106,7 +106,7 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 
 			<a sec:authorize="isAuthenticated()"
-			   th:href="@{/km/recipe/recipeRegister}" class="icon-circle write" aria-label="글쓰기">
+			   th:href="@{/km/recipe/recipeRegister}" class="icon-circle write3" aria-label="글쓰기">
 			    <i class="fa-solid fa-pen-to-square"></i>
 			</a>
             
@@ -140,7 +140,7 @@ xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
     <nav class="navbar">
         <ul>
             <li><a th:href="@{/classify/list}">분류</a></li>
-            <li><a href="#">랭킹</a></li>
+            <li><a th:href="@{/rank}">랭킹</a></li>
             <li><a th:href="@{/knowhow/list}">노하우</a></li>
             <li><a th:href="@{/event/list}">이벤트</a></li>
             <li><a th:href="@{/chef/chef_list}">쉐프</a></li>

@@ -26,7 +26,7 @@
             <button type="button"
                     class="mypage-camera"
                     id="profileCamera"
-                    th:if="${adminView != true}"
+                    th:if="${adminView != true and ismy == true}"
                     title="프로필 사진 설정"
                     aria-label="프로필 사진 설정"
                     aria-expanded="false">
@@ -36,7 +36,7 @@
             </button>
 
             <!-- 프로필 사진 선택 메뉴 -->
-            <div class="profile-menu" id="profileMenu" th:if="${adminView != true}" hidden>
+            <div class="profile-menu" id="profileMenu" th:if="${adminView != true and ismy == true}" hidden>
 
                 <button type="button" id="changeProfile">
 
@@ -70,12 +70,12 @@
         <h2 th:text="${nickname}">회원 닉네임</h2>
 
         <!-- 회원 소개글 -->
-        <button type="button" class="mypage-summary" id="summaryEdit" th:if="${adminView != true}"
+        <button type="button" class="mypage-summary" id="summaryEdit" th:if="${adminView != true and ismy == true}"
                 data-bs-toggle="modal" data-bs-target="#summaryModal">
             <i class="fa-solid fa-pencil" aria-hidden="true"></i>
             <span id="summaryText" th:text="${#strings.isEmpty(summary) ? '소개글을 입력할 수 있습니다.' : summary}">소개글을 입력할 수 있습니다.</span>
         </button>
-        <p class="mypage-summary" th:if="${adminView == true}"
+        <p class="mypage-summary" th:if="${adminView == true and ismy == false}"
            th:text="${#strings.isEmpty(summary) ? '등록된 소개글이 없습니다.' : summary}"></p>
         <input type="hidden" id="savedSummary" th:value="${summary}" th:if="${adminView != true}">
 
@@ -107,7 +107,7 @@
 
     </article>
 
-		<!-- 이벤트 배너 -->
+      <!-- 이벤트 배너 -->
 <article class="mypage-promo main-carousel main-event">
 
     <button type="button"
@@ -122,10 +122,11 @@
         <div class="mypage-event-banner"
              th:each="event : ${activeEvents}">
 
-            <a th:href="@{/event/detail(eventseq=${event.EVENTSEQ})}">
-                <img th:src="@{/eventimageimage/{filename}(filename=${event.EVENT_IMAGE_FILENAME})}"
-     th:alt="${event.EVENT_SUBJECT}">
-            </a>
+            <a th:href="@{/event/detail/{seq}(seq=${event.EVENTSEQ})}">
+					    <img th:src="@{/eventimageimage/{filename}(filename=${event.EVENT_IMAGE_FILENAME})}"
+					         th:alt="${event.EVENT_SUBJECT}">
+					</a>
+
 
         </div>
 
