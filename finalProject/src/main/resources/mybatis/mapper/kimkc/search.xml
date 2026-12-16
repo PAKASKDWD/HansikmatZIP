@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- ==== 루트 엘리먼트 & 네임스페이스 설정(프로젝트 전체내에서 유일해야 한다.) ==== -->
+<mapper namespace="com.spring.app.search.kimkc.model.SearchRankDAO">
+
+	<!-- 모든 검색어 갖고오기 -->
+	<select id="selectAllSearchNames" resultType="kkc_SearchNameDTO">
+		SELECT searchseq, searchname
+      	FROM tbl_searchname
+     	ORDER BY searchseq ASC
+	</select>
+
+	<!-- 검색어 조회수 증가시키기 -->
+	<update id="increaseSearchViewBySeq" parameterType="Long">
+		MERGE INTO tbl_search_rank R
+	    USING DUAL
+	       ON (R.fk_searchseq = #{searchseq} AND R.s_date = TRUNC(SYSDATE))
+	    WHEN MATCHED THEN
+	        UPDATE SET R.s_views = R.s_views + 1
+	    WHEN NOT MATCHED THEN
+	        INSERT (search_checkseq, fk_searchseq, s_date, s_views)
+	        VALUES (seq_recipe_checkseq.nextval, #{searchseq}, TRUNC(SYSDATE), 1)
+	</update>
+
+</mapper>
+

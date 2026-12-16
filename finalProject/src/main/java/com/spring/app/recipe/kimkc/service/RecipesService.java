@@ -81,7 +81,12 @@ public interface RecipesService {
 
 	// 스크랩 폴더 생성하기
 	String createFolder(Map<String, String> paraMap);
+	
+	// 스크랩 폴더 삭제하기
+	String deleteFolder(String folderseq);
 
+	// 스크랩 폴더 수정하기 
+	String editFolder(String folderseq, String foldername);
 	
 	
 	
@@ -119,6 +124,11 @@ public interface RecipesService {
 
 	// 리뷰 요약 갖고오기
 	AiReviewSummaryDTO getReviewSummary(String recipeseq);
+
+	
+
+	
+
 
 
 
