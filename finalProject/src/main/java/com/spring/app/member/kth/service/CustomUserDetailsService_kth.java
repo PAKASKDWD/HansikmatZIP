@@ -1,6 +1,8 @@
 package com.spring.app.member.kth.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+
+
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -11,10 +13,10 @@ import com.spring.app.member.kth.domain.MemberDTO_kth;
 import com.spring.app.member.kth.model.MemberDAO_kth;
 
 @Service
+@RequiredArgsConstructor
 public class CustomUserDetailsService_kth implements UserDetailsService {
 
-    @Autowired
-    private MemberDAO_kth dao;
+    private final MemberDAO_kth dao;
 
     // 로그인 인증에 필요한 회원정보 조회하기
     @Override

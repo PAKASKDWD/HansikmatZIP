@@ -1,10 +1,12 @@
 package com.spring.app.member.kth.controller;
 
+import lombok.RequiredArgsConstructor;
+
 
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,10 +32,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 @Controller
+@RequiredArgsConstructor
 public class KakaoController_kth {
 	
-		@Autowired
-		private KakaoService_kth kakaoService;
+		private final KakaoService_kth kakaoService;
 
 	    @Value("${kakao.client-id}")
 	    private String clientId;
@@ -41,8 +43,7 @@ public class KakaoController_kth {
 	    @Value("${kakao.redirect-uri}")
 	    private String redirectUri;
 
-	    @Autowired
-	    private MemberService_kth memberService;
+	    private final MemberService_kth memberService;
 	    
 	    
 	    // 카카오 로그인 요청

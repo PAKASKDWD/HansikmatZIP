@@ -1,11 +1,11 @@
 
 package com.spring.app.index.kth.controller;
 
-import java.util.ArrayList;
-import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
+
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,24 +13,27 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.spring.app.index.kth.service.IndexService_kth;
 
+import jakarta.servlet.http.HttpServletRequest;
+import com.spring.app.index.kth.interceptor.RecentRecipeInterceptor_kth;
+
 @Controller
 @RequestMapping(value="/")
+@RequiredArgsConstructor
 public class IndexController {
 
-	@Autowired
-	private IndexService_kth service;
+	private final IndexService_kth service;
 	
 	
     //=== 메인 페이지 요청 === 
-	@GetMapping("/") 
-	public String main() {
-		return "redirect:/index";
-		
-	}
+@GetMapping("/") 
+public String main() {
+	return "redirect:/index";
+	
+}
 
 	
     @GetMapping("/index")
-    public String main(Model model, HttpSession session)  {
+    public String main(Model model, HttpServletRequest request) {
     	
     	
     	// 최신 레시피
@@ -49,17 +52,17 @@ public class IndexController {
         model.addAttribute("activeEvents", service.getActiveEvents());
 
         // 최근 본 레시피
-        @SuppressWarnings("unchecked")
-        List<String> list = (List<String>) session.getAttribute("recentRecipeList");
+        List<String> list =
+                RecentRecipeInterceptor_kth.getRecentRecipes(request);
 
-        if (list == null) {
-            list = new ArrayList<>();
-        }
+        model.addAttribute("recentRecipes",
+                list.isEmpty() ? List.of() : service.getRecentRecipes(list));
+        return "fragment/kth/index";
 
-        model.addAttribute("recentRecipes", service.getRecentRecipes(list));
-    	
-    	return "fragment/kth/index";
     }
+
+    
+    
     
     
 }

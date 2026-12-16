@@ -19,13 +19,27 @@ document.addEventListener('DOMContentLoaded', function () {
     const currentSearchWord = /*[[${searchWord}]]*/ '';
     const currentFolderseq = /*[[${folderseq}]]*/ 0;
     const totalPage = /*[[${totalPage}]]*/ 0;
+    
+    const currentUserseq = /*[[${target_userseq}]]*/ null;
 
-    function loadActivity(tab, status, sort, searchWord, pageNo, activityType = 'written', folderseq = 0) {
-        const params = new URLSearchParams({
-            tab, status, sort, searchWord, activityType, currentShowPageNo: pageNo
-        });
-        if (tab === 'scrap' && folderseq > 0) params.set('folderseq', folderseq);
-        location.href = location.pathname + '?' + params.toString();
+    function loadActivity(tab, status, sort, searchWord, pageNo,
+            activityType = 'written', folderseq = 0) {
+
+         const params = new URLSearchParams({
+         tab, status, sort, searchWord, activityType,
+         currentShowPageNo: pageNo
+         });
+         
+         // 회원번호 유지
+         if (currentUserseq != null) {
+         params.set('userseq', currentUserseq);
+         }
+         
+         if (tab === 'scrap' && folderseq > 0) {
+         params.set('folderseq', folderseq);
+         }
+         
+         location.href = location.pathname + '?' + params.toString();
     }
 
     root.querySelectorAll('.mp-tabs button').forEach(button => {
@@ -128,7 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </head>
 <body>
 <section class="mypage-wrap">
-	<main class="mypage-activity">
+   <main class="mypage-activity">
     <!-- 활동 탭 -->
     <nav class="mp-tabs" aria-label="내 활동">
         <button type="button" data-tab="recipe"
@@ -136,17 +150,20 @@ document.addEventListener('DOMContentLoaded', function () {
                 th:attr="aria-pressed=${tab == 'recipe'}">
             <i class="fa-solid fa-utensils"></i> 레시피
         </button>
-        <button type="button" data-tab="review"
+        <button th:if="${ismy == true}"
+              type="button" data-tab="review"
                 th:classappend="${tab == 'review'} ? 'active' : ''"
                 th:attr="aria-pressed=${tab == 'review'}">
             <i class="fa-regular fa-star"></i> 요리후기
         </button>
-        <button type="button" data-tab="comment"
+        <button th:if="${ismy == true}"
+              type="button" data-tab="comment"
                 th:classappend="${tab == 'comment'} ? 'active' : ''"
                 th:attr="aria-pressed=${tab == 'comment'}">
             <i class="fa-regular fa-comment-dots"></i> 댓글
         </button>
-        <button type="button" data-tab="scrap"
+        <button th:if="${ismy == true}"
+              type="button" data-tab="scrap"
                 th:classappend="${tab == 'scrap'} ? 'active' : ''"
                 th:attr="aria-pressed=${tab == 'scrap'}">
             <i class="fa-solid fa-bookmark"></i> 스크랩
@@ -155,21 +172,37 @@ document.addEventListener('DOMContentLoaded', function () {
     <!-- 게시 상태 및 정렬 -->
     <div class="mp-toolbar" th:if="${tab == 'recipe'}">
         <div class="mp-filters">
-            <button type="button"
+        
+            <!-- 다른 사람의 활동을 보는 경우 -->
+            <button th:if="${ismy == false}"
+                  type="button"
+                    data-status="public"
+                    th:classappend="${status == 'public'} ? 'active' : ''"
+                    th:attr="aria-pressed=${status == 'public'}">
+                레시피 수
+                <span th:text="${recipeCounts.PUBLIC_COUNT}">0</span>
+            </button>
+            
+            <!-- 자기 자신이 내 활동 보는 경우 -->
+            <button th:if="${ismy == true}"
+                  type="button"
                     data-status="public"
                     th:classappend="${status == 'public'} ? 'active' : ''"
                     th:attr="aria-pressed=${status == 'public'}">
                 공개중
                 <span th:text="${recipeCounts.PUBLIC_COUNT}">0</span>
             </button>
-            <button type="button"
+            
+            <button th:if="${ismy == true}"
+                   type="button"
                     data-status="draft"
                     th:classappend="${status == 'draft'} ? 'active' : ''"
                     th:attr="aria-pressed=${status == 'draft'}">
                 작성중
                 <span th:text="${recipeCounts.DRAFT_COUNT}">0</span>
             </button>
-            <button type="button"
+            <button th:if="${ismy == true}"
+                  type="button"
                     data-status="pending"
                     th:classappend="${status == 'pending'} ? 'active' : ''"
                     th:attr="aria-pressed=${status == 'pending'}">
@@ -223,7 +256,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <i class="fa-solid fa-magnifying-glass"></i>
             </button>
         </form>
-        <button type="button" class="mp-create" th:onclick="|location.href='@{/km/recipe/recipeRegister}'|">
+        <button th:if="${ismy == true}"type="button" class="mp-create" th:onclick="|location.href='@{/km/recipe/recipeRegister}'|">
             <i class="fa-solid fa-plus"></i> 레시피 등록
         </button>
     </div>
@@ -286,16 +319,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 </span>
             </div>
             <!-- 수정 및 삭제 -->
-            <div class="mp-recipe-buttons">
-				<button type="button"
-				        class="mp-recipe-edit"
-				        th:onclick="|location.href='@{/km/recipe/recipeEdit(recipeseq=${recipe.RECIPESEQ})}'|"
-				        th:if="${recipe.VIEW_CHECK != '검수대기'}">
-				    <i class="fa-solid fa-pen"></i>
-				    <span th:text="${recipe.VIEW_CHECK == '임시저장'}
-				                   ? '이어서 작성' : '수정'">
-				    </span>
-				</button>
+            <div th:if="${ismy == true}"
+                class="mp-recipe-buttons">
+            <button type="button"
+                    class="mp-recipe-edit"
+                    th:onclick="|location.href='@{/km/recipe/recipeEdit(recipeseq=${recipe.RECIPESEQ})}'|"
+                    th:if="${recipe.VIEW_CHECK != '검수대기'}">
+                <i class="fa-solid fa-pen"></i>
+                <span th:text="${recipe.VIEW_CHECK == '임시저장'}
+                               ? '이어서 작성' : '수정'">
+                </span>
+            </button>
             </div>
         </article>
     </div>
@@ -306,14 +340,18 @@ document.addEventListener('DOMContentLoaded', function () {
             <span th:text="|${currentShowPageNo} / ${totalPage} 페이지|"></span>
         </div>
         <article class="mp-recipe-item" th:each="item : ${tab == 'comment' ? myComments : myReviews}">
-            <div class="mp-recipe-thumb" th:if="${tab == 'review'}">
-                <img th:if="${item.R_IMGNAME != null and item.R_IMGNAME != ''}"
-                     th:src="@{/recipeimage/{img}(img=${item.R_IMGNAME})}"
-                     th:alt="${item.R_SUBJECT}"
-                     onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
-                <i class="fa-solid fa-utensils"
-                   th:attr="hidden=${item.R_IMGNAME != null and item.R_IMGNAME != ''} ? 'hidden' : null"></i>
-            </div>
+				          <div class="mp-recipe-thumb">
+					    <img th:if="${tab == 'review' and !#strings.isEmpty(item['REVIEW_FILE_NAME'])}"
+					         th:src="@{/reviewimage/{img}(img=${item['REVIEW_FILE_NAME']})}"
+					         alt="요리후기 사진"
+					         onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
+					
+					    <i class="fa-solid fa-utensils"
+					       th:attr="hidden=${tab == 'review' and !#strings.isEmpty(item['REVIEW_FILE_NAME'])}
+					                       ? 'hidden' : null">
+					    </i>
+					</div>
+				
             <div class="mp-recipe-info mp-activity-info">
                 <h3 class="mp-recipe-title" th:text="${item.R_SUBJECT}"></h3>
                 <div class="mp-review-stars" th:if="${tab == 'review'}"
