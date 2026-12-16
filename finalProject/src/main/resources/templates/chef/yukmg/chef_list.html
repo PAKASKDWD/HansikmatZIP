@@ -91,7 +91,7 @@
 		                	alert("'" + nickname + "' 님을 팔로우 합니다!");
 		                    $btn.removeClass("btn-primary").addClass("btn-outline-primary").text("팔로잉 ✔");
 		                } else {
-		                	alert("'" + nickname + "' 님을 팔로우 취소했습니다. ㅠㅠ");
+		                	alert("'" + nickname + "' 님을 팔로우 하지 않습니다.");
 		                    $btn.removeClass("btn-outline-primary").addClass("btn-primary").text("팔로우 +");
 		                }
 		                // 2. 해당 카드의 팔로워 숫자 즉시 업데이트
@@ -289,7 +289,7 @@
 				</div>			
 				<!-- /* 랭킹 리스트 끝 */ -->
 				
-				<!-- /* 새로운 쉐프 리스트 */ -->
+				<!-- /* 새로운 쉐프 리스트(가입일 내림차순 정렬) */ -->
 				<div class="tab-pane fade list-wrap p-3" id="new-chef-pane" role="tabpanel"
 			         th:classappend="${tab == 'new'} ? ' show active'">
 					
