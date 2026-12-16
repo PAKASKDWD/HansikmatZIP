@@ -35,11 +35,14 @@ public class UserQnaController {
 	    private MypageSidebar_kth mypageSidebar;
 	
 	@GetMapping("register")
-	public ModelAndView register(ModelAndView mav) {
+	public ModelAndView register(ModelAndView mav, Authentication authentication, Model model) {
 		
 		mav.setViewName("jungyj/qna/userqnaregister");
 		//  src/main/resources/templates/admin/jungyj/qna/userqnaregister.html 페이지를 만들어야 한다.
 		
+	    // 기존 마이페이지 사이드바 정보
+        mypageSidebar.setSidebarInfo(authentication, model);
+        
 		return mav;
 	}
 	
