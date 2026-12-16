@@ -144,75 +144,78 @@
                 
                 
                 // 신규 리뷰 등록 후 총 리뷰 개수가 5의 배수(5, 10, 15...)가 된 경우 AI 요약 폴링 시작
-                if (isNewReviewSubmitted) {
-                    isNewReviewSubmitted = false;
-
-                    if (res.totalCount >= 5 && res.totalCount % 5 === 0) {
-                        const prevSummaryText = $('#aiSummaryResult p').text().trim();
-
-                        $('#aiSummaryResult').addClass('d-none');
-                        $('#aiSummaryLoading').removeClass('d-none');
-
-                        let count = 0;
-                        const timer = setInterval(function() {
-                            count++;
-
-                            $.ajax({
-                                url: ctxPath + 'kimkc/recipe/review/summary',
-                                type: 'GET',
-                                data: { recipeseq: recipeseq },
-                                dataType: 'json',
-                                success: function(summary) {
-                                    const newSummaryText = summary && summary.ai_review ? summary.ai_review.trim() : '';
-                                    const positiveRate = summary && summary.ai_positive_rate !== undefined ? summary.ai_positive_rate : 0;
-
-                                    // 새 요약이 DB에 저장되어 기존 문구와 달라졌거나, 최대 대기 횟수(15회 = 약 22.5초) 초과 시 종료
-                                    if ((newSummaryText !== '' && newSummaryText !== prevSummaryText) || count >= 20) {
-                                        clearInterval(timer);
-                                        $('#aiSummaryLoading').addClass('d-none');
-
-                                        if (newSummaryText !== '') {
-                                            if ($('#aiSummaryResult').length > 0) {
-                                                $('#aiSummaryResult p').text(newSummaryText);
-                                                $('#aiSummaryResult strong').text(positiveRate + '%');
-                                                $('#aiSummaryResult').removeClass('d-none');
-                                            } else {
-                                                // 리뷰 5개 첫 달성 시에는 DOM이 없었으므로 새로 생성해서 삽입
-                                                const html = `
-                                                    <div id="aiSummaryResult" class="mb-4">
-                                                        <div class="d-flex justify-content-between align-items-center mb-2">
-                                                            <span class="fw-bold"><i class="bi bi-robot text-primary me-1"></i>리뷰 요약</span>
-                                                        </div>
-                                                        <div class="p-3 bg-light border rounded">
-                                                            <p class="mb-0 small text-dark" style="line-height: 1.6;">${escapeHtml(newSummaryText)}</p>
-                                                        </div>
-                                                        <div class="text-end mt-3">
-                                                            <span class="badge bg-success-subtle text-success border border-success-subtle fs-6">
-                                                                긍정 리뷰 <strong>${positiveRate}%</strong>
-                                                            </span>
-                                                        </div>
-                                                    </div>`;
-                                                $('#aiSummaryLoading').after(html);
-                                            }
-                                        } else if ($('#aiSummaryResult').length > 0) {
-                                            $('#aiSummaryResult').removeClass('d-none');
-                                        }
-                                    }
-                                },
-                                error: function() {
-                                    // 첫 폴링 때 summary가 null이라 파싱 에러가 나도 멈추지 않고 계속 대기
-                                    if (count >= 20) {
-                                        clearInterval(timer);
-                                        $('#aiSummaryLoading').addClass('d-none');
-                                        if ($('#aiSummaryResult').length > 0) {
-                                            $('#aiSummaryResult').removeClass('d-none');
-                                        }
-                                    }
-                                }
-                            });
-                        }, 1500);
-                    }
-                }
+				if (isNewReviewSubmitted) {
+				    isNewReviewSubmitted = false;
+				
+				    if (res.totalCount >= 5 && res.totalCount % 5 === 0) {
+				        const prevSummaryText = $('#aiSummaryResult p').text().trim();
+				
+				        // 로딩 UI 초기화 (재시도 대비)
+				        $('#aiSummaryResult').addClass('d-none');
+				        $('#aiSummaryTimeoutWrap').addClass('d-none');
+				        $('#aiSummarySpinnerWrap').removeClass('d-none');
+				        $('#aiSummaryLoading').removeClass('d-none');
+				
+				        let count = 0;
+				        const timer = setInterval(function() {
+				            count++;
+				
+				            $.ajax({
+				                url: ctxPath + 'kimkc/recipe/review/summary',
+				                type: 'GET',
+				                data: { recipeseq: recipeseq },
+				                dataType: 'json',
+				                success: function(summary) {
+				                    const newSummaryText = summary && summary.ai_review ? summary.ai_review.trim() : '';
+				                    const positiveRate = summary && summary.ai_positive_rate !== undefined ? summary.ai_positive_rate : 0;
+				
+				                    // 1) 새 요약 도착 완료
+				                    if (newSummaryText !== '' && newSummaryText !== prevSummaryText) {
+				                        clearInterval(timer);
+				                        $('#aiSummaryLoading').addClass('d-none');
+				
+				                        if ($('#aiSummaryResult').length > 0) {
+				                            $('#aiSummaryResult p').text(newSummaryText);
+				                            $('#aiSummaryResult strong').text(positiveRate + '%');
+				                            $('#aiSummaryResult').removeClass('d-none');
+				                        } else {
+				                            const html = `
+				                                <div id="aiSummaryResult" class="mb-4">
+				                                    <div class="d-flex justify-content-between align-items-center mb-2">
+				                                        <span class="fw-bold"><i class="bi bi-robot text-primary me-1"></i>리뷰 요약</span>
+				                                    </div>
+				                                    <div class="p-3 bg-light border rounded">
+				                                        <p class="mb-0 small text-dark" style="line-height: 1.6;">${escapeHtml(newSummaryText)}</p>
+				                                    </div>
+				                                    <div class="text-end mt-3">
+				                                        <span class="badge bg-success-subtle text-success border border-success-subtle fs-6">
+				                                            긍정 리뷰 <strong>${positiveRate}%</strong>
+				                                        </span>
+				                                    </div>
+				                                </div>`;
+				                            $('#aiSummaryLoading').after(html);
+				                        }
+				                        return;
+				                    }
+				
+				                    // 2) 최대 대기 횟수(20회 = 30초) 초과 시 지연 안내 노출
+				                    if (count >= 20) {
+				                        clearInterval(timer);
+				                        $('#aiSummarySpinnerWrap').addClass('d-none');
+				                        $('#aiSummaryTimeoutWrap').removeClass('d-none');
+				                    }
+				                },
+				                error: function() {
+				                    if (count >= 20) {
+				                        clearInterval(timer);
+				                        $('#aiSummarySpinnerWrap').addClass('d-none');
+				                        $('#aiSummaryTimeoutWrap').removeClass('d-none');
+				                    }
+				                }
+				            });
+				        }, 1500);
+				    }
+				}
                 
                 
                 
@@ -1900,10 +1903,20 @@
 						    </div>
 						</div>
 						
-						<!-- AI 요약 생성 중 로딩 박스 추가 -->
+						<!-- AI 요약 생성 중 로딩 및 지연 안내 박스 -->
 						<div id="aiSummaryLoading" class="mb-4 p-3 bg-light border rounded text-center d-none">
-						    <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-						    <span class="small fw-semibold">AI가 리뷰를 요약하고 있습니다...</span>
+						    <!-- 로딩 중 표시 -->
+						    <div id="aiSummarySpinnerWrap">
+						        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+						        <span class="small fw-semibold">AI가 리뷰를 요약하고 있습니다...</span>
+						    </div>
+						    <!-- 타임아웃 지연 안내 (초기 숨김) -->
+						    <div id="aiSummaryTimeoutWrap" class="d-none">
+						        <i class="bi bi-clock-history text-secondary me-1"></i>
+						        <span class="small text-muted">
+						            AI 리뷰 요약이 평소보다 지연되고 있습니다. 잠시 후 <strong>새로고침</strong>해 주세요.
+						        </span>
+						    </div>
 						</div>
 
                         <div id="avgRatingSection" th:if="${not #lists.isEmpty(reviewList)}" 

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 import com.spring.app.recipe.kimkc.domain.RecipeDTO;
+import com.spring.app.search.kimkc.service.SearchRankService;
 import com.spring.app.search.kimkc.service.SearchService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,6 +25,7 @@ public class SearchController {
 
 	
 	private final SearchService service;
+	private final SearchRankService searchRankService;
 	
 	@GetMapping("list")
 	public ModelAndView getRecipeListByKeyword(ModelAndView mav,
@@ -70,6 +72,17 @@ public class SearchController {
 		List<RecipeDTO> recipeDtoList = pageRecipes.getContent();
 		mav.addObject("recipeDtoList", recipeDtoList);
 		
+		
+		
+		// 검색어 조회수 반영하기
+		// 검색어가 비어있지 않고, 1페이지인 경우에만 조회수를 증가시킨다.
+		if (!keyword.isBlank() && currentShowPageNo_int == 1) {
+		    if (searchRankService.canCountSearch(keyword, request.getSession())) {
+		        searchRankService.increaseViewAsync(keyword);
+		    }
+		}
+		
+			
 		
 		
 		
