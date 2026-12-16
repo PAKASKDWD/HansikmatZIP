@@ -335,6 +335,21 @@
 		values(seq_folderseq.NEXTVAL, TO_NUMBER(#{userseq}), #{folderName})
 	</insert>
 	
+	<!-- 스크랩 폴더 삭제하기 -->
+	<delete id="deleteFolder" parameterType="String">
+		DELETE FROM tbl_scrap_folder
+		WHERE folderseq = TO_NUMBER(#{folderseq})
+	</delete>
+	
+	<!-- 스크랩 폴더 수정하기 -->
+	<update id="editFolder">
+		UPDATE tbl_scrap_folder
+		SET folder_name = #{foldername}
+		WHERE folderseq = TO_NUMBER(#{folderseq})
+	</update>
+	
+	
+	
 	
 	
 	
