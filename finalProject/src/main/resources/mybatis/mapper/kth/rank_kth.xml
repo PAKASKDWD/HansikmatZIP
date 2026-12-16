@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="rank_kth">
+    <!-- 오늘 / 이번 주(월요일 시작) / 이번 달 -->
+    <sql id="periodStart">
+        <choose>
+            <when test="period == 'weekly'">TRUNC(SYSDATE, 'IW')</when>
+            <when test="period == 'monthly'">TRUNC(SYSDATE, 'MM')</when>
+            <otherwise>TRUNC(SYSDATE)</otherwise>
+        </choose>
+    </sql>
+     
+    
+	    <!-- 레시피 랭킹 조회 -->
+		<select id="getRecipeRank" parameterType="map" resultType="map">
+		
+		    SELECT r.recipeseq AS "recipeseq",
+		           r.r_subject AS "subject",
+		           r.r_imgname AS "image",
+		           u.nickname AS "nickname",
+		           SUM(k.c_views) AS "views"
+		
+		    FROM tbl_recipe r
+		
+		    JOIN tbl_user u
+		        ON r.fk_userseq = u.userseq
+		
+		    JOIN tbl_recipe_rank k
+		        ON r.recipeseq = k.fk_recipeseq
+		
+		    WHERE r.view_check = '공개'
+		      AND u.nickname != '장금이의 비법'
+		      AND k.c_date &gt;= <include refid="periodStart"/>
+		      AND k.c_date &lt; TRUNC(SYSDATE) + 1
+		
+		    GROUP BY r.recipeseq,
+		             r.r_subject,
+		             r.r_imgname,
+		             u.nickname
+		
+		    HAVING SUM(k.c_views) &gt; 0
+		
+		    ORDER BY SUM(k.c_views) DESC, r.recipeseq DESC
+		
+		    FETCH FIRST 20 ROWS ONLY
+		
+		</select>
+    
+    
+    <!-- 키워드 랭킹 조회 -->
+    <select id="getKeywordRank" parameterType="map" resultType="map">
+        SELECT s.searchseq AS "searchseq", s.searchname AS "keyword",
+               SUM(k.s_views) AS "views"
+        FROM tbl_search_rank k
+        JOIN tbl_searchname s ON s.searchseq = k.fk_searchseq
+        WHERE k.s_date &gt;= <include refid="periodStart"/>
+          AND k.s_date &lt; TRUNC(SYSDATE) + 1
+        GROUP BY s.searchseq, s.searchname
+        HAVING SUM(k.s_views) &gt; 0
+        ORDER BY SUM(k.s_views) DESC, s.searchseq ASC
+        FETCH FIRST 50 ROWS ONLY
+    </select>
+    
+    
+    
+    <!-- 레시피 랭킹용 조회수 기록 -->
+  <insert id="insertRecipeRank">
+    MERGE INTO tbl_recipe_rank t
+    USING DUAL
+       ON (t.fk_recipeseq = #{recipeseq} AND t.c_date = TRUNC(SYSDATE))
+    WHEN MATCHED THEN
+        UPDATE SET t.c_views = t.c_views + 1
+    WHEN NOT MATCHED THEN
+        INSERT (recipe_checkseq, fk_recipeseq, c_date, c_views)
+        VALUES (seq_recipe_checkseq.NEXTVAL, #{recipeseq}, TRUNC(SYSDATE), 1)
+</insert>
+  
+  
+  
+  <!-- 검색어 랭킹용 조회수 기록 -->
+ <insert id="insertSearchRank" parameterType="map">
+    MERGE INTO tbl_search_rank t
+    USING (
+        SELECT searchseq
+        FROM tbl_searchname
+        WHERE searchname = #{keyword}
+    ) s
+       ON (t.fk_searchseq = s.searchseq AND t.s_date = TRUNC(SYSDATE))
+    WHEN MATCHED THEN
+        UPDATE SET t.s_views = t.s_views + 1
+    WHEN NOT MATCHED THEN
+        INSERT (search_checkseq, fk_searchseq, s_date, s_views)
+        VALUES (seq_search_checkseq.NEXTVAL, s.searchseq, TRUNC(SYSDATE), 1)
+</insert>
+
+
+</mapper>
