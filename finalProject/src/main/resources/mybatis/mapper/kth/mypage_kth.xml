@@ -718,5 +718,10 @@ WHERE fk_userseq = #{userseq}
  DELETE FROM tbl_refreshtoken WHERE fk_userseq=#{userseq}
 </delete>
 
+<select id="getNickname" parameterType="Long" resultType="String">
+   select nickname
+   from tbl_user
+   where userseq = #{target_userseq}
+</select>
 
 </mapper>

@@ -1,18 +1,20 @@
 package com.spring.app.index.kth.model;
 
+import lombok.RequiredArgsConstructor;
+
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
 import org.mybatis.spring.SqlSessionTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.stereotype.Repository;
 
 @Repository
+@RequiredArgsConstructor
 public class IndexDAO_imple_kth implements IndexDAO_kth {
 
-    @Autowired
-    private SqlSessionTemplate sqlsession;
+    private final SqlSessionTemplate sqlsession;
 
     // 최신 레시피 8개 조회
     @Override

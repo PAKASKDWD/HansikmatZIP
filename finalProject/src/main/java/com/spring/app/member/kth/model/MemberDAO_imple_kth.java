@@ -2,6 +2,8 @@
 
 package com.spring.app.member.kth.model;
 
+import lombok.RequiredArgsConstructor;
+
 import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
 import java.util.HashMap;
@@ -9,20 +11,19 @@ import java.util.List;
 import java.util.Map;
 
 import org.apache.ibatis.session.SqlSession;
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.stereotype.Repository;
 
 import com.spring.app.common.AES256;
 import com.spring.app.member.kth.domain.MemberDTO_kth;
 
 @Repository
+@RequiredArgsConstructor
 public class MemberDAO_imple_kth implements MemberDAO_kth {
 
-	@Autowired
-	private AES256 aes256;
+	private final AES256 aes256;
 	
-    @Autowired
-    private SqlSession sqlsession;
+    private final SqlSession sqlsession;
 
     // 아이디 중복검사
     @Override

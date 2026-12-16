@@ -1,18 +1,20 @@
 package com.spring.app.index.kth.service;
 
+import lombok.RequiredArgsConstructor;
+
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.stereotype.Service;
 
 import com.spring.app.index.kth.model.IndexDAO_kth;
 
 @Service
+@RequiredArgsConstructor
 public class IndexService_imple_kth implements IndexService_kth {
 
-    @Autowired
-    private IndexDAO_kth dao;
+    private final IndexDAO_kth dao;
 
     // 최신 레시피 조회
     @Override
