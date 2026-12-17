@@ -7,12 +7,12 @@
 
 /* 푸터 큰 흰색 카드 */
 .footer-card {
-    width: 1125px;
+    width: 1200px;
     max-width: 90%;
     margin: 0 auto;
     padding: 30px 40px 20px;
     background-color: white;
-    border-radius: 25px;
+    border-radius: 16px;
 }
 
 /* 회사 정보 + SNS 가로 배치 */
