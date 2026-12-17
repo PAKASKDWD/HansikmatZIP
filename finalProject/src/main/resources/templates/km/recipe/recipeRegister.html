@@ -606,6 +606,12 @@
 	function hideLoading() {
 	    $("#loadingOverlay").hide();
 	}
+	
+	function recipeCancel() {
+	    if (confirm("작성을 취소하시겠습니까?\n작성 중인 내용은 저장되지 않습니다.")) {
+	        location.href = /*[[@{/classify/list}]]*/"";
+	    }
+	}
 /*]]>*/
 </script>
 </head>
@@ -1024,7 +1030,7 @@
 	  </section>
       <!-- 7. 하단 액션 버튼 -->
       <footer class="bottom-actions">
-        <button type="button">작성취소</button>
+        <button type="button" onclick="recipeCancel()">작성취소</button>
         <div class="right-actions">
           <button type="button" class="tembutton" onclick="recipeRegister(1)">저장하기</button>
           <button type="button" class="btn-primary" onclick="recipeRegister(2)">무료 공개하기</button>
